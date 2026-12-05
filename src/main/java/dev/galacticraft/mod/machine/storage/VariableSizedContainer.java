@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.machine.storage;
 
+import com.mojang.serialization.Codec;
+import dev.galacticraft.mod.Constant;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Player;
@@ -180,7 +182,12 @@ public class VariableSizedContainer implements Container {
     public void load(ValueInput input) {
         this.targetSize = input.getIntOr("TargetSize", this.targetSize);
         this.stacks.clear();
-        input.read("Items", ItemStack.OPTIONAL_CODEC.listOf()).ifPresent(this.stacks::addAll);
+        for (var entry : input.listOrEmpty("Items", Codec.PASSTHROUGH)) {
+            int slot = this.stacks.size();
+            var decoded = ItemStack.OPTIONAL_CODEC.parse(entry)
+                    .ifError(error -> Constant.LOGGER.warn("Could not load rocket workbench slot {}: {}", slot, error.message()));
+            this.stacks.add(decoded.result().orElse(ItemStack.EMPTY));
+        }
         while (this.stacks.size() < this.targetSize) {
             this.stacks.add(ItemStack.EMPTY);
         }
