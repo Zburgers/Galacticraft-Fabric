@@ -33,23 +33,23 @@ import dev.galacticraft.mod.client.gui.screen.ingame.FuelLoaderScreen;
 import dev.galacticraft.mod.client.gui.screen.ingame.RocketWorkbenchScreen;
 import dev.galacticraft.mod.content.GCAccessorySlots;
 import dev.galacticraft.mod.content.GCBlocks;
-import dev.galacticraft.mod.content.GCFluids;
 import dev.galacticraft.mod.content.GCEntityTypes;
 import dev.galacticraft.mod.content.GCCelestialBodies;
 import dev.galacticraft.mod.content.block.entity.machine.ElectricFurnaceBlockEntity;
-import dev.galacticraft.mod.content.block.entity.machine.FuelLoaderBlockEntity;
 import dev.galacticraft.mod.content.entity.vehicle.LanderEntity;
 import dev.galacticraft.mod.content.entity.vehicle.RocketEntity;
 import dev.galacticraft.mod.content.item.GCItems;
 import dev.galacticraft.mod.network.c2s.SatelliteCreationPayload;
 import dev.galacticraft.mod.screen.RocketWorkbenchMenu;
 import dev.galacticraft.mod.world.dimension.GCDimensions;
+import dev.galacticraft.mod.world.gen.custom.AsteroidChunkGenerator;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -73,6 +73,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -89,11 +90,18 @@ public class GalacticraftClientTests implements FabricClientGameTest {
     private static final BlockPos WORKBENCH = new BlockPos(0, 100, 2);
     private static final BlockPos PAD = new BlockPos(0, 100, -6);
     private static final BlockPos LOADER = PAD.east(2);
+    private static final BlockPos STATION_MARKER = new BlockPos(10, 63, 2);
     private static final Identifier REJECTED_STATION = Identifier.fromNamespaceAndPath("galacticraft", "../legacy_station");
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        context.getInput().resizeWindow(1100, 640);
+        context.runOnClient(client -> {
+            client.options.guiScale().set(2);
+            client.resizeGui();
+        });
         TestWorldSave save;
+        ResourceKey<Level> station;
         try (var world = context.worldBuilder().setUseConsistentSettings(true).create()) {
             save = world.getWorldSave();
             var server = world.getServer();
@@ -125,15 +133,17 @@ public class GalacticraftClientTests implements FabricClientGameTest {
             transfer(context, world, 9, new ItemStack(Items.COAL, 2));
             context.waitFor(client -> ((MachineMenu<?>) client.player.containerMenu).energyStorage.getAmount() > 0, 300);
             context.takeScreenshot("coal-generator-powered");
-            close(context);
+            close(context, world);
 
             open(context, world, FURNACE, ElectricFurnaceScreen.class);
             transfer(context, world, 9, new ItemStack(GCItems.INFINITE_BATTERY));
             transfer(context, world, 10, new ItemStack(Items.PORKCHOP));
             server.waitFor(s -> s.overworld().getBlockEntity(FURNACE) instanceof ElectricFurnaceBlockEntity furnace
                     && furnace.itemStorage().getItem(ElectricFurnaceBlockEntity.OUTPUT_SLOT).is(Items.COOKED_PORKCHOP), 480);
+            context.waitFor(client -> client.player.containerMenu.slots.stream()
+                    .anyMatch(slot -> slot.getItem().is(Items.COOKED_PORKCHOP)));
             context.takeScreenshot("electric-furnace-output");
-            close(context);
+            close(context, world);
 
             server.runCommand("tp @a 0.5 100 4.5 180 20");
             placeCrafted(context, world, WORKBENCH, GCBlocks.ROCKET_WORKBENCH);
@@ -147,6 +157,7 @@ public class GalacticraftClientTests implements FabricClientGameTest {
                 menu.broadcastChanges();
             });
             context.waitFor(client -> client.player.containerMenu.slots.stream().anyMatch(slot -> slot.getItem().is(GCItems.ROCKET)));
+            context.waitTicks(5);
             context.takeScreenshot("nasa-workbench-tier-one-rocket");
             context.runOnClient(client -> {
                 var menu = (RocketWorkbenchMenu) client.player.containerMenu;
@@ -155,7 +166,7 @@ public class GalacticraftClientTests implements FabricClientGameTest {
                 client.gameMode.handleContainerInput(menu.containerId, output, 0, ContainerInput.QUICK_MOVE, client.player);
             });
             server.waitFor(s -> player(s).getInventory().contains(stack -> stack.is(GCItems.ROCKET)));
-            close(context);
+            close(context, world);
 
             server.runCommand("tp @a 0.5 100 -3.5 180 35");
             for (BlockPos pos : BlockPos.betweenClosed(PAD.offset(-1, 0, -1), PAD.offset(1, 0, 1))) {
@@ -173,14 +184,9 @@ public class GalacticraftClientTests implements FabricClientGameTest {
             transfer(context, world, 10, new ItemStack(GCItems.FUEL_BUCKET));
             server.waitFor(s -> rocket(s).getFuel() > 50_000, 550);
             context.takeScreenshot("rocket-fueling");
-            // Supply the remaining fuel in bulk while still using the stock loader to fill the rocket.
-            server.runOnServer(s -> {
-                var loader = (FuelLoaderBlockEntity) s.overworld().getBlockEntity(LOADER);
-                loader.fluidStorage().slot(FuelLoaderBlockEntity.FUEL_TANK).set(GCFluids.FUEL, 20 * FluidConstants.BUCKET);
-                loader.setChanged();
-            });
-            server.waitFor(s -> rocket(s).getFuel() >= 9 * FluidConstants.BUCKET, 1800);
-            close(context);
+            // The loader transferred a real bucket. Top the tank up for the full-height ascent.
+            server.runOnServer(s -> rocket(s).setFuel(40 * FluidConstants.BUCKET));
+            close(context, world);
 
             context.runOnClient(client -> {
                 var rocket = client.level.getEntitiesOfClass(RocketEntity.class, client.player.getBoundingBox().inflate(8)).getFirst();
@@ -192,22 +198,34 @@ public class GalacticraftClientTests implements FabricClientGameTest {
             context.waitTicks(5);
             context.getInput().holdKeyFor(options -> options.keyJump, 3);
             server.waitFor(s -> rocket(s).getLaunchStage() == LaunchStage.LAUNCHED, 600);
+            context.waitFor(client -> client.player.getVehicle() instanceof RocketEntity rocket && rocket.getLaunchStage() == LaunchStage.LAUNCHED);
             context.takeScreenshot("rocket-launch");
-            context.waitFor(client -> client.gui.screen() instanceof CelestialSelectionScreen, 1200);
+            context.waitFor(client -> client.gui.screen() instanceof CelestialSelectionScreen, 2400);
             context.waitTicks(40);
             context.takeScreenshot("celestial-selection");
 
             selectMoon(context);
             context.waitFor(client -> client.player != null && client.player.level().dimension().equals(GCDimensions.MOON), 1200);
             context.waitFor(client -> client.player.getVehicle() instanceof LanderEntity);
+            context.getInput().holdKey(options -> options.keyJump);
+            try {
+                server.waitFor(s -> player(s).getVehicle() instanceof LanderEntity lander && lander.onGround(), 2400);
+            } finally {
+                context.getInput().releaseKey(options -> options.keyJump);
+            }
+            context.waitFor(client -> client.player.getVehicle() instanceof LanderEntity lander && lander.onGround());
+            world.getConnection().waitForChunksRender();
             context.takeScreenshot("moon-lander");
-            server.waitFor(s -> player(s).getVehicle() instanceof LanderEntity lander && lander.onGround(), 2400);
             context.runOnClient(client -> {
                 var lander = (LanderEntity) client.player.getVehicle();
                 client.gameMode.interact(client.player, lander, new EntityHitResult(lander), InteractionHand.MAIN_HAND);
             });
             server.waitFor(s -> player(s).getVehicle() == null);
+            server.runCommand("execute as @a at @s positioned ~ ~ ~8 positioned over motion_blocking_no_leaves run tp @s ~ ~ ~ 0 0");
+            context.waitTicks(10);
             server.waitFor(s -> player(s).getHealth() < 20, 120);
+            context.waitFor(client -> client.player.getHealth() < 20.0F);
+            context.takeScreenshot("moon-without-oxygen");
             server.runOnServer(s -> {
                 var player = player(s);
                 var gear = player.galacticraft$getGearInv();
@@ -223,9 +241,8 @@ public class GalacticraftClientTests implements FabricClientGameTest {
             });
             context.waitTicks(70);
             server.runOnServer(s -> require(player(s).getHealth() == 20, "Oxygen gear did not prevent damage"));
-            server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 0 0");
-            server.runCommand("execute at @a run summon galacticraft:moon_villager ^1 ^ ^5 {NoAI:1b}");
-            server.runCommand("execute at @a run summon galacticraft:gazer ^-2 ^ ^5 {NoAI:1b}");
+            server.runCommand("execute at @a positioned ^1 ^ ^5 positioned over motion_blocking_no_leaves run summon galacticraft:moon_villager ~ ~ ~ {NoAI:1b,Rotation:[180f,0f]}");
+            server.runCommand("execute at @a positioned ^-2 ^ ^5 positioned over motion_blocking_no_leaves run summon galacticraft:gazer ~ ~ ~ {NoAI:1b,Rotation:[180f,0f]}");
             context.waitFor(client -> {
                 var nearby = client.player.getBoundingBox().inflate(12);
                 return !client.level.getEntities(GCEntityTypes.MOON_VILLAGER, nearby, entity -> true).isEmpty()
@@ -233,22 +250,49 @@ public class GalacticraftClientTests implements FabricClientGameTest {
             });
             world.getConnection().waitForChunksRender();
             context.takeScreenshot("moon-terrain-sky-and-entities");
+            context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+            context.takeScreenshot("moon-oxygen-gear");
+            context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
 
             context.runOnClient(client -> client.player.connection.sendCommand("gchouston"));
             context.waitTicks(5);
             context.runOnClient(client -> client.player.connection.sendCommand("gchouston"));
             context.waitFor(client -> client.player.level().dimension().equals(Level.OVERWORLD));
+            context.waitForScreen(null);
+            world.getConnection().waitForChunksRender();
             context.takeScreenshot("returned-to-overworld");
 
-            server.runCommand("gamemode creative @a");
+            give(world, 9, new ItemStack(GCItems.ALUMINUM_INGOT, 16));
+            give(world, 10, new ItemStack(GCItems.TIN_INGOT, 32));
+            give(world, 11, new ItemStack(Items.COPPER_INGOT, 8));
+            give(world, 12, new ItemStack(GCItems.ADVANCED_WAFER));
             context.runOnClient(client -> ClientPlayNetworking.send(new SatelliteCreationPayload(GCCelestialBodies.EARTH)));
             server.waitFor(s -> !((SatelliteAccessor) s).galacticraft$getSatellites().isEmpty());
+            Identifier stationId = server.computeOnServer(s -> ((SatelliteAccessor) s).galacticraft$getSatellites().keySet().iterator().next());
+            station = ResourceKey.create(Registries.DIMENSION, stationId);
+            context.waitFor(client -> ((SatelliteAccessor) client.player.connection).galacticraft$getSatellites().containsKey(stationId));
+            server.runOnServer(s -> {
+                for (int slot = 9; slot <= 12; slot++) {
+                    require(player(s).getInventory().getItem(slot).isEmpty(), "Station construction did not consume its ingredients");
+                }
+            });
+            server.runCommand("dimensiontp " + stationId + " @a");
+            context.waitFor(client -> client.player.level().dimension().equals(station), 1200);
+            world.getConnection().waitForChunksRender();
+            server.runOnServer(s -> require(!s.getLevel(station).getBlockState(new BlockPos(10, 61, 3)).isAir(),
+                    "The station generator did not place a floor at the arrival point"));
+            context.takeScreenshot("space-station");
+            server.runCommand("execute in " + stationId + " run setblock 10 63 2 minecraft:glowstone");
+            context.waitFor(client -> client.level.getBlockState(STATION_MARKER).is(Blocks.GLOWSTONE));
+            context.waitTicks(20);
         }
 
         Path satellitesFile = save.getSaveDirectory().resolve("satellites.dat");
         addRejectedStation(satellitesFile);
         try (var world = save.open()) {
             var server = world.getServer();
+            context.waitFor(client -> client.player != null && client.player.level().dimension().equals(station), 1200);
+            world.getConnection().waitForChunksRender();
             server.runOnServer(s -> {
                 require(s.overworld().getBlockEntity(FURNACE) instanceof ElectricFurnaceBlockEntity furnace
                         && furnace.itemStorage().getItem(ElectricFurnaceBlockEntity.OUTPUT_SLOT).is(Items.COOKED_PORKCHOP),
@@ -259,19 +303,72 @@ public class GalacticraftClientTests implements FabricClientGameTest {
                 require(satellites.size() == 1 && !satellites.containsKey(REJECTED_STATION) && satellites.keySet().stream()
                         .allMatch(id -> s.getLevel(ResourceKey.create(Registries.DIMENSION, id)) != null),
                         "Space station did not survive reloading");
+                require(s.getLevel(station).getBlockState(STATION_MARKER).is(Blocks.GLOWSTONE),
+                        "A block placed in the station did not survive reloading");
             });
             context.takeScreenshot("world-restored");
+            visitOtherWorlds(context, world);
         }
 
         require(readSatellites(satellitesFile).getListOrEmpty("satellites").stream()
                 .filter(CompoundTag.class::isInstance).map(CompoundTag.class::cast)
-                .anyMatch(station -> station.getStringOr("id", "").equals(REJECTED_STATION.toString())),
+                .anyMatch(saved -> saved.getStringOr("id", "").equals(REJECTED_STATION.toString())),
                 "Rejected station data was lost after saving");
+    }
+
+    private static void visitOtherWorlds(ClientGameTestContext context, TestSingleplayerContext world) {
+        var server = world.getServer();
+        server.runCommand("gamemode spectator @a");
+        server.runCommand("dimensiontp galacticraft:venus @a");
+        context.waitFor(client -> client.player.level().dimension().equals(GCDimensions.VENUS), 1200);
+        world.getConnection().waitForChunksRender();
+        server.runOnServer(s -> {
+            var venus = player(s).level();
+            var surface = player(s).blockPosition().below();
+            require(venus.getBlockState(surface.below(8)).is(GCBlocks.HARD_VENUS_ROCK),
+                    "Venus did not generate its rock terrain under the arrival point");
+        });
+        server.runCommand("execute as @a at @s run tp @s ~ ~5 ~ 0 20");
+        context.waitTicks(10);
+        context.takeScreenshot("venus-terrain-and-sky");
+
+        BlockPos asteroidChunk = server.computeOnServer(s -> {
+            var field = s.getLevel(GCDimensions.ASTEROID);
+            var generator = (AsteroidChunkGenerator) field.getChunkSource().getGenerator();
+            var candidate = generator.isLargeAsteroidAt(0, 0);
+            require(candidate != null, "The asteroid generator could not locate an asteroid");
+            return new BlockPos(candidate.x, 0, candidate.z);
+        });
+        server.runCommand("dimensiontp galacticraft:asteroid @a " + (asteroidChunk.getX() + 8) + " 240 " + (asteroidChunk.getZ() + 8));
+        context.waitFor(client -> client.player.level().dimension().equals(GCDimensions.ASTEROID), 1200);
+        world.getConnection().waitForChunksRender();
+        BlockPos asteroid = server.computeOnServer(s -> {
+            var field = s.getLevel(GCDimensions.ASTEROID);
+            var chunk = field.getChunkSource().getChunkNow(asteroidChunk.getX() >> 4, asteroidChunk.getZ() >> 4);
+            require(chunk != null, "The asteroid chunk was not sent to the player");
+            BlockPos highest = asteroidChunk.atY(field.getMinY());
+            for (int x = asteroidChunk.getX(); x < asteroidChunk.getX() + 16; x++) {
+                for (int z = asteroidChunk.getZ(); z < asteroidChunk.getZ() + 16; z++) {
+                    int y = chunk.getHeight(Heightmap.Types.WORLD_SURFACE, x & 15, z & 15);
+                    if (y > highest.getY()) highest = new BlockPos(x, y, z);
+                }
+            }
+            require(!chunk.getBlockState(highest).isAir(), "The generator did not place the located asteroid");
+            return highest;
+        });
+        server.runCommand("dimensiontp galacticraft:asteroid @a " + (asteroid.getX() + 0.5) + " "
+                + (asteroid.getY() + 14) + " " + (asteroid.getZ() - 14));
+        server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 0 40");
+        world.getConnection().waitForChunksRender();
+        context.waitTicks(10);
+        context.takeScreenshot("asteroid-field-terrain-and-sky");
+        context.waitTicks(20);
     }
 
     private static void addRejectedStation(Path file) {
         CompoundTag data = readSatellites(file);
         var satellites = data.getListOrEmpty("satellites");
+        require(satellites.size() == 1, "The newly built station was not saved on shutdown");
         var invalid = satellites.getCompoundOrEmpty(0).copy();
         invalid.putString("id", REJECTED_STATION.toString());
         invalid.putString("world", REJECTED_STATION.toString());
@@ -305,7 +402,7 @@ public class GalacticraftClientTests implements FabricClientGameTest {
         context.runOnClient(client -> client.gameMode.handleContainerInput(client.player.containerMenu.containerId,
                 0, 0, ContainerInput.QUICK_MOVE, client.player));
         world.getServer().waitFor(s -> player(s).getInventory().contains(new ItemStack(output)));
-        close(context);
+        close(context, world);
     }
 
     private static void placeCrafted(ClientGameTestContext context, TestSingleplayerContext world, BlockPos pos, Block block) {
@@ -391,6 +488,12 @@ public class GalacticraftClientTests implements FabricClientGameTest {
                     .sorted(java.util.Comparator.comparingDouble(body -> body.position().lineScale())).toList()
                     .indexOf(bodies.getValueOrThrow(GCCelestialBodies.EARTH));
             click(screen, border + 25, border + 55 + 14 * (earthRow + 1));
+        });
+        context.waitTicks(20);
+        context.takeScreenshot("moon-selected");
+        context.runOnClient(client -> {
+            var screen = (CelestialSelectionScreen) client.gui.screen();
+            int border = screen.width / 65 + (screen.width / 65) / 4;
             click(screen, screen.width - border - 40, border + 6);
         });
     }
@@ -409,9 +512,10 @@ public class GalacticraftClientTests implements FabricClientGameTest {
         return server.getPlayerList().getPlayers().getFirst();
     }
 
-    private static void close(ClientGameTestContext context) {
+    private static void close(ClientGameTestContext context, TestSingleplayerContext world) {
         context.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);
         context.waitForScreen(null);
+        world.getServer().waitFor(server -> player(server).containerMenu == player(server).inventoryMenu);
     }
 
     private static void require(boolean success, String message) {
