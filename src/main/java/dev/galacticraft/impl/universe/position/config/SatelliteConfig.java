@@ -32,9 +32,9 @@ import dev.galacticraft.api.universe.celestialbody.landable.teleporter.Celestial
 import dev.galacticraft.api.universe.display.CelestialDisplay;
 import dev.galacticraft.api.universe.display.ring.CelestialRingDisplay;
 import dev.galacticraft.api.universe.position.CelestialPosition;
-import dev.galacticraft.mod.util.StreamCodecs;
 import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
@@ -73,7 +73,7 @@ public class SatelliteConfig implements CelestialBodyConfig {
             Codec.INT.fieldOf("access_weight").forGetter(SatelliteConfig::getAccessWeight),
             LevelStem.CODEC.fieldOf("options").forGetter(SatelliteConfig::getOptions)
     ).apply(instance, SatelliteConfig::new));
-    public static final StreamCodec<RegistryFriendlyByteBuf, SatelliteConfig> STREAM_CODEC = StreamCodecs.wrapCodec(CODEC);
+    public static final StreamCodec<RegistryFriendlyByteBuf, SatelliteConfig> STREAM_CODEC = ByteBufCodecs.fromCodecWithRegistries(CODEC);
 
     public SatelliteConfig(
             Identifier id,

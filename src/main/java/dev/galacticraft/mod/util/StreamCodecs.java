@@ -24,12 +24,9 @@ package dev.galacticraft.mod.util;
 
 
 import com.mojang.datafixers.util.*;
-import com.mojang.serialization.Codec;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.VarInt;
 import net.minecraft.network.codec.StreamCodec;
@@ -360,12 +357,5 @@ public interface StreamCodecs {
 
     static <E extends Enum<E>> StreamCodec<ByteBuf, E> ofEnum(E[] values) {
         return StreamCodec.of((b, e) -> b.writeByte(e.ordinal()), b -> values[b.readByte()]);
-    }
-
-    static <T> StreamCodec<RegistryFriendlyByteBuf, T> wrapCodec(Codec<T> codec) {
-        return StreamCodec.of(
-                (b, v) -> b.writeNbt(codec.encode(v, NbtOps.INSTANCE, new CompoundTag()).getOrThrow()),
-                b -> codec.decode(NbtOps.INSTANCE, b.readNbt()).getOrThrow().getFirst()
-        );
     }
 }
