@@ -1152,7 +1152,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
             texture.blit(2 + xOffset, yOffsetBase + yOffset, 93, 12, SIDE_BUTTON_U, SIDE_BUTTON_V, SIDE_BUTTON_WIDTH, SIDE_BUTTON_HEIGHT, buttonColor);
 
             if (scale > 0) {
-                texture.drawText(child.isSatellite() ? Component.translatable(Translations.CelestialBody.SATELLITES) : child.name(), 7 + xOffset, yOffsetBase + yOffset + 2, 0xe0e0e0, false);
+                texture.drawText(child.isSatellite() ? Component.translatable(Translations.CelestialBody.SATELLITES) : child.name(), 7 + xOffset, yOffsetBase + yOffset + 2, 0xffe0e0e0, false);
             }
 
             yOffset += 14;

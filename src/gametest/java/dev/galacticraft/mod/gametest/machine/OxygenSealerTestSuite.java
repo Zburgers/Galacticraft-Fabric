@@ -51,28 +51,29 @@ public final class OxygenSealerTestSuite extends MachineGameTest<OxygenSealerBlo
         return tests;
     }
 
-    @GameTest(structure = EMPTY_ROOM)
+    @GameTest(environment = VacuumTestEnvironment.ID, structure = EMPTY_ROOM, maxTicks = 100)
     public void notExtinguishedInSealedRoomTest(GameTestHelper context) {
         final var sealerPos = new BlockPos(1, 2, 1);
         final var torchPos = new BlockPos(3, 2, 3);
 
         var level = context.getLevel();
-        for (BlockPos pos : BlockPos.betweenClosed(1, 2, 1, 3, 4, 3)) {
-            level.setBreathable(context.absolutePos(pos), false);
-        }
+        context.assertFalse(level.isBreathable(context.absolutePos(torchPos)), "The room should begin unbreathable");
         context.setBlock(sealerPos, GCBlocks.OXYGEN_SEALER.defaultBlockState());
         OxygenSealerBlockEntity blockEntity = context.getBlockEntity(sealerPos, OxygenSealerBlockEntity.class);
         blockEntity.itemStorage().slot(OxygenSealerBlockEntity.CHARGE_SLOT).set(GCItems.INFINITE_BATTERY, 1);
         blockEntity.itemStorage().slot(OxygenSealerBlockEntity.OXYGEN_INPUT_SLOT).set(GCItems.INFINITE_OXYGEN_TANK, 1);
 
         // The room should be sealed by the time this runs
-        context.runAfterDelay(OxygenSealerBlockEntity.SEAL_CHECK_TIME, () -> context.setBlock(torchPos, Blocks.TORCH.defaultBlockState()));
+        context.runAfterDelay(OxygenSealerBlockEntity.SEAL_CHECK_TIME * 2, () -> {
+            context.assertTrue(level.isBreathable(context.absolutePos(torchPos)), "The sealer should fill the room with oxygen");
+            context.setBlock(torchPos, Blocks.TORCH.defaultBlockState());
+        });
 
         // Another oxygen sealer check should have been performed since the torch was placed
-        context.runAfterDelay(OxygenSealerBlockEntity.SEAL_CHECK_TIME * 2, () -> context.succeedWhenBlockPresent(Blocks.TORCH, torchPos));
+        context.runAfterDelay(OxygenSealerBlockEntity.SEAL_CHECK_TIME * 3, () -> context.succeedWhenBlockPresent(Blocks.TORCH, torchPos));
     }
 
-    @GameTest(structure = EMPTY_ROOM)
+    @GameTest(environment = VacuumTestEnvironment.ID, structure = EMPTY_ROOM, maxTicks = 100)
     public void twoSealersInSealedRoomTest(GameTestHelper context) {
         // The first sealer can seal the room on its own, which must not stop the second one from being sealed
         final var secondSealerPos = new BlockPos(3, 2, 1);
@@ -83,7 +84,7 @@ public final class OxygenSealerTestSuite extends MachineGameTest<OxygenSealerBlo
         this.notExtinguishedInSealedRoomTest(context);
     }
 
-    @GameTest(structure = EMPTY_ROOM, skyAccess = true)
+    @GameTest(environment = VacuumTestEnvironment.ID, structure = EMPTY_ROOM, maxTicks = 100, skyAccess = true)
     public void sealableFluidPipeInWallTest(GameTestHelper context) {
         // Replace part of a wall, the room should still be sealed
         context.setBlock(new BlockPos(2, 5, 2), GCBlocks.SEALABLE_FLUID_PIPE.defaultBlockState());

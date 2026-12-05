@@ -26,8 +26,19 @@ import dev.galacticraft.mod.content.GCBlocks;
 import dev.galacticraft.mod.content.GCFluids;
 import dev.galacticraft.mod.content.item.GCItems;
 import dev.galacticraft.mod.particle.GCParticleTypes;
+import dev.galacticraft.mod.tag.GCFluidTags;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.material.Fluid;
 
@@ -49,6 +60,18 @@ public abstract class CrudeOilFluid extends GCFluid {
     @Override
     public ParticleOptions getDripParticle() {
         return GCParticleTypes.DRIPPING_CRUDE_OIL;
+    }
+
+    @Override
+    protected void entityInside(Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects) {
+        if (!(level instanceof ServerLevel) || !(entity instanceof LivingEntity living)
+                || entity instanceof Player player && player.isCreative()) {
+            return;
+        }
+        // Keep the original block-relative threshold for animals standing on a fluidlogged grating.
+        if (level.getFluidState(entity.blockPosition().above(Mth.floor(entity.getEyeHeight()))).is(GCFluidTags.OIL)) {
+            living.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60));
+        }
     }
 
     @Override

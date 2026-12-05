@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "galacticraft:item/rumbler_spawn_egg"
+    "model": "minecraft:item/ravager_spawn_egg"
   }
 }

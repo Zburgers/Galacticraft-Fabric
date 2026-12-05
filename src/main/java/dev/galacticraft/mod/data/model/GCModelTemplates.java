@@ -24,13 +24,11 @@ package dev.galacticraft.mod.data.model;
 
 import dev.galacticraft.mod.Constant;
 import net.minecraft.client.data.models.model.ModelTemplate;
-import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureSlot;
 
 import java.util.Optional;
 
 public class GCModelTemplates {
-    public static final ModelTemplate SPAWN_EGG = ModelTemplates.createItem("template_spawn_egg");
     public static final ModelTemplate DETAILED_WALL_POST = create("block/template_detailed_wall_post", "_post", TextureSlot.TOP, TextureSlot.BOTTOM, TextureSlot.SIDE);
     public static final ModelTemplate DETAILED_WALL_LOW_SIDE = create("block/template_detailed_wall_side", "_side", TextureSlot.TOP, TextureSlot.BOTTOM, TextureSlot.SIDE);
     public static final ModelTemplate DETAILED_WALL_TALL_SIDE = create("block/template_detailed_wall_side_tall", "_side_tall", TextureSlot.TOP, TextureSlot.BOTTOM, TextureSlot.SIDE);

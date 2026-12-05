@@ -134,7 +134,8 @@ public final class Graphics {
         public void line(float x0, float y0, float x1, float y1, float width) {
             Vector2f start = this.project(x0, y0);
             Vector2f end = this.project(x1, y1);
-            Vector2f normal = new Vector2f(start.y - end.y, end.x - start.x);
+            // Match the winding of GUI rectangles so the pipeline keeps the front face.
+            Vector2f normal = new Vector2f(end.y - start.y, start.x - end.x);
             if (normal.lengthSquared() == 0) {
                 return;
             }

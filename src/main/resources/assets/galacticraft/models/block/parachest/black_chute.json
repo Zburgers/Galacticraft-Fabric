@@ -1,5 +1,6 @@
 {
   "textures": {
+    "particle": "#chute",
     "chute": "galacticraft:model/parachute/black"
   },
   "display": {

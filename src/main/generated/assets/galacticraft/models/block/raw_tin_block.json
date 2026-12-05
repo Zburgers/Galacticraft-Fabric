@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "galacticraft:block/raw_tin_block"
+    "all": "minecraft:block/raw_iron_block"
   }
 }

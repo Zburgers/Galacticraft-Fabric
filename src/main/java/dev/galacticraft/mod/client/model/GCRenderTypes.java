@@ -45,7 +45,7 @@ public final class GCRenderTypes {
             .withCull(false)
             .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build());
-    private static final RenderPipeline BUBBLE_PIPELINE = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+    private static final RenderPipeline BUBBLE_PIPELINE = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_EMISSIVE_SNIPPET)
             .withLocation(Constant.id("pipeline/bubble"))
             .withVertexShader(BUBBLE_SHADER)
             .withFragmentShader(BUBBLE_SHADER)
@@ -62,7 +62,6 @@ public final class GCRenderTypes {
             .createRenderSetup());
     public static final RenderType BUBBLE = RenderType.create("galacticraft_bubble", RenderSetup.builder(BUBBLE_PIPELINE)
             .withTexture("Sampler0", OBJ_ATLAS)
-            .useLightmap()
             .useOverlay()
             .sortOnUpload()
             .createRenderSetup());

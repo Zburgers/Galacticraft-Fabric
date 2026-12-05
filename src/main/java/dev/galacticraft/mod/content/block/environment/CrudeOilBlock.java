@@ -22,35 +22,11 @@
 
 package dev.galacticraft.mod.content.block.environment;
 
-import net.minecraft.world.entity.InsideBlockEffectApplier;
-import dev.galacticraft.mod.tag.GCFluidTags;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.LiquidBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 
 public class CrudeOilBlock extends LiquidBlock {
     public CrudeOilBlock(FlowingFluid fluid, Properties settings) {
         super(fluid, settings);
-    }
-
-    @Override
-    public void entityInside(BlockState blockState, Level world, BlockPos blockPos, Entity entity, InsideBlockEffectApplier effects, boolean precise) {
-        if (world.getBlockState(entity.blockPosition().offset(0, (int) Math.floor(entity.getEyeHeight(entity.getPose())), 0)).getFluidState().getType().is(GCFluidTags.OIL)) {
-            if (entity instanceof LivingEntity living) {
-                if (living instanceof Player player) {
-                    if (player.isCreative()) {
-                        return;
-                    }
-                }
-                living.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 3 * 20));
-            }
-        }
     }
 }

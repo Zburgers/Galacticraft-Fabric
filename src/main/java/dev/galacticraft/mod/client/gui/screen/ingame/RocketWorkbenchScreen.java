@@ -73,8 +73,8 @@ public class RocketWorkbenchScreen extends AbstractContainerScreen<RocketWorkben
     @Override
     public void added() {
         super.added();
-        this.menu.workbench.ingredients.addListener(this);
         this.menu.workbench.ingredients.addListener(this.menu);
+        this.menu.workbench.ingredients.addListener(this);
     }
 
     @Override
@@ -104,7 +104,9 @@ public class RocketWorkbenchScreen extends AbstractContainerScreen<RocketWorkben
         var state = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(entity, 1.0F);
         state.shadowPieces.clear();
         state.outlineColor = 0;
-        guiGraphics.entity(state, 15, new Vector3f(), new Quaternionf().rotationXYZ(0.43633232F, 0.0F, (float) Math.PI), null,
-                x - 40, y - 48, x + 40, y + 48);
+        // The supplied coordinates anchor the rocket base in the original workbench and recipe viewers.
+        guiGraphics.entity(state, 15, new Vector3f(0.0F, 2.2F, 0.0F),
+                new Quaternionf().rotationXYZ(0.43633232F, 0.0F, (float) Math.PI), null,
+                x - 32, y - 78, x + 32, y + 12);
     }
 }

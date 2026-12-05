@@ -76,6 +76,14 @@ public final class RocketItemRenderer implements ItemModel, SpecialModelRenderer
     }
 
     private Matrix4fc transform(ItemDisplayContext mode, long gameTime) {
+        if (mode == ItemDisplayContext.GUI) {
+            return new Matrix4f(this.transformation)
+                    .rotateZ((float) Math.toRadians(-35.0F))
+                    .rotateX((float) Math.toRadians(20.0F))
+                    .rotateY(gameTime / 15.0F)
+                    .scale(0.17F)
+                    .translate(0.0F, -2.2F, 0.0F);
+        }
         PoseStack matrices = new PoseStack();
         matrices.translate(0.5F, 0.5F, 0.5F);
         matrices.mulPose(this.transformation);
@@ -99,13 +107,6 @@ public final class RocketItemRenderer implements ItemModel, SpecialModelRenderer
                 matrices.mulPose(Axis.XP.rotation(Mth.HALF_PI + 0.2F));
                 matrices.mulPose(Axis.ZN.rotation(0.65F));
                 matrices.translate(0.5F, -2.0F, -2.0F);
-                break;
-            case GUI:
-                matrices.translate(0.7F, 0.35F, 0.0F);
-                matrices.scale(0.25F, 0.25F, 0.25F);
-                matrices.mulPose(Axis.ZP.rotationDegrees(55));
-                matrices.mulPose(Axis.XP.rotationDegrees(45));
-                matrices.mulPose(Axis.YP.rotation(gameTime / 15.0F));
                 break;
             case FIXED:
                 matrices.translate(0.5F, 0.0F, 0.4F);

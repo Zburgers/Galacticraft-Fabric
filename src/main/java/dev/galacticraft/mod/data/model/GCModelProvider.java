@@ -64,6 +64,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -208,6 +209,8 @@ public class GCModelProvider extends FabricModelProvider {
         this.createMagneticCraftingTable(generator);
         this.createRocketWorkbench(generator);
         generator.createNonTemplateModelBlock(GCBlocks.FALLEN_METEOR);
+        generator.createNonTemplateModelBlock(GCBlocks.BOSS_SPAWNER, Blocks.SPAWNER);
+        generator.registerSimpleItemModel(GCBlocks.BOSS_SPAWNER, ModelLocationUtils.getModelLocation(Blocks.SPAWNER));
 
         // VACUUM GLASS
         createGeometryModel(generator, GCBlocks.VACUUM_GLASS, GCBlockGeometry.vacuumGlass());
@@ -270,11 +273,16 @@ public class GCModelProvider extends FabricModelProvider {
         generator.createTrivialCube(GCBlocks.LEAD_BLOCK);
         generator.createTrivialCube(GCBlocks.LUNAR_SAPPHIRE_BLOCK);
         generator.createTrivialCube(GCBlocks.RAW_METEORIC_IRON_BLOCK);
-        generator.createTrivialCube(GCBlocks.RAW_DESH_BLOCK);
-        generator.createTrivialCube(GCBlocks.RAW_ALUMINUM_BLOCK);
-        generator.createTrivialCube(GCBlocks.RAW_TIN_BLOCK);
-        generator.createTrivialCube(GCBlocks.RAW_TITANIUM_BLOCK);
-        generator.createTrivialCube(GCBlocks.RAW_LEAD_BLOCK);
+        generator.createTrivialBlock(GCBlocks.RAW_DESH_BLOCK,
+                TexturedModel.createDefault(block -> TextureMapping.cube(Blocks.RAW_GOLD_BLOCK), ModelTemplates.CUBE_ALL));
+        generator.createTrivialBlock(GCBlocks.RAW_ALUMINUM_BLOCK,
+                TexturedModel.createDefault(block -> TextureMapping.cube(Blocks.RAW_IRON_BLOCK), ModelTemplates.CUBE_ALL));
+        generator.createTrivialBlock(GCBlocks.RAW_TIN_BLOCK,
+                TexturedModel.createDefault(block -> TextureMapping.cube(Blocks.RAW_IRON_BLOCK), ModelTemplates.CUBE_ALL));
+        generator.createTrivialBlock(GCBlocks.RAW_TITANIUM_BLOCK,
+                TexturedModel.createDefault(block -> TextureMapping.cube(Blocks.RAW_IRON_BLOCK), ModelTemplates.CUBE_ALL));
+        generator.createTrivialBlock(GCBlocks.RAW_LEAD_BLOCK,
+                TexturedModel.createDefault(block -> TextureMapping.cube(Blocks.RAW_COPPER_BLOCK), ModelTemplates.CUBE_ALL));
 
         // CHEESE BLOCKS
         generator.createTrivialCube(GCBlocks.MOON_CHEESE_BLOCK);
@@ -311,7 +319,18 @@ public class GCModelProvider extends FabricModelProvider {
         this.createMoonWeed(generator);
         this.createMoonTangle(generator);
         generator.createTrivialCube(GCBlocks.MOON_MOSS);
-        generator.createDoor(GCBlocks.METEORIC_IRON_DOOR);
+        var door = GCBlocks.METEORIC_IRON_DOOR;
+        var ironDoor = Blocks.IRON_DOOR;
+        generator.blockStateOutput.accept(createDoor(door,
+                plainVariant(ModelTemplates.DOOR_BOTTOM_LEFT.getDefaultModelLocation(ironDoor)),
+                plainVariant(ModelTemplates.DOOR_BOTTOM_LEFT_OPEN.getDefaultModelLocation(ironDoor)),
+                plainVariant(ModelTemplates.DOOR_BOTTOM_RIGHT.getDefaultModelLocation(ironDoor)),
+                plainVariant(ModelTemplates.DOOR_BOTTOM_RIGHT_OPEN.getDefaultModelLocation(ironDoor)),
+                plainVariant(ModelTemplates.DOOR_TOP_LEFT.getDefaultModelLocation(ironDoor)),
+                plainVariant(ModelTemplates.DOOR_TOP_LEFT_OPEN.getDefaultModelLocation(ironDoor)),
+                plainVariant(ModelTemplates.DOOR_TOP_RIGHT.getDefaultModelLocation(ironDoor)),
+                plainVariant(ModelTemplates.DOOR_TOP_RIGHT_OPEN.getDefaultModelLocation(ironDoor))));
+        generator.registerSimpleFlatItemModel(door.asItem());
 
         // DUMMY
         generator.createAirLikeBlock(GCBlocks.SOLAR_PANEL_PART, GCItems.BLUE_SOLAR_WAFER);
@@ -795,6 +814,10 @@ public class GCModelProvider extends FabricModelProvider {
         generator.itemModelOutput.accept(GCBlocks.HEAVY_WIRE_WALKWAY.asItem(), ItemModelUtils.plainModel(
                 GCModelTemplates.HEAVY_WALKWAY_INVENTORY.create(ModelLocationUtils.getModelLocation(GCBlocks.HEAVY_WIRE_WALKWAY.asItem()), TextureMapping.defaultTexture(new Material(Constant.id("block/heavy_aluminum_wire"))), generator.modelOutput)));
 
+        createFlatItemFromTexture(generator, GCBlocks.VACUUM_GLASS.asItem(), Constant.id("block/vacuum_glass_inventory"));
+        createFlatItemFromTexture(generator, GCBlocks.CLEAR_VACUUM_GLASS.asItem(), Constant.id("block/vacuum_glass_clear_inventory"));
+        createFlatItemFromTexture(generator, GCBlocks.STRONG_VACUUM_GLASS.asItem(), Constant.id("block/vacuum_glass_strong"));
+
         // FOOD
         generator.generateFlatItem(GCItems.MOON_CHEESE_CURD, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(GCItems.MOON_CHEESE_SLICE, ModelTemplates.FLAT_ITEM);
@@ -863,7 +886,8 @@ public class GCModelProvider extends FabricModelProvider {
         this.generateFluidCanisterModels(generator);
 
         // SMITHING TEMPLATES
-        generator.generateFlatItem(GCItems.TITANTIUM_UPGRADE_SMITHING_TEMPLATE, ModelTemplates.FLAT_HANDHELD_ITEM);
+        generator.itemModelOutput.accept(GCItems.TITANTIUM_UPGRADE_SMITHING_TEMPLATE,
+                ItemModelUtils.plainModel(ModelLocationUtils.getModelLocation(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE)));
 
         // BATTERIES
         generator.generateFlatItem(GCItems.BATTERY, ModelTemplates.FLAT_ITEM);
@@ -915,10 +939,10 @@ public class GCModelProvider extends FabricModelProvider {
         generator.generateFlatItem(GCItems.BUGGY_STORAGE, ModelTemplates.FLAT_ITEM);
 
         // SCHEMATICS
-        generator.generateFlatItem(GCItems.BASIC_ROCKET_BODY_SCHEMATIC, ModelTemplates.FLAT_ITEM);
-        generator.generateFlatItem(GCItems.BASIC_ROCKET_ENGINE_SCHEMATIC, ModelTemplates.FLAT_ITEM);
-        generator.generateFlatItem(GCItems.BASIC_ROCKET_CONE_SCHEMATIC, ModelTemplates.FLAT_ITEM);
-        generator.generateFlatItem(GCItems.BASIC_ROCKET_FINS_SCHEMATIC, ModelTemplates.FLAT_ITEM);
+        createFlatItemFromTexture(generator, GCItems.BASIC_ROCKET_BODY_SCHEMATIC, Constant.id("item/tier_2_rocket_schematic"));
+        createFlatItemFromTexture(generator, GCItems.BASIC_ROCKET_ENGINE_SCHEMATIC, Constant.id("item/tier_2_rocket_schematic"));
+        createFlatItemFromTexture(generator, GCItems.BASIC_ROCKET_CONE_SCHEMATIC, Constant.id("item/tier_2_rocket_schematic"));
+        createFlatItemFromTexture(generator, GCItems.BASIC_ROCKET_FINS_SCHEMATIC, Constant.id("item/tier_2_rocket_schematic"));
         generator.generateFlatItem(GCItems.TIER_2_ROCKET_SCHEMATIC, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(GCItems.CARGO_ROCKET_SCHEMATIC, ModelTemplates.FLAT_ITEM);
         generator.generateFlatItem(GCItems.MOON_BUGGY_SCHEMATIC, ModelTemplates.FLAT_ITEM);
@@ -936,22 +960,32 @@ public class GCModelProvider extends FabricModelProvider {
         this.createLayeredItem(generator, GCItems.CANNED_FOOD, Constant.Item.CANNED_FOOD_LABEL);
 
         // SPAWN EGGS
-        generator.generateFlatItem(GCItems.MOON_VILLAGER_SPAWN_EGG, GCModelTemplates.SPAWN_EGG);
-        generator.generateFlatItem(GCItems.EVOLVED_ZOMBIE_SPAWN_EGG, GCModelTemplates.SPAWN_EGG);
-        generator.generateFlatItem(GCItems.EVOLVED_CREEPER_SPAWN_EGG, GCModelTemplates.SPAWN_EGG);
-        generator.generateFlatItem(GCItems.EVOLVED_SKELETON_SPAWN_EGG, GCModelTemplates.SPAWN_EGG);
-        generator.generateFlatItem(GCItems.EVOLVED_SPIDER_SPAWN_EGG, GCModelTemplates.SPAWN_EGG);
-        generator.generateFlatItem(GCItems.EVOLVED_ENDERMAN_SPAWN_EGG, GCModelTemplates.SPAWN_EGG);
-        generator.generateFlatItem(GCItems.EVOLVED_WITCH_SPAWN_EGG, GCModelTemplates.SPAWN_EGG);
-        generator.generateFlatItem(GCItems.EVOLVED_PILLAGER_SPAWN_EGG, GCModelTemplates.SPAWN_EGG);
-        generator.generateFlatItem(GCItems.EVOLVED_EVOKER_SPAWN_EGG, GCModelTemplates.SPAWN_EGG);
-        generator.generateFlatItem(GCItems.EVOLVED_VINDICATOR_SPAWN_EGG, GCModelTemplates.SPAWN_EGG);
-        generator.generateFlatItem(GCItems.GAZER_SPAWN_EGG, GCModelTemplates.SPAWN_EGG);
-        generator.generateFlatItem(GCItems.RUMBLER_SPAWN_EGG, GCModelTemplates.SPAWN_EGG);
-        generator.generateFlatItem(GCItems.COMET_CUBE_SPAWN_EGG, GCModelTemplates.SPAWN_EGG);
-        generator.generateFlatItem(GCItems.OLI_GRUB_SPAWN_EGG, GCModelTemplates.SPAWN_EGG);
-        generator.generateFlatItem(GCItems.GREY_SPAWN_EGG, GCModelTemplates.SPAWN_EGG);
-        generator.generateFlatItem(GCItems.ARCH_GREY_SPAWN_EGG, GCModelTemplates.SPAWN_EGG);
+        reuseItemModel(generator, GCItems.MOON_VILLAGER_SPAWN_EGG, Items.VILLAGER_SPAWN_EGG);
+        reuseItemModel(generator, GCItems.EVOLVED_ZOMBIE_SPAWN_EGG, Items.ZOMBIE_SPAWN_EGG);
+        reuseItemModel(generator, GCItems.EVOLVED_CREEPER_SPAWN_EGG, Items.CREEPER_SPAWN_EGG);
+        reuseItemModel(generator, GCItems.EVOLVED_SKELETON_SPAWN_EGG, Items.SKELETON_SPAWN_EGG);
+        reuseItemModel(generator, GCItems.EVOLVED_SPIDER_SPAWN_EGG, Items.SPIDER_SPAWN_EGG);
+        reuseItemModel(generator, GCItems.EVOLVED_ENDERMAN_SPAWN_EGG, Items.ENDERMAN_SPAWN_EGG);
+        reuseItemModel(generator, GCItems.EVOLVED_WITCH_SPAWN_EGG, Items.WITCH_SPAWN_EGG);
+        reuseItemModel(generator, GCItems.EVOLVED_PILLAGER_SPAWN_EGG, Items.PILLAGER_SPAWN_EGG);
+        reuseItemModel(generator, GCItems.EVOLVED_EVOKER_SPAWN_EGG, Items.EVOKER_SPAWN_EGG);
+        reuseItemModel(generator, GCItems.EVOLVED_VINDICATOR_SPAWN_EGG, Items.VINDICATOR_SPAWN_EGG);
+        reuseItemModel(generator, GCItems.GAZER_SPAWN_EGG, Items.ENDERMITE_SPAWN_EGG);
+        reuseItemModel(generator, GCItems.RUMBLER_SPAWN_EGG, Items.RAVAGER_SPAWN_EGG);
+        reuseItemModel(generator, GCItems.COMET_CUBE_SPAWN_EGG, Items.SLIME_SPAWN_EGG);
+        reuseItemModel(generator, GCItems.OLI_GRUB_SPAWN_EGG, Items.SILVERFISH_SPAWN_EGG);
+        reuseItemModel(generator, GCItems.GREY_SPAWN_EGG, Items.HUSK_SPAWN_EGG);
+        reuseItemModel(generator, GCItems.ARCH_GREY_SPAWN_EGG, Items.STRAY_SPAWN_EGG);
+    }
+
+    private static void createFlatItemFromTexture(ItemModelGenerators generator, Item item, Identifier texture) {
+        Identifier model = ModelTemplates.FLAT_ITEM.create(ModelLocationUtils.getModelLocation(item),
+                TextureMapping.layer0(new Material(texture)), generator.modelOutput);
+        generator.itemModelOutput.accept(item, ItemModelUtils.plainModel(model));
+    }
+
+    private static void reuseItemModel(ItemModelGenerators generator, Item item, Item donor) {
+        generator.itemModelOutput.accept(item, ItemModelUtils.plainModel(ModelLocationUtils.getModelLocation(donor)));
     }
 
     private void createLayeredItem(ItemModelGenerators generator, Item item, String overlay) {

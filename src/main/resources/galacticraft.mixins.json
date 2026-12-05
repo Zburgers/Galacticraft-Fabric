@@ -45,6 +45,7 @@
     "client.CreativeScreenMixin",
     "client.ElytraLayerMixin",
     "client.FogRendererMixin",
+    "client.GuiRendererMixin",
     "client.HumanoidModelMixin",
     "client.ItemInHandRendererMixin",
     "client.LevelExtractorMixin",

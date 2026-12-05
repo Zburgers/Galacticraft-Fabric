@@ -196,8 +196,9 @@ public interface FluidLoggable extends BucketPickup, LiquidBlockContainer {
     }
 
     /**
-     * Applies the effects of the block of the fluid in the given state to an entity inside it, e.g. the blindness of crude oil.
-     * Effects that come from the fluid itself, like burning in lava, already work through {@link #createFluidState(BlockState)}.
+     * Applies effects implemented by the fluid's legacy block to an entity inside it.
+     * Effects implemented by the fluid, including lava burning and crude oil blindness, run through
+     * {@link #createFluidState(BlockState)}.
      */
     static void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean precise) {
         FluidState fluidState = createFluidState(state);

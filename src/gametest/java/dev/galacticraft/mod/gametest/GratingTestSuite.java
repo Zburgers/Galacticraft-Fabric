@@ -49,7 +49,7 @@ import net.minecraft.world.level.material.Fluids;
  * Grating tests.
  */
 public class GratingTestSuite implements GalacticraftGameTest {
-    @GameTest(structure = EMPTY_STRUCTURE)
+    @GameTest(structure = EMPTY_STRUCTURE, maxTicks = 100)
     public void gratingFlowingWaterTest(GameTestHelper context) {
         final var xz = 4;
         final var pos4 = new BlockPos(xz, 4, xz);
@@ -94,7 +94,7 @@ public class GratingTestSuite implements GalacticraftGameTest {
         }
     }
 
-    @GameTest(structure = EMPTY_STRUCTURE)
+    @GameTest(structure = EMPTY_STRUCTURE, maxTicks = 100)
     public void gratingFlowingWaterWithFallingStateTest(GameTestHelper context) {
         final var mutable = new BlockPos.MutableBlockPos();
         final var mutable2 = new BlockPos.MutableBlockPos();
@@ -137,7 +137,7 @@ public class GratingTestSuite implements GalacticraftGameTest {
         }));
     }
 
-    @GameTest(structure = EMPTY_STRUCTURE)
+    @GameTest(structure = EMPTY_STRUCTURE, maxTicks = 100)
     public void dispenserDispenseFluidToGrating(GameTestHelper context) {
         final var pos1 = new BlockPos(3, 0, 5);
         final var pos2 = new BlockPos(3, 1, 5);
@@ -161,7 +161,7 @@ public class GratingTestSuite implements GalacticraftGameTest {
         }));
     }
 
-    @GameTest(structure = EMPTY_STRUCTURE)
+    @GameTest(structure = EMPTY_STRUCTURE, maxTicks = 100)
     public void dispenserDispenseCustomFluidToGrating(GameTestHelper context) {
         final var pos1 = new BlockPos(3, 0, 5);
         final var pos2 = new BlockPos(3, 1, 5);
@@ -185,7 +185,7 @@ public class GratingTestSuite implements GalacticraftGameTest {
         }));
     }
 
-    @GameTest(structure = EMPTY_STRUCTURE)
+    @GameTest(structure = EMPTY_STRUCTURE, maxTicks = 100)
     public void dispenserPickupFluidFromGrating(GameTestHelper context) {
         final var pos1 = new BlockPos(3, 0, 5);
         final var pos2 = new BlockPos(3, 1, 5);
@@ -209,7 +209,7 @@ public class GratingTestSuite implements GalacticraftGameTest {
         }));
     }
 
-    @GameTest(structure = EMPTY_STRUCTURE)
+    @GameTest(structure = EMPTY_STRUCTURE, maxTicks = 100)
     public void dispenserPickupCustomFluidFromGrating(GameTestHelper context) {
         final var pos1 = new BlockPos(3, 0, 5);
         final var pos2 = new BlockPos(3, 1, 5);

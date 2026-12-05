@@ -1,5 +1,6 @@
 {
     "parent": "block/block",
+    "textures": {"particle": "#layer0"},
     "display": {
         "thirdperson_righthand": {
             "rotation": [75, 45, 0],

@@ -22,6 +22,9 @@
   ],
   "environment": "*",
   "entrypoints": {
+    "main": [
+      "dev.galacticraft.mod.gametest.machine.VacuumTestEnvironment"
+    ],
     "fabric-gametest": [
       "dev.galacticraft.mod.gametest.GratingTestSuite",
       "dev.galacticraft.mod.gametest.MagneticCraftingTableTestSuite",

@@ -75,7 +75,7 @@ public class MagneticCraftingTableTestSuite implements GalacticraftGameTest {
         context.succeed();
     }
 
-    @GameTest(structure = EMPTY_STRUCTURE)
+    @GameTest(structure = EMPTY_STRUCTURE, maxTicks = 100)
     public void hopperCanInsertButNotExtractIngredients(GameTestHelper context) {
         MagneticCraftingTableBlockEntity table = this.placeTable(context);
         BlockPos hopperPos = TABLE_POS.above();

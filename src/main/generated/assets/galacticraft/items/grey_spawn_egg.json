@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "galacticraft:item/grey_spawn_egg"
+    "model": "minecraft:item/husk_spawn_egg"
   }
 }

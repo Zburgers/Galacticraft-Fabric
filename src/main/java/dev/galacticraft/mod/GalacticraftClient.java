@@ -187,7 +187,7 @@ public class GalacticraftClient implements ClientModInitializer {
         FluidRenderingRegistry.register(GCFluids.SULFURIC_ACID, GCFluids.FLOWING_SULFURIC_ACID, fluidModel(
                 Constant.Fluid.SULFURIC_ACID_STILL, Constant.Fluid.SULFURIC_ACID_FLOWING, true));
         FluidRenderingRegistry.register(GCFluids.LIQUID_OXYGEN, fluidModel(
-                Constant.Fluid.LIQUID_OXYGEN, Constant.Fluid.LIQUID_OXYGEN, false));
+                "oxygen", "oxygen", false));
         BlockColorRegistry.register(List.of(new BlockTintSource() {
             @Override
             public int color(BlockState state) {
