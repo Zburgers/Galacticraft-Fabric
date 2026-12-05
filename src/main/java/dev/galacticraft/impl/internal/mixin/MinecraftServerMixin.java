@@ -53,8 +53,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -65,6 +68,9 @@ public abstract class MinecraftServerMixin implements SatelliteAccessor {
 
     @Unique
     private final ListTag skippedSatellites = new ListTag();
+
+    @Unique
+    private boolean satelliteDataLoaded;
 
     @Shadow
     @Final
@@ -104,8 +110,9 @@ public abstract class MinecraftServerMixin implements SatelliteAccessor {
         Constant.LOGGER.info("Updated satellite with id {}", id);
     }
 
-    @Inject(method = "saveEverything", at = @At("RETURN"))
-    private void galacticraft_saveSatellites(boolean suppressLogs, boolean bl, boolean bl2, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "saveAllChunks", at = @At("RETURN"))
+    private void galacticraft_saveSatellites(boolean silent, boolean flush, boolean force, CallbackInfoReturnable<Boolean> cir) {
+        if (!this.satelliteDataLoaded) return;
         Path path = this.storageSource.getLevelPath(LevelResource.ROOT);
         ListTag nbt = new ListTag();
         RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, this.registryAccess());
@@ -118,9 +125,20 @@ public abstract class MinecraftServerMixin implements SatelliteAccessor {
         nbt.addAll(this.skippedSatellites);
         compound.put("satellites", nbt);
         try {
-            NbtIo.writeCompressed(compound, path.resolve("satellites.dat"));
-        } catch (Throwable exception) {
-            Constant.LOGGER.fatal("Failed to write satellite data!", exception);
+            Path target = path.resolve("satellites.dat");
+            Path pending = Files.createTempFile(path, "satellites-", ".dat.tmp");
+            try {
+                NbtIo.writeCompressed(compound, pending);
+                try {
+                    Files.move(pending, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException exception) {
+                    Files.move(pending, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } finally {
+                Files.deleteIfExists(pending);
+            }
+        } catch (IOException exception) {
+            Constant.LOGGER.error("Failed to write satellite data!", exception);
         }
     }
 
@@ -132,6 +150,7 @@ public abstract class MinecraftServerMixin implements SatelliteAccessor {
 
         if (!Files.exists(worldFile.resolve("satellites.dat"))) {
             Constant.LOGGER.info("File not found: satellites.dat");
+            this.satelliteDataLoaded = true;
             return;
         }
 
@@ -179,7 +198,7 @@ public abstract class MinecraftServerMixin implements SatelliteAccessor {
                 DataResult<Pair<SatelliteConfig, Tag>> decode = SatelliteConfig.CODEC.decode(ops, compound);
 
                 if (decode.error().isPresent()) {
-                    Constant.LOGGER.error("Skipping satellite '{}' - {}", id, decode.error().get().message());
+                    Constant.LOGGER.warn("Skipping satellite '{}' - {}", id, decode.error().get().message());
                     this.skippedSatellites.add(compound.copy());
                     continue;
                 }
@@ -228,6 +247,7 @@ public abstract class MinecraftServerMixin implements SatelliteAccessor {
                     }
                 }
             }
+            this.satelliteDataLoaded = true;
         } catch (Throwable exception) {
             throw new RuntimeException(
                     "Failed to read satellite data!",
