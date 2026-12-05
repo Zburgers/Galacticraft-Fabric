@@ -22,6 +22,7 @@
 
 package dev.galacticraft.impl.internal.mixin.gear;
 
+import com.google.common.math.LongMath;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.util.ProblemReporter;
@@ -56,6 +57,10 @@ import static dev.galacticraft.mod.content.GCAccessorySlots.*;
 
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerMixin extends Player implements GearInventoryProvider, ShoulderParrotGear {
+    @Unique private static final int SHOULDER_OXYGEN_INTERVAL = 20;
+    @Unique private int galacticraft$leftVacuumTicks;
+    @Unique private int galacticraft$rightVacuumTicks;
+
     @Shadow public abstract CompoundTag getShoulderEntityLeft();
     @Shadow public abstract CompoundTag getShoulderEntityRight();
     @Shadow protected abstract void setShoulderEntityLeft(CompoundTag tag);
@@ -75,11 +80,13 @@ public abstract class ServerPlayerMixin extends Player implements GearInventoryP
 
     @Inject(method = "setShoulderEntityLeft", at = @At("TAIL"))
     private void galacticraft$syncLeftShoulderGear(CompoundTag tag, CallbackInfo ci) {
+        this.galacticraft$leftVacuumTicks = 0;
         this.galacticraft$setShoulderGear(true, ShoulderParrotGear.encode(tag));
     }
 
     @Inject(method = "setShoulderEntityRight", at = @At("TAIL"))
     private void galacticraft$syncRightShoulderGear(CompoundTag tag, CallbackInfo ci) {
+        this.galacticraft$rightVacuumTicks = 0;
         this.galacticraft$setShoulderGear(false, ShoulderParrotGear.encode(tag));
     }
 
@@ -87,25 +94,22 @@ public abstract class ServerPlayerMixin extends Player implements GearInventoryP
     private void galacticraft_parrotOxygenCheck(CallbackInfo ci) {
         CompoundTag left = this.getShoulderEntityLeft();
         CompoundTag right = this.getShoulderEntityRight();
-        if ((left.isEmpty() && right.isEmpty())
+        long rate = Galacticraft.CONFIG.parrotOxygenConsumptionRate();
+        if (rate <= 0 || (left.isEmpty() && right.isEmpty())
                 || this.level().isBreathable(this.blockPosition().relative(Direction.UP, (int) Math.floor(this.getEyeHeight())))) {
             return;
         }
 
-        long rate = Galacticraft.CONFIG.parrotOxygenConsumptionRate();
-        if (!left.isEmpty()) {
+        if (!left.isEmpty() && ++this.galacticraft$leftVacuumTicks >= SHOULDER_OXYGEN_INTERVAL) {
             this.setShoulderEntityLeft(this.galacticraft$consumeShoulderOxygen(left, rate));
         }
-        if (!right.isEmpty()) {
+        if (!right.isEmpty() && ++this.galacticraft$rightVacuumTicks >= SHOULDER_OXYGEN_INTERVAL) {
             this.setShoulderEntityRight(this.galacticraft$consumeShoulderOxygen(right, rate));
         }
     }
 
     @Unique
     private CompoundTag galacticraft$consumeShoulderOxygen(CompoundTag parrot, long rate) {
-        if (rate <= 0) {
-            return parrot;
-        }
         GearInventory gear = new GearInventory();
         gear.load(TagValueInput.create(ProblemReporter.DISCARDING, this.registryAccess(), parrot));
         Storage<FluidVariant> storage = ContainerItemContext.ofSingleSlot(
@@ -114,14 +118,19 @@ public abstract class ServerPlayerMixin extends Player implements GearInventoryP
             return parrot;
         }
 
+        long amount = LongMath.saturatedMultiply(rate, SHOULDER_OXYGEN_INTERVAL);
+        long extracted;
         try (Transaction transaction = Transaction.openOuter()) {
-            if (storage.extract(FluidVariant.of(Gases.OXYGEN), rate, transaction) > 0) {
-                transaction.commit();
-                TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, this.registryAccess());
-                gear.save(output);
-                parrot.merge(output.buildResult());
-                return parrot;
-            }
+            extracted = storage.extract(FluidVariant.of(Gases.OXYGEN), amount, transaction);
+            transaction.commit();
+        }
+        if (extracted > 0) {
+            TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, this.registryAccess());
+            gear.save(output);
+            parrot.merge(output.buildResult());
+        }
+        if (extracted == amount) {
+            return parrot;
         }
         this.respawnEntityOnShoulder(parrot);
         return new CompoundTag();
