@@ -33,23 +33,17 @@ import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 
 public class GCFluids {
-    public static final FlowingFluid CRUDE_OIL = new CrudeOilFluid.Still();
-    public static final FlowingFluid FLOWING_CRUDE_OIL = new CrudeOilFluid.Flowing();
-    public static final FlowingFluid FUEL = new FuelFluid.Still();
-    public static final FlowingFluid FLOWING_FUEL = new FuelFluid.Flowing();
-    public static final FlowingFluid SULFURIC_ACID = new SulfuricAcidFluid.Still();
-    public static final FlowingFluid FLOWING_SULFURIC_ACID = new SulfuricAcidFluid.Flowing();
+    public static final FlowingFluid CRUDE_OIL = register(Constant.Fluid.CRUDE_OIL_STILL, new CrudeOilFluid.Still());
+    public static final FlowingFluid FLOWING_CRUDE_OIL = register(Constant.Fluid.CRUDE_OIL_FLOWING, new CrudeOilFluid.Flowing());
+    public static final FlowingFluid FUEL = register(Constant.Fluid.FUEL_STILL, new FuelFluid.Still());
+    public static final FlowingFluid FLOWING_FUEL = register(Constant.Fluid.FUEL_FLOWING, new FuelFluid.Flowing());
+    public static final FlowingFluid SULFURIC_ACID = register(Constant.Fluid.SULFURIC_ACID_STILL, new SulfuricAcidFluid.Still());
+    public static final FlowingFluid FLOWING_SULFURIC_ACID = register(Constant.Fluid.SULFURIC_ACID_FLOWING, new SulfuricAcidFluid.Flowing());
 
-    public static final Fluid LIQUID_OXYGEN = new OxygenFluid();
+    public static final Fluid LIQUID_OXYGEN = register(Constant.Fluid.LIQUID_OXYGEN, new OxygenFluid());
 
     public static void register() {
-        register(Constant.Fluid.CRUDE_OIL_STILL, CRUDE_OIL);
-        register(Constant.Fluid.CRUDE_OIL_FLOWING, FLOWING_CRUDE_OIL);
-        register(Constant.Fluid.FUEL_STILL, FUEL);
-        register(Constant.Fluid.FUEL_FLOWING, FLOWING_FUEL);
-        register(Constant.Fluid.SULFURIC_ACID_STILL, SULFURIC_ACID);
-        register(Constant.Fluid.SULFURIC_ACID_FLOWING, FLOWING_SULFURIC_ACID);
-        register(Constant.Fluid.LIQUID_OXYGEN, LIQUID_OXYGEN);
+        // Force initialization before blocks cache their fluid states.
     }
 
     public static void registerFluidVariantAttributes() {
@@ -79,7 +73,7 @@ public class GCFluids {
         ));
     }
 
-    private static void register(String id, Fluid fluid) {
-        Registry.register(BuiltInRegistries.FLUID, Constant.id(id), fluid);
+    private static <F extends Fluid> F register(String id, F fluid) {
+        return Registry.register(BuiltInRegistries.FLUID, Constant.id(id), fluid);
     }
 }

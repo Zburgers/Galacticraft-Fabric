@@ -44,6 +44,7 @@ import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Grating tests.
@@ -168,17 +169,20 @@ public class GratingTestSuite implements GalacticraftGameTest {
         final var pos3 = new BlockPos(3, 0, 4);
         var grating = GCBlocks.IRON_GRATING.defaultBlockState().setValue(IronGratingBlock.STATE, IronGratingBlock.State.LOWER);
 
+        context.setBlock(pos3.below(), Blocks.STONE);
+        context.setBlock(pos3.north(), Blocks.STONE);
+        context.setBlock(pos3.east(), Blocks.STONE);
+        context.setBlock(pos3.west(), Blocks.STONE);
         context.setBlock(pos1, Blocks.DISPENSER.defaultBlockState());
         context.setBlock(pos3, grating);
-        var blockEntity = context.getLevel().getBlockEntity(context.absolutePos(pos1));
-
-        if (blockEntity instanceof DispenserBlockEntity dispenserBlockEntity) {
-            dispenserBlockEntity.setItem(0, new ItemStack(GCItems.FUEL_BUCKET));
-            dispenserBlockEntity.setChanged();
-        }
+        var dispenser = context.getBlockEntity(pos1, DispenserBlockEntity.class);
+        dispenser.setItem(0, new ItemStack(GCItems.FUEL_BUCKET));
+        dispenser.setChanged();
 
         context.runAtTickTime(context.getTick() + 10L, () -> context.setBlock(pos2, Blocks.REDSTONE_BLOCK.defaultBlockState()));
         context.runAtTickTime(context.getTick() + 50L, () -> context.succeedWhen(() -> {
+            context.assertBlockPresent(GCBlocks.IRON_GRATING, pos3);
+            context.assertTrue(dispenser.getItem(0).is(Items.BUCKET), "The dispenser should retain the empty bucket");
             if (!context.getBlockState(pos3).getFluidState().is(GCFluids.FUEL)) {
                 context.fail(net.minecraft.network.chat.Component.literal("Expected fuel but found %s instead!".formatted(BuiltInRegistries.FLUID.getKey(context.getBlockState(pos3).getFluidState().getType()))), pos3);
             }
@@ -275,9 +279,15 @@ public class GratingTestSuite implements GalacticraftGameTest {
     @GameTest(structure = EMPTY_STRUCTURE)
     public void entityGetsCrudeOilEffectsInGratingTest(GameTestHelper context) {
         var pos = new BlockPos(4, 1, 4);
+        context.setBlock(pos.below(), Blocks.STONE);
         context.setBlock(pos, GCBlocks.IRON_GRATING.defaultBlockState().setValue(IronGratingBlock.STATE, IronGratingBlock.State.LOWER).setValue(FluidLoggable.FLUID, BuiltInRegistries.FLUID.getKey(GCFluids.CRUDE_OIL)));
-        var pig = context.spawn(net.minecraft.world.entity.EntityTypes.PIG, pos);
-        context.succeedWhen(() -> context.assertTrue(pig.hasEffect(MobEffects.BLINDNESS), "Expected the pig to be blinded by the crude oil in the grating"));
+        var placed = context.getBlockState(pos);
+        context.assertTrue(placed.getFluidState().is(GCFluids.CRUDE_OIL), "Unexpected cached fluid state for " + placed);
+        var pig = context.spawnWithNoFreeWill(net.minecraft.world.entity.EntityTypes.PIG, Vec3.atCenterOf(pos));
+        context.succeedWhen(() -> {
+            context.assertTrue(context.getBlockState(pos).getFluidState().is(GCFluids.CRUDE_OIL), "The grating should still contain crude oil");
+            context.assertTrue(pig.hasEffect(MobEffects.BLINDNESS), "Expected the pig to be blinded by the crude oil in the grating");
+        });
     }
 
     @GameTest(structure = EMPTY_STRUCTURE)
