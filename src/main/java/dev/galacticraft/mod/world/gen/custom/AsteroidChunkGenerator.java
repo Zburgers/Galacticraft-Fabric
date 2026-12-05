@@ -31,7 +31,6 @@ import dev.galacticraft.api.perlin.generator.Gradient;
 import dev.galacticraft.api.vector.BlockVec3;
 import dev.galacticraft.mod.content.GCBlocks;
 import dev.galacticraft.mod.world.gen.base.MapGenAbandonedBase;
-import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
@@ -122,9 +121,6 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
 
     private static final int NOISE_OFFSET_SIZE = 256;
 
-    private static HashSet<BlockVec3> chunksDone = new HashSet<>();
-    private int largeAsteroidsLastChunkX;
-    private int largeAsteroidsLastChunkZ;
     private final MapGenAbandonedBase dungeonGenerator = new MapGenAbandonedBase();
 
     public static final MapCodec<AsteroidChunkGenerator> CODEC = RecordCodecBuilder.mapCodec(instance ->
@@ -280,8 +276,6 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
         }
 
         AsteroidData asteroidData = new AsteroidData(sizeYArray, xMin, zMin, xMax, zMax, zSize, size, asteroidX, asteroidY, asteroidZ);
-        this.largeAsteroidsLastChunkX = chunkX;
-        this.largeAsteroidsLastChunkZ = chunkZ;
 
         for (int y = 0; y < ySize; y++) {
             int yy = y * zSize;
@@ -384,16 +378,12 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    public void applyCarvers(WorldGenRegion region, long seed, RandomState randomState, BiomeManager biomeManager, StructureManager structureManager, ChunkAccess chunkAccess) {
+    public synchronized void applyCarvers(WorldGenRegion region, long seed, RandomState randomState, BiomeManager biomeManager, StructureManager structureManager, ChunkAccess chunkAccess) {
         int chunkX = chunkAccess.getPos().x();
         int chunkZ = chunkAccess.getPos().z();
 
         int x = chunkX << 4;
         int z = chunkZ << 4;
-        if (!AsteroidChunkGenerator.chunksDone.add(new BlockVec3(x, 0, z))) {
-            return;
-        }
-
 //        BlockFalling.fallInstantly = true;
 //        this.world.getBiome(new BlockPos(x + 16, 0, z + 16));
 //        BlockFalling.fallInstantly = false;
@@ -447,10 +437,6 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
             }
         }
 
-        if (this.largeAsteroidsLastChunkX != chunkX || this.largeAsteroidsLastChunkZ != chunkZ) {
-            this.generateChunkData(null, null, null, chunkAccess);
-        }
-
         this.rand.setSeed(chunkX * var7 + chunkZ * var9 ^ seed);
 
 //         // Update all block lighting
@@ -485,20 +471,9 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState noiseConfig, StructureManager structureAccessor, ChunkAccess chunk) {
-        CompletableFuture<ChunkAccess> future = new CompletableFuture<>();
-
-        Minecraft.getInstance().submit(() -> {
-            try {
-                // This operation will now run on Minecraft's main thread
-                ChunkAccess result = generateChunkData(blender, noiseConfig, structureAccessor, chunk);
-                future.complete(result);
-            } catch (Exception e) {
-                future.completeExceptionally(e);
-            }
-        });
-
-        return future;
+    public synchronized CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState noiseConfig, StructureManager structureAccessor, ChunkAccess chunk) {
+        // The world-generation worker owns this chunk. The lock protects the generator's mutable noise state.
+        return CompletableFuture.completedFuture(generateChunkData(blender, noiseConfig, structureAccessor, chunk));
     }
 
     public void resetBase() {
@@ -762,7 +737,7 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
         }
     }
 
-    public BlockVec3 isLargeAsteroidAt(int x0, int z0) {
+    public synchronized BlockVec3 isLargeAsteroidAt(int x0, int z0) {
         int xToCheck;
         int zToCheck;
         for (int i0 = 0; i0 <= 32; i0++) {
@@ -803,7 +778,7 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
     private boolean isLargeAsteroidAt0(int x0, int z0) {
         for (int x = x0; x < x0 + AsteroidChunkGenerator.CHUNK_SIZE_X; x += 2) {
             for (int z = z0; z < z0 + AsteroidChunkGenerator.CHUNK_SIZE_Z; z += 2) {
-                if ((Math.abs(this.randFromPoint(x, z)) < (this.asteroidDensity.getNoise(x, z) + 0.4) / AsteroidChunkGenerator.ASTEROID_CHANCE)) {
+                if (this.randFromPointPos(x, z) < (this.asteroidDensity.getNoise(x, z) + 0.4) / AsteroidChunkGenerator.ASTEROID_CHANCE) {
                     return true;
                 }
             }

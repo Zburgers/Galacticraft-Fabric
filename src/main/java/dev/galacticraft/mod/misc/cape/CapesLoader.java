@@ -29,15 +29,17 @@ import net.minecraft.util.Util;
 import org.apache.commons.io.IOUtils;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Type;
-import java.net.URL;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class CapesLoader {
+    private static final int REQUEST_TIMEOUT_MS = 5_000;
     private static volatile boolean loaded = false;
     public static final class PlayerRoleData {
         public String uuid;
@@ -47,19 +49,15 @@ public final class CapesLoader {
 
     private static final Type TYPE = new TypeToken<List<PlayerRoleData>>(){}.getType();
 
-    public static final Map<String, CapeRole> UUID_ROLE = new HashMap<>();
+    public static final Map<String, CapeRole> UUID_ROLE = new ConcurrentHashMap<>();
 
     public static void loadAsync() {
-        Util.backgroundExecutor().execute(() -> {
+        Util.nonCriticalIoPool().execute(() -> {
             long t0 = System.currentTimeMillis();
             Constant.LOGGER.info("Loading cape roles...");
 
-            try {
-                String json = IOUtils.toString(
-                        new URL(Constant.CAPES),
-                        StandardCharsets.UTF_8
-                );
-
+            try (var stream = openRoleList()) {
+                String json = IOUtils.toString(stream, StandardCharsets.UTF_8);
                 List<PlayerRoleData> players = new Gson().fromJson(json, TYPE);
 
                 UUID_ROLE.clear();
@@ -89,6 +87,13 @@ public final class CapesLoader {
                 Constant.LOGGER.warn("Failed to load cape roles.", e);
             }
         });
+    }
+
+    static InputStream openRoleList() throws IOException {
+        var connection = URI.create(Constant.CAPES).toURL().openConnection();
+        connection.setConnectTimeout(REQUEST_TIMEOUT_MS);
+        connection.setReadTimeout(REQUEST_TIMEOUT_MS);
+        return connection.getInputStream();
     }
 
     public static CapeRole roleFor(String uuid) {

@@ -26,16 +26,17 @@ import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import dev.galacticraft.mod.Constant;
 import net.minecraft.client.Minecraft;
+import net.minecraft.util.Util;
 
 import java.io.InputStreamReader;
 import java.lang.reflect.Type;
-import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public final class CapesClientRole {
-    private static final Map<String, CapeRole> UUID_ROLE = new HashMap<>();
+    private static final Map<String, CapeRole> UUID_ROLE = new ConcurrentHashMap<>();
     private static final AtomicBoolean LOADED = new AtomicBoolean(false);
     private static final Type LIST_TYPE = new TypeToken<List<PlayerRole>>(){}.getType();
 
@@ -48,12 +49,11 @@ public final class CapesClientRole {
     }
 
     public static void ensureLoadedAsync() {
-        if (LOADED.get()) return;
-        LOADED.set(true);
+        if (!LOADED.compareAndSet(false, true)) return;
 
-        new Thread(() -> {
+        Util.nonCriticalIoPool().execute(() -> {
             try (
-                var in = new URL(Constant.CAPES).openStream();
+                var in = CapesLoader.openRoleList();
                 var r = new InputStreamReader(in, StandardCharsets.UTF_8)
             ) {
                 List<PlayerRole> list = new Gson().fromJson(r, LIST_TYPE);
@@ -80,7 +80,7 @@ public final class CapesClientRole {
                 loaded = false;
                 Constant.LOGGER.warn("Cape roles client load failed; GC cape UI will not unlock.", e);
             }
-        }, "GC-CapeRole-ClientLoad").start();
+        });
     }
 
     /** True if this client account (or local player) is Patron or Developer. */
