@@ -26,7 +26,8 @@ are `galacticraft`.
 Minecraft 26.2, Java 25, Fabric Loader 0.19.3, and Fabric API
 `0.156.0+26.2`. The build bundles MachineLib `0.7.1+26.2`, DynamicDimensions
 `0.10.0+26.2`, and the Wavefront OBJ reader. MachineLib bundles Team Reborn Energy 5.0.0. The Wavefront OBJ reader is
-version 0.4.0. Mod Menu and Cloth Config are optional.
+version 0.4.0. Its MIT license is included at `META-INF/licenses/obj-LICENSE`
+in the Galacticraft jar. Mod Menu and Cloth Config are optional.
 The production sources, unit tests, GameTest sources, and packaged access
 widener validate with
 `./gradlew --offline test jar compileGametestJava validateAccessWidener --console plain`.
@@ -50,6 +51,20 @@ build. Gradle resolves these two mods exclusively from Maven Local.
 - 26.2 uses item model definitions, submitted entity render states, custom
   block-state model codecs, and environment attributes for dimensions. The
   port moves the Galacticraft renderers and generators to those APIs.
+- Galacticraft timelines sample the shared Overworld clock. They repeat
+  every 192,000 ticks on the Moon, 720,000 on Venus, 99,999,999 in the
+  asteroid field, and 24,000 on stations. The Moon, Venus, and stations use
+  the scaled vanilla twilight windows for sky light and terrain shading.
+  The asteroid field keeps its upstream absence of skylight. The same sun
+  angle controls the custom sky and solar panel output. The Moon keeps its
+  custom star field visible in daylight. Sleeping on the Moon or Venus
+  advances the shared clock to that world's dawn. Datapacks changing a
+  planet's day length should update its celestial body and timeline together.
+- The client suppresses lightning flashes while a player rides a rocket
+  above the cloud limit. Shoulder parrots consume oxygen in batches of 20
+  vacuum ticks at the configured per-tick rate. A malformed saved NASA
+  workbench slot becomes empty and the surrounding ingredients keep their
+  saved indices.
 - The Java source tree retains the upstream layout. Fabric's client
   entrypoints and mixin configuration select the client render code.
 - Cape role requests run on Minecraft's download pool with five-second
@@ -66,9 +81,11 @@ build. Gradle resolves these two mods exclusively from Maven Local.
 - DynamicDimensions operations run on the server thread. If the startup
   loader rejects an individual station, Galacticraft removes its temporary
   celestial registry entry, preserves the saved record, and continues with
-  the other stations. Station metadata is written on autosave, manual save,
-  and shutdown through the common chunk-save method. A completed temporary
-  file replaces the previous metadata.
+  the other stations. Older 26.2 station saves acquire the station day
+  timeline on load. Station packets resolve timeline and clock references
+  against the connection's registries. Station metadata is written on
+  autosave, manual save, and shutdown. A completed temporary file replaces
+  the previous metadata.
 - Upstream server tests moved to the Fabric GameTest source set. MachineLib
   recipe test IDs include the machine name so each suite registers unique IDs.
   The sealing tests use a test environment that sets and restores the
@@ -92,10 +109,11 @@ build. Gradle resolves these two mods exclusively from Maven Local.
   checked that a chunk loaded, and removed the temporary force-load tickets.
   Bronze and steel ingot compression recipes and their advancements load
   when the corresponding item tags have entries.
-- The server suite passed all 141 required GameTests, including the rocket,
-  fluid and energy transfer, grating, sealer, and MachineLib machine suites.
-  A second server run passed all 141 again. The four configuration JUnit
-  tests passed.
+- The server suite passed all 143 required GameTests. The 141 existing tests
+  cover the rocket, fluid and energy transfer, grating, sealer, and MachineLib
+  machines. The two new tests check midnight and noon with the Moon
+  dimension type and preserve the NASA workbench slots around a corrupt
+  ingredient. The four configuration JUnit tests passed.
 - The jar audit checked every entrypoint and mixin class, 2,514 asset paths,
   2,096 data paths, and the bundled library versions and checksums.
 
@@ -112,15 +130,18 @@ bucket of fuel through the loader, then tops up the tank for the full ascent.
 The test launches and uses the celestial screen to choose the Moon. It holds
 the brake until the lander touches down, checks damage in the vacuum, and
 checks health and the oxygen HUD after equipping gear and thermal padding.
-It spawns the Moon villager and Gazer, then returns using `/gchouston`.
+It spawns the Moon villager and Gazer, checks that the client receives
+midnight lighting, and returns using `/gchouston`. During ascent it also
+checks that lightning flashes below the cloud limit and disappear above it.
 
 The test spends the station construction ingredients and uses Galacticraft's
 `/dimensiontp` command to enter the generated station. It places a marker,
 closes the world normally, and adds a rejected legacy dimension ID to the
 saved station list. Reopening restores the player inside the valid station,
-the marker, the oxygen tank, and the furnace output. The rejected station
-record remains in the save. The additional planet checks use
-`/dimensiontp` in spectator mode.
+the marker, the oxygen tank, and the furnace output. The test removes the
+valid station's timeline from the saved data before reopening to verify the
+upgrade from older 26.2 station saves. The rejected station record remains
+in the save. The additional planet checks use `/dimensiontp` in spectator mode.
 
 Screenshots are retained locally under `run/screenshots/`.
 
@@ -130,6 +151,7 @@ Screenshots are retained locally under `run/screenshots/`.
 | `0002_nasa-workbench-tier-one-rocket.png`, `0003_rocket-fueling.png`, `0004_rocket-launch.png` | Workbench recipe and preview, fuel loader, launch exhaust and rocket model. |
 | `0005_celestial-selection.png`, `0006_moon-selected.png` | Planet catalog, grid and orbit rings, Moon tier and destination button. |
 | `0007_moon-lander.png`, `0008_moon-without-oxygen.png`, `0009_moon-terrain-sky-and-entities.png`, `0010_moon-oxygen-gear.png` | Lander touchdown, damaged health, lunar terrain and stars, both creature models, and equipped oxygen gear. |
+| `0011_moon-midnight.png` | Moon terrain and creatures under midnight light, with the star field visible. |
 | `0011_returned-to-overworld.png`, `0012_space-station.png`, `0013_world-restored.png` | Overworld rescue, generated station interior and sky, and rejoining after shutdown. |
 | `0014_venus-terrain-and-sky.png` | Generated Venus rock and orange sky. |
 | `0015_asteroid-field-terrain-and-sky.png` | Star field and the dark outline of the generated asteroid. The test asserts terrain in the chunk. The shot has insufficient light to inspect the rock textures. |
