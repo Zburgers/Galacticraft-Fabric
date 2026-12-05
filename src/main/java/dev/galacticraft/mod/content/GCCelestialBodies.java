@@ -51,6 +51,7 @@ import dev.galacticraft.mod.content.item.GCItems;
 import dev.galacticraft.mod.tag.GCItemTags;
 import dev.galacticraft.mod.util.Translations;
 import dev.galacticraft.mod.world.dimension.GCDimensions;
+import dev.galacticraft.mod.world.dimension.GCTimelines;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderGetter;
@@ -167,7 +168,7 @@ public class GCCelestialBodies {
                 1,
                 105,
                 -180,
-                192000L,
+                GCTimelines.MOON_DAY_LENGTH,
                 null
         )));
 
@@ -204,7 +205,7 @@ public class GCCelestialBodies {
                 1,
                 105,
                 -180,
-                720000L, // 30 times longer than earth
+                GCTimelines.VENUS_DAY_LENGTH,
                 null
         )));
 
@@ -241,7 +242,7 @@ public class GCCelestialBodies {
                 2,
                 -2,
                 -2,
-                99999999L, // 30 times longer than earth
+                GCTimelines.ASTEROID_DAY_LENGTH,
                 null
         )));
 

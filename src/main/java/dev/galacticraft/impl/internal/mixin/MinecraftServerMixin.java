@@ -29,7 +29,7 @@ import dev.galacticraft.api.accessor.SatelliteAccessor;
 import dev.galacticraft.api.registry.AddonRegistries;
 import dev.galacticraft.api.universe.celestialbody.CelestialBody;
 import dev.galacticraft.dynamicdimensions.api.event.DynamicDimensionLoadCallback;
-import dev.galacticraft.dynamicdimensions.impl.DynamicDimensionRegistryImpl.DimensionRejectedException;
+// DynamicDimensions has no public mutation API for Galacticraft's frozen celestial body registry.
 import dev.galacticraft.dynamicdimensions.impl.registry.RegistryUtil;
 import dev.galacticraft.impl.universe.celestialbody.type.SatelliteType;
 import dev.galacticraft.impl.universe.position.config.SatelliteConfig;
@@ -230,16 +230,14 @@ public abstract class MinecraftServerMixin implements SatelliteAccessor {
                     continue;
                 }
 
+                SatelliteType.restoreLegacyStationTimeline(server, config);
                 this.galacticraft$addSatellite(satellite, false);
 
-                LevelStem levelStem = satellite.config().getOptions();
-
+                LevelStem levelStem = config.getOptions();
                 boolean loaded = false;
                 try {
                     loaded = dynamicDimensionLoader.loadDynamicDimension(id, levelStem.generator(), levelStem.type().value()) != null;
                     if (!loaded) Constant.LOGGER.warn("Skipping satellite '{}': DynamicDimensions rejected it.", id);
-                } catch (DimensionRejectedException exception) {
-                    Constant.LOGGER.warn("Skipping satellite '{}': {}", id, exception.getMessage());
                 } finally {
                     if (!loaded) {
                         this.galacticraft$removeSatellite(id);

@@ -26,6 +26,7 @@ import dev.galacticraft.api.registry.AddonRegistries;
 import dev.galacticraft.api.accessor.SatelliteAccessor;
 import dev.galacticraft.api.rocket.LaunchStage;
 import dev.galacticraft.machinelib.api.menu.MachineMenu;
+import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.client.gui.screen.ingame.CelestialSelectionScreen;
 import dev.galacticraft.mod.client.gui.screen.ingame.CoalGeneratorScreen;
 import dev.galacticraft.mod.client.gui.screen.ingame.ElectricFurnaceScreen;
@@ -42,6 +43,7 @@ import dev.galacticraft.mod.content.item.GCItems;
 import dev.galacticraft.mod.network.c2s.SatelliteCreationPayload;
 import dev.galacticraft.mod.screen.RocketWorkbenchMenu;
 import dev.galacticraft.mod.world.dimension.GCDimensions;
+import dev.galacticraft.mod.world.dimension.GCTimelines;
 import dev.galacticraft.mod.world.gen.custom.AsteroidChunkGenerator;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -65,6 +67,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.ItemStack;
@@ -193,6 +196,7 @@ public class GalacticraftClientTests implements FabricClientGameTest {
                 client.gameMode.interact(client.player, rocket, new EntityHitResult(rocket), InteractionHand.MAIN_HAND);
             });
             context.waitFor(client -> client.player.getVehicle() instanceof RocketEntity);
+            require(lightningChangesSkyColor(context), "Lightning should flash below the clouds");
             context.getInput().holdKeyFor(options -> options.keyJump, 3);
             server.waitFor(s -> rocket(s).getLaunchStage() == LaunchStage.WARNING);
             context.waitTicks(5);
@@ -200,6 +204,8 @@ public class GalacticraftClientTests implements FabricClientGameTest {
             server.waitFor(s -> rocket(s).getLaunchStage() == LaunchStage.LAUNCHED, 600);
             context.waitFor(client -> client.player.getVehicle() instanceof RocketEntity rocket && rocket.getLaunchStage() == LaunchStage.LAUNCHED);
             context.takeScreenshot("rocket-launch");
+            context.waitFor(client -> client.player.getVehicle() instanceof RocketEntity rocket && rocket.getY() > Constant.CLOUD_LIMIT, 1200);
+            require(!lightningChangesSkyColor(context), "Lightning should not flash while the rocket is above the clouds");
             context.waitFor(client -> client.gui.screen() instanceof CelestialSelectionScreen, 2400);
             context.waitTicks(40);
             context.takeScreenshot("celestial-selection");
@@ -249,10 +255,24 @@ public class GalacticraftClientTests implements FabricClientGameTest {
                         && !client.level.getEntities(GCEntityTypes.GAZER, nearby, entity -> true).isEmpty();
             });
             world.getConnection().waitForChunksRender();
+            server.runOnServer(s -> {
+                var moon = player(s).level();
+                moon.clockManager().setTotalTicks(moon.dimensionType().defaultClock().orElseThrow(), 48_000);
+            });
+            context.waitFor(client -> client.level.environmentAttributes().getDimensionValue(EnvironmentAttributes.SKY_LIGHT_FACTOR) > 0.99F);
             context.takeScreenshot("moon-terrain-sky-and-entities");
             context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_BACK));
             context.takeScreenshot("moon-oxygen-gear");
             context.runOnClient(client -> client.options.setCameraType(CameraType.FIRST_PERSON));
+
+            server.runOnServer(s -> {
+                var moon = player(s).level();
+                moon.clockManager().setTotalTicks(moon.dimensionType().defaultClock().orElseThrow(), 144_000);
+            });
+            context.waitFor(client -> client.level.getSkyDarken() >= 11
+                    && client.level.environmentAttributes().getDimensionValue(EnvironmentAttributes.SKY_LIGHT_FACTOR) < 0.25F);
+            context.waitTicks(5);
+            context.takeScreenshot("moon-midnight");
 
             context.runOnClient(client -> client.player.connection.sendCommand("gchouston"));
             context.waitTicks(5);
@@ -288,7 +308,7 @@ public class GalacticraftClientTests implements FabricClientGameTest {
         }
 
         Path satellitesFile = save.getSaveDirectory().resolve("satellites.dat");
-        addRejectedStation(satellitesFile);
+        prepareLegacyStationSave(satellitesFile);
         try (var world = save.open()) {
             var server = world.getServer();
             context.waitFor(client -> client.player != null && client.player.level().dimension().equals(station), 1200);
@@ -303,6 +323,8 @@ public class GalacticraftClientTests implements FabricClientGameTest {
                 require(satellites.size() == 1 && !satellites.containsKey(REJECTED_STATION) && satellites.keySet().stream()
                         .allMatch(id -> s.getLevel(ResourceKey.create(Registries.DIMENSION, id)) != null),
                         "Space station did not survive reloading");
+                require(s.getLevel(station).dimensionType().timelines().stream().anyMatch(timeline -> timeline.is(GCTimelines.STATION)),
+                        "The legacy station did not acquire a day timeline");
                 require(s.getLevel(station).getBlockState(STATION_MARKER).is(Blocks.GLOWSTONE),
                         "A block placed in the station did not survive reloading");
             });
@@ -314,6 +336,25 @@ public class GalacticraftClientTests implements FabricClientGameTest {
                 .filter(CompoundTag.class::isInstance).map(CompoundTag.class::cast)
                 .anyMatch(saved -> saved.getStringOr("id", "").equals(REJECTED_STATION.toString())),
                 "Rejected station data was lost after saving");
+    }
+
+    private static boolean lightningChangesSkyColor(ClientGameTestContext context) {
+        return context.computeOnClient(client -> {
+            var level = client.level;
+            var attributes = level.environmentAttributes();
+            var pos = client.player.blockPosition();
+            level.setSkyFlashTime(0);
+            attributes.invalidateTickCache();
+            int baseline = attributes.getValue(EnvironmentAttributes.SKY_COLOR, pos);
+            try {
+                level.setSkyFlashTime(2);
+                attributes.invalidateTickCache();
+                return attributes.getValue(EnvironmentAttributes.SKY_COLOR, pos) != baseline;
+            } finally {
+                level.setSkyFlashTime(0);
+                attributes.invalidateTickCache();
+            }
+        });
     }
 
     private static void visitOtherWorlds(ClientGameTestContext context, TestSingleplayerContext world) {
@@ -365,11 +406,16 @@ public class GalacticraftClientTests implements FabricClientGameTest {
         context.waitTicks(20);
     }
 
-    private static void addRejectedStation(Path file) {
+    private static void prepareLegacyStationSave(Path file) {
         CompoundTag data = readSatellites(file);
         var satellites = data.getListOrEmpty("satellites");
         require(satellites.size() == 1, "The newly built station was not saved on shutdown");
-        var invalid = satellites.getCompoundOrEmpty(0).copy();
+        var savedStation = satellites.getCompoundOrEmpty(0);
+        var dimensionType = savedStation.getCompoundOrEmpty("options").getCompoundOrEmpty("type");
+        require(dimensionType.contains("timelines"), "New station did not save a day timeline");
+        dimensionType.remove("timelines");
+        dimensionType.remove("default_clock");
+        var invalid = savedStation.copy();
         invalid.putString("id", REJECTED_STATION.toString());
         invalid.putString("world", REJECTED_STATION.toString());
         satellites.add(0, invalid);

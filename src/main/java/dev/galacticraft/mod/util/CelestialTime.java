@@ -22,7 +22,6 @@
 
 package dev.galacticraft.mod.util;
 
-import net.minecraft.core.BlockPos;
 import dev.galacticraft.mod.tag.GCDimensionTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.attribute.EnvironmentAttributes;
@@ -37,10 +36,15 @@ public final class CelestialTime {
     }
 
     public static float timeOfDay(Level level, float partialTick) {
-        var body = level.galacticraft$getCelestialBody();
-        if (body == null || !level.galacticraft$hasDimensionTypeTag(GCDimensionTypeTags.SPACE)) {
-            return level.environmentAttributes().getValue(EnvironmentAttributes.SUN_ANGLE, BlockPos.ZERO) / 360.0F;
+        if (level.dimensionType().timelines().size() != 0 || !level.galacticraft$hasDimensionTypeTag(GCDimensionTypeTags.SPACE)) {
+            return level.environmentAttributes().getDimensionValue(EnvironmentAttributes.SUN_ANGLE) / 360.0F;
         }
+        var body = level.galacticraft$getCelestialBody();
+        if (body == null) {
+            return level.environmentAttributes().getDimensionValue(EnvironmentAttributes.SUN_ANGLE) / 360.0F;
+        }
+
+        // Add-ons can still provide a celestial body without installing an environment timeline.
 
         long dayLength = body.value().dayLength();
         float phase = (Math.floorMod(level.getOverworldClockTime(), dayLength) + partialTick) / dayLength - 0.25F;

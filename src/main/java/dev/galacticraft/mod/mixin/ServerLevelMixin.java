@@ -30,6 +30,7 @@ import dev.galacticraft.mod.misc.footprint.FootprintManager;
 import dev.galacticraft.mod.misc.footprint.ServerFootprintManager;
 import dev.galacticraft.mod.tag.GCDimensionTypeTags;
 import dev.galacticraft.mod.world.dimension.GCDimensions;
+import dev.galacticraft.mod.world.dimension.GCTimelines;
 import dev.galacticraft.mod.world.gen.spawner.EvolvedPillagerSpawner;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
@@ -39,6 +40,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.util.profiling.Profiler;
+import net.minecraft.world.clock.ClockTimeMarker;
 import net.minecraft.world.level.CustomSpawner;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -50,6 +52,7 @@ import net.minecraft.world.level.storage.WritableLevelData;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.List;
@@ -79,6 +82,15 @@ public abstract class ServerLevelMixin extends Level implements GCLevelAccessor 
         if (this.dimension().equals(GCDimensions.MOON)) {
             this.customSpawners = ImmutableList.<CustomSpawner>builder().add(new EvolvedPillagerSpawner()).build();
         }
+    }
+
+    @ModifyArg(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/clock/ServerClockManager;moveToTimeMarker(Lnet/minecraft/core/Holder;Lnet/minecraft/resources/ResourceKey;)Z"), index = 1)
+    private ResourceKey<ClockTimeMarker> galacticraft$wakeAtLocalDawn(ResourceKey<ClockTimeMarker> wakeUp) {
+        for (var timeline : this.dimensionType().timelines()) {
+            if (timeline.is(GCTimelines.MOON)) return GCTimelines.MOON_WAKE_UP;
+            if (timeline.is(GCTimelines.VENUS)) return GCTimelines.VENUS_WAKE_UP;
+        }
+        return wakeUp;
     }
 
     @Inject(method = "tickChunk", at = @At("HEAD"))

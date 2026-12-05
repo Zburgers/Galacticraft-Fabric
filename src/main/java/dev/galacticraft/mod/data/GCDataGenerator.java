@@ -43,6 +43,7 @@ import dev.galacticraft.mod.structure.GCStructureTemplatePools;
 import dev.galacticraft.mod.world.biome.GCBiomes;
 import dev.galacticraft.mod.world.biome.source.GCMultiNoiseBiomeSourceParameterLists;
 import dev.galacticraft.mod.world.dimension.GCDimensionTypes;
+import dev.galacticraft.mod.world.dimension.GCTimelines;
 import dev.galacticraft.mod.world.dimension.GCLevelStems;
 import dev.galacticraft.mod.world.gen.GCDensityFunctions;
 import dev.galacticraft.mod.world.gen.GCNoiseData;
@@ -102,6 +103,7 @@ public class GCDataGenerator implements DataGeneratorEntrypoint {
         pack.addProvider(BootstrapDataProvider.create("Noise", GCNoiseData::bootstrapRegistries));
         pack.addProvider(BootstrapDataProvider.create("Density Functions", GCDensityFunctions::bootstrapRegistries));
         pack.addProvider(BootstrapDataProvider.create("Biomes", GCBiomes::bootstrapRegistries));
+        pack.addProvider(BootstrapDataProvider.create("Timelines", GCTimelines::bootstrapRegistries));
         pack.addProvider(BootstrapDataProvider.create("Dimension Types", GCDimensionTypes::bootstrapRegistries));
         pack.addProvider(BootstrapDataProvider.create("Level Stems", GCLevelStems::bootstrapRegistries));
         pack.addProvider(BootstrapDataProvider.create("Noise Generator Settings", GCNoiseGeneratorSettings::bootstrapRegistries));
@@ -149,6 +151,7 @@ public class GCDataGenerator implements DataGeneratorEntrypoint {
         // world generation
         builder.add(Registries.BANNER_PATTERN, Lifecycle.stable(), GCBannerPatterns::bootstrapRegistries);
         builder.add(Registries.BIOME, Lifecycle.stable(), GCBiomes::bootstrapRegistries);
+        builder.add(Registries.TIMELINE, Lifecycle.stable(), GCTimelines::bootstrapRegistries);
         builder.add(Registries.DIMENSION_TYPE, Lifecycle.stable(), GCDimensionTypes::bootstrapRegistries);
         builder.add(Registries.LEVEL_STEM, Lifecycle.stable(), GCLevelStems::bootstrapRegistries);
         builder.add(Registries.NOISE, Lifecycle.stable(), GCNoiseData::bootstrapRegistries);

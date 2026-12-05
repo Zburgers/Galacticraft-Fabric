@@ -25,7 +25,6 @@ package dev.galacticraft.mod.client.render.dimension;
 import dev.galacticraft.impl.universe.celestialbody.type.SatelliteType;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.content.entity.vehicle.RocketEntity;
-import dev.galacticraft.mod.util.CelestialTime;
 import dev.galacticraft.mod.world.dimension.GCDimensions;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Camera;
@@ -58,30 +57,25 @@ public record GCSkyRenderState(Kind kind, float timeOfDay, float brightness, flo
             return null;
         }
         Vec3 position = camera.position();
-        float time = CelestialTime.timeOfDay(level, partialTick);
-        float brightness = StarManager.brightness(time);
+        var attributes = camera.attributeProbe();
+        float time = attributes.getValue(EnvironmentAttributes.SUN_ANGLE, partialTick) / 360.0F;
+        float brightness = attributes.getValue(EnvironmentAttributes.STAR_BRIGHTNESS, partialTick);
         int skyColor = 0xFF000000;
         if (kind == Kind.OVERWORLD_FLIGHT) {
             float fade = Mth.clamp(((float) position.y - Constant.OVERWORLD_SKYPROVIDER_STARTHEIGHT)
                     / (Constant.SPACE_HEIGHT - Constant.OVERWORLD_SKYPROVIDER_STARTHEIGHT), 0.0F, 1.0F);
-            brightness = Math.max(camera.attributeProbe().getValue(EnvironmentAttributes.STAR_BRIGHTNESS, partialTick), fade);
-            skyColor = ARGB.scaleRGB(camera.attributeProbe().getValue(EnvironmentAttributes.SKY_COLOR, partialTick), atmosphereFade(position.y));
+            brightness = Math.max(brightness, fade);
+            skyColor = ARGB.scaleRGB(attributes.getValue(EnvironmentAttributes.SKY_COLOR, partialTick), atmosphereFade(position.y));
         } else if (kind == Kind.VENUS) {
-            brightness = venusNight(time);
             skyColor = ARGB.srgbLerp(brightness, 0xFFFFCF51, 0xFF765915);
         }
         float earthRotation = (float) (level.getRespawnData().pos().getZ() - position.z) * 0.01F + time * 0.36F + 200.0F;
-        int moonPhase = camera.attributeProbe().getValue(EnvironmentAttributes.MOON_PHASE, partialTick).index();
+        int moonPhase = attributes.getValue(EnvironmentAttributes.MOON_PHASE, partialTick).index();
         return new GCSkyRenderState(kind, time, brightness, earthRotation, position.y, moonPhase, skyColor);
     }
 
     public static float atmosphereFade(double y) {
         return Math.max(1.0F - 0.75F * Mth.sqrt((float) Math.max(0.0, (y - Constant.OVERWORLD_SKYPROVIDER_STARTHEIGHT) / 200.0)), 0.0F);
-    }
-
-    static float venusNight(float time) {
-        float darkness = Mth.clamp(1.0F - (Mth.cos(time * Mth.TWO_PI) * 2.0F + 0.25F), 0.0F, 1.0F);
-        return darkness * darkness * 0.5F;
     }
 
     public enum Kind {

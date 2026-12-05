@@ -22,7 +22,6 @@
 
 package dev.galacticraft.mod.content.block.entity.machine;
 
-import dev.galacticraft.mod.util.CelestialTime;
 import com.mojang.datafixers.util.Pair;
 import dev.galacticraft.machinelib.api.block.entity.MachineBlockEntity;
 import dev.galacticraft.machinelib.api.filter.ResourceFilters;
@@ -74,11 +73,10 @@ public class AdvancedSolarPanelBlockEntity extends AbstractSolarPanelBlockEntity
     }
 
     @Override
-    protected long calculateEnergyProduction(long time, double multiplier) {
-        double cos = Math.cos(CelestialTime.sunAngle(this.level, 1.0f));
-        if (cos <= 0) return 0;
-        if (cos <= 0.26761643317033024) {
-            return (long) (Galacticraft.CONFIG.solarPanelEnergyProductionRate() * (cos / 0.26761643317033024) * multiplier);
+    protected long calculateEnergyProduction(double sunlight, double multiplier) {
+        if (sunlight <= 0) return 0;
+        if (sunlight <= 0.26761643317033024) {
+            return (long) (Galacticraft.CONFIG.solarPanelEnergyProductionRate() * (sunlight / 0.26761643317033024) * multiplier);
         }
         return (long) (Galacticraft.CONFIG.solarPanelEnergyProductionRate() * multiplier);
     }

@@ -31,6 +31,7 @@
       "dev.galacticraft.mod.gametest.PipeTestSuite",
       "dev.galacticraft.mod.gametest.WireTestSuite",
       "dev.galacticraft.mod.gametest.RocketTestSuite",
+      "dev.galacticraft.mod.gametest.CelestialDayTestSuite",
       "dev.galacticraft.mod.gametest.RocketWorkbenchStorageTestSuite",
       "dev.galacticraft.mod.gametest.machine.OxygenSealerTestSuite"
     ],

@@ -54,6 +54,7 @@ import dev.galacticraft.mod.util.Translations;
 import dev.galacticraft.mod.world.biome.GCBiomes;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -62,6 +63,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import dev.galacticraft.mod.world.dimension.GCDimensionTypes;
+import dev.galacticraft.mod.world.dimension.GCTimelines;
 import net.minecraft.world.attribute.BedRule;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -93,9 +95,7 @@ public class SatelliteType extends CelestialBodyType<SatelliteConfig> implements
     @ApiStatus.Internal
     public static CelestialBody<SatelliteConfig, SatelliteType> registerSatellite(@NotNull MinecraftServer server, @NotNull ServerPlayer player, ResourceKey<CelestialBody<?, ?>> parent, StructureTemplate structure, Registry<CelestialBody<?, ?>> celestialBodyRegistry) {
         Identifier id = Identifier.parse(parent.identifier() + "_" + player.getScoreboardName().toLowerCase(Locale.ROOT));
-        DimensionType type = GCDimensionTypes.spaceType(
-                server.registryAccess().getOrThrow(GCBlockTags.INFINIBURN_SATELLITE),
-                true, 0, 256, 0.0F, BedRule.EXPLODES);
+        DimensionType type = stationDimensionType(server);
         SatelliteChunkGenerator chunkGenerator = new SatelliteChunkGenerator(server.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(GCBiomes.SPACE), structure);
         SatelliteOwnershipData ownershipData = SatelliteOwnershipData.create(player.getUUID(), player.getScoreboardName(), new LinkedList<>(), false);
         CelestialPosition<?, ?> position = new CelestialPosition<>(OrbitalCelestialPositionType.INSTANCE, new OrbitalCelestialPositionConfig(1550, 10.0f, 0.0F, false));
@@ -107,6 +107,28 @@ public class SatelliteType extends CelestialBodyType<SatelliteConfig> implements
             throw new IllegalStateException("Satellite id already exists: " + id);
         }
         return create(id, server, parent, position, display, ring, chunkGenerator, type, ownershipData, "", celestialBodyRegistry, key);
+    }
+
+    private static DimensionType stationDimensionType(MinecraftServer server) {
+        var registries = server.registryAccess();
+        var timeline = registries.getOrThrow(GCTimelines.STATION);
+        return GCDimensionTypes.spaceType(registries.getOrThrow(GCBlockTags.INFINIBURN_SATELLITE),
+                true, 0, 256, 0.0F, BedRule.EXPLODES, timeline, timeline.value().clock());
+    }
+
+    public static void restoreLegacyStationTimeline(MinecraftServer server, SatelliteConfig config) {
+        LevelStem options = config.getOptions();
+        DimensionType type = options.type().value();
+        if (type.timelines().size() != 0 || type.infiniburn().unwrapKey().filter(GCBlockTags.INFINIBURN_SATELLITE::equals).isEmpty()) {
+            return;
+        }
+
+        var timeline = server.registryAccess().getOrThrow(GCTimelines.STATION);
+        var updatedType = new DimensionType(type.hasFixedTime(), type.hasSkyLight(), type.hasCeiling(),
+                type.hasEnderDragonFight(), type.coordinateScale(), type.minY(), type.height(), type.logicalHeight(),
+                type.infiniburn(), type.ambientLight(), type.monsterSettings(), type.skybox(), type.cardinalLightType(),
+                type.attributes(), HolderSet.direct(timeline), type.defaultClock().or(() -> Optional.of(timeline.value().clock())));
+        config.setOptions(new LevelStem(Holder.direct(updatedType), options.generator()));
     }
 
     @ApiStatus.Internal

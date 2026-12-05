@@ -22,8 +22,11 @@
 
 package dev.galacticraft.mod.mixin.client;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
+import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.accessor.GCLevelAccessor;
 import dev.galacticraft.mod.client.render.dimension.VenusDimensionEffects;
+import dev.galacticraft.mod.content.entity.vehicle.RocketEntity;
 import dev.galacticraft.mod.world.dimension.GCDimensions;
 import net.minecraft.client.Minecraft;
 import dev.galacticraft.mod.misc.footprint.FootprintManager;
@@ -48,6 +51,15 @@ public abstract class ClientLevelMixin implements GCLevelAccessor {
             VenusDimensionEffects.INSTANCE.tickRain(level, Minecraft.getInstance().gameRenderer.mainCamera(), level.getGameTime());
             ci.cancel();
         }
+    }
+
+    @ModifyReturnValue(method = "getSkyFlashTime", at = @At("RETURN"))
+    private int galacticraft$hideLightningFlash(int original) {
+        var player = Minecraft.getInstance().player;
+        if (player != null && player.getVehicle() instanceof RocketEntity rocket && rocket.getY() > Constant.CLOUD_LIMIT) {
+            return 0;
+        }
+        return original;
     }
 
     @Override

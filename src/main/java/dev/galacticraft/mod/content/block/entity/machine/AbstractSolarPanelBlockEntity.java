@@ -23,7 +23,6 @@
 package dev.galacticraft.mod.content.block.entity.machine;
 
 import dev.galacticraft.mod.util.CelestialTime;
-import dev.galacticraft.api.universe.celestialbody.CelestialBody;
 import dev.galacticraft.machinelib.api.block.entity.MachineBlockEntity;
 import dev.galacticraft.machinelib.api.machine.MachineStatus;
 import dev.galacticraft.machinelib.api.machine.MachineStatuses;
@@ -32,11 +31,9 @@ import dev.galacticraft.machinelib.api.util.EnergySource;
 import dev.galacticraft.mod.api.block.entity.SolarPanel;
 import dev.galacticraft.mod.machine.GCMachineStatuses;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
@@ -57,20 +54,10 @@ public abstract class AbstractSolarPanelBlockEntity extends MachineBlockEntity i
     protected int blocked = 0;
     private final EnergySource energySource = new EnergySource(this);
     public long currentEnergyGeneration = 0;
-    private long dayLength = 24000;
     private float tilt = NOON;
 
     public AbstractSolarPanelBlockEntity(BlockEntityType<? extends AbstractSolarPanelBlockEntity> type, BlockPos pos, BlockState state, StorageSpec spec) {
         super(type, pos, state, spec);
-    }
-
-    @Override
-    public void setLevel(Level level) {
-        super.setLevel(level);
-        Holder<CelestialBody<?, ?>> holder = level.galacticraft$getCelestialBody();
-        if (holder != null) {
-            this.dayLength = holder.value().dayLength();
-        }
     }
 
     @Override
@@ -107,19 +94,21 @@ public abstract class AbstractSolarPanelBlockEntity extends MachineBlockEntity i
             if (status == null) status = GCMachineStatuses.PARTIALLY_GENERATING;
             multiplier *= 0.5;
         }
-        long time = level.getOverworldClockTime() % this.dayLength;
-        // Don't use this.isDay() because it returns false when it is thundering
-        if (time > this.dayLength / 2) status = GCMachineStatuses.NOT_GENERATING;
-        if (time > this.dayLength / 4) time = this.dayLength / 2 - time;
+        double sunlight = this.sunlight();
+        if (sunlight <= 0.0) status = GCMachineStatuses.NOT_GENERATING;
 
         profiler.push("transaction");
-        this.currentEnergyGeneration = this.calculateEnergyProduction(time, multiplier);
+        this.currentEnergyGeneration = this.calculateEnergyProduction(sunlight, multiplier);
         this.energyStorage().insert(this.currentEnergyGeneration);
         profiler.pop();
         return status == null ? GCMachineStatuses.GENERATING : status;
     }
 
-    protected abstract long calculateEnergyProduction(long time, double multiplier);
+    private double sunlight() {
+        return Math.cos(CelestialTime.sunAngle(this.level, 0.0F));
+    }
+
+    protected abstract long calculateEnergyProduction(double sunlight, double multiplier);
 
     @Override
     public float getTilt(float tickDelta) {
@@ -163,8 +152,7 @@ public abstract class AbstractSolarPanelBlockEntity extends MachineBlockEntity i
     @Override
     public SolarPanelSource getSource() {
         if (this.level.dimensionType().hasCeiling()) return SolarPanelSource.NO_LIGHT_SOURCE;
-        // Don't use this.isDay() because it returns false when it is thundering
-        if ((this.level.getOverworldClockTime() % this.dayLength) > this.dayLength / 2) return SolarPanelSource.NIGHT;
+        if (this.sunlight() <= 0.0) return SolarPanelSource.NIGHT;
         if (this.level.isThundering()) return SolarPanelSource.STORMY;
         if (this.level.isRaining()) return SolarPanelSource.OVERCAST;
         return SolarPanelSource.DAY;

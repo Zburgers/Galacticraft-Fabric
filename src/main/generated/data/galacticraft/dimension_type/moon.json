@@ -13,6 +13,7 @@
     "minecraft:gameplay/water_evaporates": false
   },
   "coordinate_scale": 1.0,
+  "default_clock": "minecraft:overworld",
   "has_ceiling": false,
   "has_ender_dragon_fight": false,
   "has_skylight": true,
@@ -26,5 +27,6 @@
     "max_inclusive": 7,
     "min_inclusive": 0
   },
-  "skybox": "none"
+  "skybox": "none",
+  "timelines": "galacticraft:moon_day"
 }

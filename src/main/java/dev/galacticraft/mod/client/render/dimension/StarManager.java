@@ -25,7 +25,6 @@ package dev.galacticraft.mod.client.render.dimension;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.util.Mth;
 import org.joml.Vector4f;
 
 import java.util.Random;
@@ -80,11 +79,6 @@ public final class StarManager implements AutoCloseable {
         if (this.stars == null) this.stars = SkyDraw.build(RenderPipelines.STARS, StarManager::buildStars);
         if (this.stars != null) sky.draw(this.stars, RenderPipelines.STARS, pose.last().pose(), null,
                 new Vector4f(1.0F, 0.95F, 0.9F, brightness));
-    }
-
-    public static float brightness(float timeOfDay) {
-        float phase = Mth.clamp(1.0F - Mth.cos(timeOfDay * Mth.TWO_PI * 2.0F + 0.25F), 0.0F, 1.0F);
-        return phase * phase * 0.5F + 0.3F;
     }
 
     @Override
