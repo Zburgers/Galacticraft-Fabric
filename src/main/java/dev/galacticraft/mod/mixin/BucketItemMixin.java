@@ -22,86 +22,64 @@
 
 package dev.galacticraft.mod.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import dev.galacticraft.mod.api.block.FluidLoggable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.BucketItem;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BucketPickup;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
-import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
+
+import java.util.Optional;
 
 @Mixin(BucketItem.class)
-public abstract class BucketItemMixin extends Item {
-    @Shadow
-    @Final
-    private Fluid content;
+abstract class BucketItemMixin {
+    @Shadow @Final protected Fluid content;
+    @Shadow protected abstract void playEmptySound(LivingEntity user, LevelAccessor level, BlockPos pos);
 
-    @Shadow
-    protected abstract void playEmptySound(@Nullable Player player, LevelAccessor levelAccessor, BlockPos blockPos);
-
-    BucketItemMixin() {
-        super(null);
-    }
-
-    @Inject(method = "emptyContents", cancellable = true, at = @At("HEAD"))
-    private void emptyFluidLoggable_gc(@Nullable Player player, Level level, BlockPos blockPos, @Nullable BlockHitResult blockHitResult, CallbackInfoReturnable<Boolean> info) {
-        var blockState = level.getBlockState(blockPos);
-        var block = blockState.getBlock();
-
-        if (block instanceof FluidLoggable fluidLoggable && fluidLoggable.canPlaceLiquid(player, level, blockPos, blockState, this.content)) {
-            fluidLoggable.placeLiquid(level, blockPos, blockState, ((FlowingFluid) this.content).getSource(false));
-            this.playEmptySound(player, level, blockPos);
-            info.setReturnValue(true);
+    @Inject(method = "emptyContents", at = @At("HEAD"), cancellable = true)
+    private void galacticraft$fillFluidLoggable(LivingEntity user, Level level, BlockPos pos,
+                                               BlockHitResult hit, CallbackInfoReturnable<Boolean> cir) {
+        var state = level.getBlockState(pos);
+        if (this.content instanceof FlowingFluid fluid && (user == null || !user.isShiftKeyDown())
+                && state.getBlock() instanceof FluidLoggable container
+                && container.canPlaceLiquid(user, level, pos, state, fluid)
+                && container.placeLiquid(level, pos, state, fluid.getSource(false))) {
+            this.playEmptySound(user, level, pos);
+            cir.setReturnValue(true);
         }
     }
 
-    @Inject(method = "use", at = @At(value = "INVOKE", target = "net/minecraft/world/level/block/BucketPickup.getPickupSound()Ljava/util/Optional;"), locals = LocalCapture.CAPTURE_FAILSOFT)
-    private void getPickupSoundFluidLoggable_gc(Level level, Player player, InteractionHand interactionHand, CallbackInfoReturnable<InteractionResult> info, ItemStack itemStack, BlockHitResult blockHitResult, BlockPos blockPos, Direction direction, BlockPos blockPos2, BlockState blockState, BucketPickup bucketPickup, ItemStack itemStack2) {
-        if (blockState.getBlock() instanceof FluidLoggable) {
-            BuiltInRegistries.FLUID.getValue(blockState.getValue(FluidLoggable.FLUID)).getPickupSound().ifPresent(soundEvent -> player.playSound(soundEvent, 1.0F, 1.0F));
+    @WrapOperation(method = "use", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/item/BucketItem;emptyContents(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/phys/BlockHitResult;)Z"))
+    private boolean galacticraft$targetFluidLoggable(BucketItem bucket, LivingEntity user, Level level, BlockPos pos,
+                                                    BlockHitResult hit, Operation<Boolean> original) {
+        BlockPos clicked = hit.getBlockPos();
+        if (this.content instanceof FlowingFluid && !user.isShiftKeyDown()
+                && level.getBlockState(clicked).getBlock() instanceof FluidLoggable) {
+            pos = clicked;
         }
+        return original.call(bucket, user, level, pos, hit);
     }
 
-    @ModifyVariable(method = "emptyContents", at = @At("STORE"),
-            slice = @Slice(
-                    from = @At(value = "INVOKE", target = "net/minecraft/world/level/block/state/BlockState.canBeReplaced(Lnet/minecraft/world/level/material/Fluid;)Z")),
-            index = 9, ordinal = 1)
-    private boolean checkIfFluidLoggable_gc(boolean defaultValue, @Nullable Player player, Level level, BlockPos blockPos, @Nullable BlockHitResult blockHitResult) {
-        var blockState = level.getBlockState(blockPos);
-        var block = blockState.getBlock();
-        return defaultValue || block instanceof FluidLoggable && ((FluidLoggable) block).canPlaceLiquid(player, level, blockPos, blockState, this.content);
-    }
-
-    @ModifyVariable(method = "use", at = @At("STORE"),
-            slice = @Slice(
-                    from = @At(value = "FIELD", target = "net/minecraft/world/level/material/Fluids.WATER:Lnet/minecraft/world/level/material/FlowingFluid;")),
-            index = 10, ordinal = 2)
-    private BlockPos checkIfFluidLoggableOnUse_gc(BlockPos defaultValue, Level level, Player player, InteractionHand interactionHand) {
-        var blockHitResult = getPlayerPOVHitResult(level, player, this.content == Fluids.EMPTY ? ClipContext.Fluid.SOURCE_ONLY : ClipContext.Fluid.NONE);
-        var blockPos = blockHitResult.getBlockPos();
-        var blockState = level.getBlockState(blockPos);
-        return blockState.getBlock() instanceof FluidLoggable ? blockPos : defaultValue;
+    @WrapOperation(method = "use", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/level/block/BucketPickup;getPickupSound()Ljava/util/Optional;"))
+    private Optional<SoundEvent> galacticraft$useFluidPickupSound(BucketPickup pickup, Operation<Optional<SoundEvent>> original,
+                                                                 @Local(ordinal = 0) BlockState clicked) {
+        return pickup instanceof FluidLoggable ? clicked.getFluidState().getType().getPickupSound() : original.call(pickup);
     }
 }

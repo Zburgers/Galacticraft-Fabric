@@ -1,22 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "B": {
-      "item": "galacticraft:basic_wafer"
-    },
-    "F": {
-      "item": "galacticraft:full_solar_panel"
-    },
-    "P": {
-      "item": "galacticraft:steel_pole"
-    },
-    "S": {
-      "item": "galacticraft:compressed_steel"
-    },
-    "W": {
-      "item": "galacticraft:aluminum_wire"
-    }
+    "B": "galacticraft:basic_wafer",
+    "F": "galacticraft:full_solar_panel",
+    "P": "galacticraft:steel_pole",
+    "S": "galacticraft:compressed_steel",
+    "W": "galacticraft:aluminum_wire"
   },
   "pattern": [
     "SFS",
@@ -24,7 +13,6 @@
     "WBW"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:basic_solar_panel"
   }
 }

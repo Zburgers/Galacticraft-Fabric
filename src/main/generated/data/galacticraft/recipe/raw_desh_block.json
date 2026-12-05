@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "item": "galacticraft:raw_desh"
-    }
+    "#": "galacticraft:raw_desh"
   },
   "pattern": [
     "###",
@@ -12,7 +10,6 @@
     "###"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:raw_desh_block"
   }
 }

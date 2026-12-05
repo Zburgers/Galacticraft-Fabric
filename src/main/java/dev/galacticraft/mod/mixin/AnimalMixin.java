@@ -50,13 +50,16 @@ public abstract class AnimalMixin extends LivingEntity {
         return original.call(animal, itemStack);
     }
 
-    @Inject(method = "usePlayerItem", at = @At("HEAD"), cancellable = true)
-    protected void galacticraft$usePlayerItem(Player player, InteractionHand interactionHand, ItemStack itemStack, CallbackInfo ci) {
+    @WrapOperation(method = "mobInteract", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/animal/Animal;usePlayerItem(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/item/ItemStack;)V"))
+    private void galacticraft$usePlayerItem(Animal animal, Player player, InteractionHand interactionHand,
+                                             ItemStack itemStack, Operation<Void> original) {
         if (CannedFoodItem.isCannedFoodItem(itemStack)) {
             if (!player.isCreative()) {
                 CannedFoodItem.removeOne(itemStack);
             }
-            ci.cancel();
+        } else {
+            original.call(animal, player, interactionHand, itemStack);
         }
     }
 }

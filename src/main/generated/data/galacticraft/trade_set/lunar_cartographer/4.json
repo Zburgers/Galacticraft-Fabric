@@ -1,0 +1,22 @@
+{
+  "amount": 2.0,
+  "trades": [
+    "galacticraft:lunar_cartographer/4/item_frame",
+    "galacticraft:lunar_cartographer/4/white_banner",
+    "galacticraft:lunar_cartographer/4/orange_banner",
+    "galacticraft:lunar_cartographer/4/magenta_banner",
+    "galacticraft:lunar_cartographer/4/light_blue_banner",
+    "galacticraft:lunar_cartographer/4/yellow_banner",
+    "galacticraft:lunar_cartographer/4/lime_banner",
+    "galacticraft:lunar_cartographer/4/pink_banner",
+    "galacticraft:lunar_cartographer/4/gray_banner",
+    "galacticraft:lunar_cartographer/4/light_gray_banner",
+    "galacticraft:lunar_cartographer/4/cyan_banner",
+    "galacticraft:lunar_cartographer/4/purple_banner",
+    "galacticraft:lunar_cartographer/4/blue_banner",
+    "galacticraft:lunar_cartographer/4/brown_banner",
+    "galacticraft:lunar_cartographer/4/green_banner",
+    "galacticraft:lunar_cartographer/4/red_banner",
+    "galacticraft:lunar_cartographer/4/black_banner"
+  ]
+}

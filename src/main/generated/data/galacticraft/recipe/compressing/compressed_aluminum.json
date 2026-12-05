@@ -1,15 +1,10 @@
 {
   "type": "galacticraft:compressing_shapeless",
   "ingredients": [
-    {
-      "tag": "c:ingots/aluminum"
-    },
-    {
-      "tag": "c:ingots/aluminum"
-    }
+    "#c:ingots/aluminum",
+    "#c:ingots/aluminum"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:compressed_aluminum"
   }
 }

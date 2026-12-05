@@ -8,7 +8,7 @@
             "condition": "minecraft:entity_properties",
             "entity": "this",
             "predicate": {
-              "nbt": "{ShoulderEntityLeft:{id:\"minecraft:parrot\"}}"
+              "minecraft:nbt": "{ShoulderEntityLeft:{id:\"minecraft:parrot\"}}"
             }
           }
         ]
@@ -22,7 +22,7 @@
             "condition": "minecraft:entity_properties",
             "entity": "this",
             "predicate": {
-              "nbt": "{ShoulderEntityRight:{id:\"minecraft:parrot\"}}"
+              "minecraft:nbt": "{ShoulderEntityRight:{id:\"minecraft:parrot\"}}"
             }
           }
         ]
@@ -36,7 +36,6 @@
     },
     "frame": "challenge",
     "icon": {
-      "count": 1,
       "id": "minecraft:feather"
     },
     "title": {

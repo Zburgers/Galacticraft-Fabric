@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "item": "galacticraft:detailed_copper_decoration"
-    }
+    "#": "galacticraft:detailed_copper_decoration"
   },
   "pattern": [
     "#  ",

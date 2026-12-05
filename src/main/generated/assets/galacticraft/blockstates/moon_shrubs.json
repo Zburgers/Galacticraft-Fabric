@@ -2,18 +2,22 @@
   "variants": {
     "": [
       {
-        "model": "galacticraft:block/moon_shrubs"
+        "model": "galacticraft:block/moon_shrubs",
+        "uvlock": true
       },
       {
         "model": "galacticraft:block/moon_shrubs",
+        "uvlock": true,
         "y": 90
       },
       {
         "model": "galacticraft:block/moon_shrubs",
+        "uvlock": true,
         "y": 180
       },
       {
         "model": "galacticraft:block/moon_shrubs",
+        "uvlock": true,
         "y": 270
       }
     ]

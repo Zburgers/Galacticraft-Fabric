@@ -1,9 +1,11 @@
 {
   "variants": {
     "active=false": {
+      "fabric:type": "machinelib:machine",
       "model": "galacticraft:machine/electric_compressor"
     },
     "active=true": {
+      "fabric:type": "machinelib:machine",
       "model": "galacticraft:machine/electric_compressor_active"
     }
   }

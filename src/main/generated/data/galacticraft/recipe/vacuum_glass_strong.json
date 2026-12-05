@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "A": {
-      "item": "galacticraft:compressed_aluminum"
-    },
-    "G": {
-      "tag": "c:glass_blocks/colorless"
-    }
+    "A": "galacticraft:compressed_aluminum",
+    "G": "#c:glass_blocks/colorless"
   },
   "pattern": [
     "AGA",
@@ -15,7 +10,6 @@
     "AGA"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:vacuum_glass_strong"
   }
 }

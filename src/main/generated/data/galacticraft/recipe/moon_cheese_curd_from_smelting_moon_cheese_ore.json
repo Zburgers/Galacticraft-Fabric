@@ -1,12 +1,9 @@
 {
   "type": "minecraft:smelting",
   "category": "food",
-  "cookingtime": 200,
   "experience": 0.2,
   "group": "moon_cheese_curd",
-  "ingredient": {
-    "item": "galacticraft:moon_cheese_ore"
-  },
+  "ingredient": "galacticraft:moon_cheese_ore",
   "result": {
     "id": "galacticraft:moon_cheese_curd"
   }

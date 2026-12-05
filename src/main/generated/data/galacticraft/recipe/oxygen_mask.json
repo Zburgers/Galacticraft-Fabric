@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "G": {
-      "tag": "c:glass_panes/colorless"
-    },
-    "H": {
-      "item": "minecraft:iron_helmet"
-    }
+    "G": "#c:glass_panes/colorless",
+    "H": "minecraft:iron_helmet"
   },
   "pattern": [
     "GGG",
@@ -15,7 +10,6 @@
     "GGG"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:oxygen_mask"
   }
 }

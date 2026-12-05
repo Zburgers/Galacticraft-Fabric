@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "item": "galacticraft:moon_rock"
-    }
+    "#": "galacticraft:moon_rock"
   },
   "pattern": [
     "#  ",

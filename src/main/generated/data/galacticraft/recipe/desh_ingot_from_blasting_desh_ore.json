@@ -1,12 +1,8 @@
 {
   "type": "minecraft:blasting",
-  "category": "misc",
-  "cookingtime": 100,
   "experience": 0.85,
   "group": "desh_ingot",
-  "ingredient": {
-    "item": "galacticraft:desh_ore"
-  },
+  "ingredient": "galacticraft:desh_ore",
   "result": {
     "id": "galacticraft:desh_ingot"
   }

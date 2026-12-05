@@ -1,11 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "group": "titanium_ingot",
   "key": {
-    "#": {
-      "item": "galacticraft:titanium_nugget"
-    }
+    "#": "galacticraft:titanium_nugget"
   },
   "pattern": [
     "###",
@@ -13,7 +10,6 @@
     "###"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:titanium_ingot"
   }
 }

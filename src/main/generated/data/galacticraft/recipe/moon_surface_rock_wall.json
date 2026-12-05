@@ -1,10 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "#": {
-      "item": "galacticraft:moon_surface_rock"
-    }
+    "#": "galacticraft:moon_surface_rock"
   },
   "pattern": [
     "###",

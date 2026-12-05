@@ -323,7 +323,6 @@ public class GCBlockLootTableProvider extends FabricBlockLootSubProvider {
         this.dropSelf(GCBlocks.LUNAR_CARTOGRAPHY_TABLE);
 
         this.add(GCBlocks.CAVERNOUS_VINES, this::createShearsOnlyDrop);
-        this.add(GCBlocks.BOSS_SPAWNER, noDrop());
 
         this.add(GCBlocks.FUELING_PAD, this::createLaunchPadTable);
         this.add(GCBlocks.ROCKET_LAUNCH_PAD, this::createLaunchPadTable);
@@ -354,7 +353,6 @@ public class GCBlockLootTableProvider extends FabricBlockLootSubProvider {
         this.dropSelf(GCBlocks.MAGNETIC_CRAFTING_TABLE);
         this.dropSelf(GCBlocks.ROCKET_WORKBENCH);
 
-        this.add(GCBlocks.AIR_LOCK_SEAL, noDrop());
 
         this.add(GCBlocks.PARACHEST, createParachestDrop(GCBlocks.PARACHEST));
     }

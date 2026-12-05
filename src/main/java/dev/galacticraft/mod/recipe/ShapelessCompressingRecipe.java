@@ -32,6 +32,7 @@ import net.minecraft.network.codec.StreamCodec;
 import java.util.List;
 import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -39,7 +40,7 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
 public record ShapelessCompressingRecipe(String group,
-                                         ItemStack result,
+                                         ItemStackTemplate result,
                                          List<Ingredient> ingredients, int time) implements CompressingRecipe {
 
     @Override
@@ -68,7 +69,7 @@ public record ShapelessCompressingRecipe(String group,
 
     @Override
     public @NotNull ItemStack assemble(CraftingInput input) {
-        return this.result.copy();
+        return this.result.create();
     }
 
     public boolean canCraftInDimensions(int width, int height) {
@@ -76,20 +77,20 @@ public record ShapelessCompressingRecipe(String group,
     }
 
     public @NotNull ItemStack getResultItem(HolderLookup.Provider registriesLookup) {
-        return this.result;
+        return this.result.create();
     }
 
     public static class Serializer {
         public static final MapCodec<ShapelessCompressingRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.STRING.optionalFieldOf("group", "").forGetter(ShapelessCompressingRecipe::group),
-                ItemStack.CODEC.fieldOf("result").forGetter(recipe -> recipe.result),
+                ItemStackTemplate.CODEC.fieldOf("result").forGetter(recipe -> recipe.result),
                 Ingredient.CODEC.listOf(1, 9)
                         .fieldOf("ingredients").forGetter(ShapelessCompressingRecipe::ingredients),
                 Codec.INT.optionalFieldOf("time", 200).forGetter(ShapelessCompressingRecipe::time)
         ).apply(instance, ShapelessCompressingRecipe::new));
         public static final StreamCodec<RegistryFriendlyByteBuf, ShapelessCompressingRecipe> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, ShapelessCompressingRecipe::group,
-                ItemStack.STREAM_CODEC, ShapelessCompressingRecipe::result,
+                ItemStackTemplate.STREAM_CODEC, ShapelessCompressingRecipe::result,
                 Ingredient.CONTENTS_STREAM_CODEC.apply(ByteBufCodecs.list(9)), ShapelessCompressingRecipe::ingredients,
                 ByteBufCodecs.INT, ShapelessCompressingRecipe::time,
                 ShapelessCompressingRecipe::new

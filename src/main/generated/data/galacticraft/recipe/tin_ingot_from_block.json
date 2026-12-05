@@ -1,11 +1,8 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "group": "tin_ingot",
   "ingredients": [
-    {
-      "item": "galacticraft:tin_block"
-    }
+    "galacticraft:tin_block"
   ],
   "result": {
     "count": 9,

@@ -1,10 +1,20 @@
 {
   "ambient_light": 0.1,
-  "bed_works": true,
+  "attributes": {
+    "minecraft:gameplay/bed_rule": {
+      "can_set_spawn": "always",
+      "can_sleep": "when_dark",
+      "error_message": {
+        "translate": "block.minecraft.bed.no_sleep"
+      }
+    },
+    "minecraft:gameplay/can_start_raid": false,
+    "minecraft:gameplay/respawn_anchor_works": false,
+    "minecraft:gameplay/water_evaporates": false
+  },
   "coordinate_scale": 1.0,
-  "effects": "galacticraft:moon",
   "has_ceiling": false,
-  "has_raids": false,
+  "has_ender_dragon_fight": false,
   "has_skylight": true,
   "height": 384,
   "infiniburn": "#galacticraft:infiniburn_moon",
@@ -16,8 +26,5 @@
     "max_inclusive": 7,
     "min_inclusive": 0
   },
-  "natural": true,
-  "piglin_safe": false,
-  "respawn_anchor_works": false,
-  "ultrawarm": false
+  "skybox": "none"
 }

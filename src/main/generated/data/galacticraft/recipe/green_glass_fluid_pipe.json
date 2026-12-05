@@ -1,10 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "X": {
-      "item": "minecraft:green_stained_glass_pane"
-    }
+    "X": "minecraft:green_stained_glass_pane"
   },
   "pattern": [
     "XXX",

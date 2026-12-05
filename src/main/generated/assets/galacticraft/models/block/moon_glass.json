@@ -1,6 +1,9 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "galacticraft:block/moon_glass"
+    "all": {
+      "force_translucent": true,
+      "sprite": "galacticraft:block/moon_glass"
+    }
   }
 }

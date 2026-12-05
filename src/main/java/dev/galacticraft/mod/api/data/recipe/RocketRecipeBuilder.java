@@ -27,6 +27,7 @@ import dev.galacticraft.api.rocket.RocketData;
 import dev.galacticraft.mod.recipe.RocketRecipe;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -133,6 +134,6 @@ public class RocketRecipeBuilder extends GCRecipeBuilder<RocketRecipeBuilder> {
 
         ItemStack result = new ItemStack(this.result, this.count);
         result.set(GCDataComponents.ROCKET_DATA, this.rocketData);
-        return new RocketRecipe(this.group, result, this.bodyHeight, this.body, this.cone, this.engine, this.fins, this.boosters, this.storage);
+        return new RocketRecipe(this.group, ItemStackTemplate.fromNonEmptyStack(result), this.bodyHeight, this.body, this.cone, this.engine, this.fins, this.boosters, this.storage);
     }
 }

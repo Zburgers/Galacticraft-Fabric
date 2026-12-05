@@ -1,15 +1,10 @@
 {
   "type": "galacticraft:compressing_shapeless",
   "ingredients": [
-    {
-      "item": "galacticraft:compressed_copper"
-    },
-    {
-      "item": "galacticraft:compressed_tin"
-    }
+    "galacticraft:compressed_copper",
+    "galacticraft:compressed_tin"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:compressed_bronze"
   }
 }

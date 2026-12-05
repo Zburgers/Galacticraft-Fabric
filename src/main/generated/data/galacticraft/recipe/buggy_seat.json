@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "I": {
-      "item": "galacticraft:compressed_iron"
-    },
-    "S": {
-      "item": "galacticraft:compressed_steel"
-    }
+    "I": "galacticraft:compressed_iron",
+    "S": "galacticraft:compressed_steel"
   },
   "pattern": [
     "  S",
@@ -15,7 +10,6 @@
     "SSS"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:buggy_seat"
   }
 }

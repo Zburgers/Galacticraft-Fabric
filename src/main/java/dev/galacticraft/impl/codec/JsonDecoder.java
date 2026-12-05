@@ -28,13 +28,20 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Decoder;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
+import net.minecraft.resources.RegistryOps;
 
 @FunctionalInterface
 public interface JsonDecoder<A> extends Decoder<A> {
     @Override
     default <T> DataResult<Pair<A, T>> decode(DynamicOps<T> ops, T input) {
-        return DataResult.success(new Pair<>(apply(ops, ops.convertTo(JsonOps.INSTANCE, input)), input));
+        DynamicOps<JsonElement> jsonOps = ops instanceof RegistryOps<?> registries
+                ? registries.withParent(JsonOps.INSTANCE) : JsonOps.INSTANCE;
+        try {
+            return DataResult.success(Pair.of(apply(jsonOps, ops.convertTo(JsonOps.INSTANCE, input)), input));
+        } catch (RuntimeException exception) {
+            return DataResult.error(() -> "Invalid rocket part pattern: " + exception.getMessage());
+        }
     }
 
-    A apply(DynamicOps<?> ops, JsonElement element);
+    A apply(DynamicOps<JsonElement> ops, JsonElement element);
 }

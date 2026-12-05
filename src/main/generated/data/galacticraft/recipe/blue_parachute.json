@@ -1,16 +1,10 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "ingredients": [
-    {
-      "item": "galacticraft:parachute"
-    },
-    {
-      "item": "minecraft:blue_dye"
-    }
+    "galacticraft:parachute",
+    "minecraft:blue_dye"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:blue_parachute"
   }
 }

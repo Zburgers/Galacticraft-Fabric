@@ -11,7 +11,6 @@
       "translate": "advancement.galacticraft.root.description"
     },
     "icon": {
-      "count": 1,
       "id": "galacticraft:rocket"
     },
     "show_toast": false,

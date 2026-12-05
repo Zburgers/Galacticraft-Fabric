@@ -1,10 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "T": {
-      "item": "galacticraft:compressed_titanium"
-    }
+    "T": "galacticraft:compressed_titanium"
   },
   "pattern": [
     "TTT",

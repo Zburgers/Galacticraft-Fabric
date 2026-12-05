@@ -1,15 +1,10 @@
 {
   "type": "galacticraft:compressing_shapeless",
   "ingredients": [
-    {
-      "item": "galacticraft:heavy_plating_t2"
-    },
-    {
-      "item": "galacticraft:compressed_desh"
-    }
+    "galacticraft:heavy_plating_t2",
+    "galacticraft:compressed_desh"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:heavy_plating_t3"
   }
 }

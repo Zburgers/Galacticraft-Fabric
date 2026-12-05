@@ -1,10 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "#": {
-      "item": "galacticraft:mars_stone"
-    }
+    "#": "galacticraft:mars_stone"
   },
   "pattern": [
     "###",

@@ -1,19 +1,11 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "ingredients": [
-    {
-      "item": "galacticraft:moon_cheese_slice"
-    },
-    {
-      "item": "galacticraft:beef_patty"
-    },
-    {
-      "item": "galacticraft:burger_bun"
-    }
+    "galacticraft:moon_cheese_slice",
+    "galacticraft:beef_patty",
+    "galacticraft:burger_bun"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:cheeseburger"
   }
 }

@@ -36,6 +36,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
@@ -47,11 +48,11 @@ public class FabricationRecipe implements Recipe<RecipeInput> {
     public static final TagKey<Item> REDSTONE_SLOT_TAG = ConventionalItemTags.REDSTONE_DUSTS;
 
     private final String group;
-    private final ItemStack result;
+    private final ItemStackTemplate result;
     private final Ingredient inputIngredient;
     private final int time;
 
-    public FabricationRecipe(String group, Ingredient ingredient, ItemStack result, int time) {
+    public FabricationRecipe(String group, Ingredient ingredient, ItemStackTemplate result, int time) {
         this.group = group;
         this.inputIngredient = ingredient;
         this.result = result;
@@ -70,7 +71,7 @@ public class FabricationRecipe implements Recipe<RecipeInput> {
 
     @Override
     public @NotNull ItemStack assemble(RecipeInput input) {
-        return this.result.copy();
+        return this.result.create();
     }
 
     public boolean canCraftInDimensions(int width, int height) {
@@ -78,7 +79,7 @@ public class FabricationRecipe implements Recipe<RecipeInput> {
     }
 
     public @NotNull ItemStack getResultItem(HolderLookup.Provider registriesLookup) {
-        return this.result;
+        return this.result.create();
     }
 
     public List<Ingredient> getIngredients(HolderLookup.Provider registries) {
@@ -134,7 +135,7 @@ public class FabricationRecipe implements Recipe<RecipeInput> {
         public static final MapCodec<FabricationRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.STRING.optionalFieldOf("group", "").forGetter(recipe -> recipe.group),
                 Ingredient.CODEC.fieldOf("ingredient").forGetter(recipe -> recipe.inputIngredient),
-                ItemStack.CODEC.fieldOf("result").forGetter(recipe -> recipe.result),
+                ItemStackTemplate.CODEC.fieldOf("result").forGetter(recipe -> recipe.result),
                 Codec.INT.optionalFieldOf("time", 300).forGetter(recipe -> recipe.time)
         ).apply(instance, FabricationRecipe::new));
 
@@ -143,7 +144,7 @@ public class FabricationRecipe implements Recipe<RecipeInput> {
                 r -> r.group,
                 Ingredient.CONTENTS_STREAM_CODEC,
                 r -> r.inputIngredient,
-                ItemStack.STREAM_CODEC,
+                ItemStackTemplate.STREAM_CODEC,
                 r -> r.result,
                 ByteBufCodecs.INT,
                 r -> r.time,

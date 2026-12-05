@@ -1,7 +1,13 @@
 {
   "parent": "minecraft:block/template_glass_pane_side",
   "textures": {
-    "edge": "galacticraft:block/olivine_glass_pane_top",
-    "pane": "galacticraft:block/olivine_glass"
+    "edge": {
+      "force_translucent": true,
+      "sprite": "galacticraft:block/olivine_glass_pane_top"
+    },
+    "pane": {
+      "force_translucent": true,
+      "sprite": "galacticraft:block/olivine_glass"
+    }
   }
 }

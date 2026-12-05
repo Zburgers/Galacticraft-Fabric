@@ -1,7 +1,8 @@
 {
   "variants": {
     "": {
-      "model": "galacticraft:vacuum_glass"
+      "fabric:type": "galacticraft:geometry",
+      "shape": "vacuum_glass"
     }
   }
 }

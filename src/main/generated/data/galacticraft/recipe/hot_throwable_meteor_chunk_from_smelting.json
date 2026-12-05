@@ -1,11 +1,7 @@
 {
   "type": "minecraft:smelting",
-  "category": "misc",
-  "cookingtime": 200,
   "experience": 0.1,
-  "ingredient": {
-    "item": "galacticraft:throwable_meteor_chunk"
-  },
+  "ingredient": "galacticraft:throwable_meteor_chunk",
   "result": {
     "id": "galacticraft:hot_throwable_meteor_chunk"
   }

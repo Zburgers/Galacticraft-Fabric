@@ -3,17 +3,17 @@
     {
       "apply": {
         "fabric:type": "galacticraft:geometry",
+        "radius": 0.1875,
         "shape": "pipe",
-        "texture": "galacticraft:block/heavy_aluminum_wire",
-        "radius": 0.1875
+        "texture": "galacticraft:block/heavy_aluminum_wire"
       }
     },
     {
       "apply": {
         "fabric:type": "galacticraft:geometry",
+        "radius": 0.1875,
         "shape": "walkway_center",
-        "texture": "galacticraft:block/heavy_aluminum_wire",
-        "radius": 0.1875
+        "texture": "galacticraft:block/heavy_aluminum_wire"
       }
     },
     {

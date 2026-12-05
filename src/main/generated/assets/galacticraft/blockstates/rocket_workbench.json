@@ -5,8 +5,7 @@
       "y": 90
     },
     "facing=north": {
-      "model": "galacticraft:block/rocket_workbench",
-      "y": 0
+      "model": "galacticraft:block/rocket_workbench"
     },
     "facing=south": {
       "model": "galacticraft:block/rocket_workbench",

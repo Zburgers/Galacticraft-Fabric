@@ -25,14 +25,15 @@ package dev.galacticraft.mod.content.entity.data;
 import dev.galacticraft.api.rocket.LaunchStage;
 import dev.galacticraft.api.rocket.RocketData;
 import net.minecraft.network.syncher.EntityDataSerializer;
-import net.minecraft.network.syncher.EntityDataSerializers;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityDataRegistry;
+import dev.galacticraft.mod.Constant;
 
 public class GCEntityDataSerializers {
     public static final EntityDataSerializer<RocketData> ROCKET_DATA = EntityDataSerializer.forValueType(RocketData.STREAM_CODEC);
     public static final EntityDataSerializer<LaunchStage> LAUNCH_STAGE = EntityDataSerializer.forValueType(LaunchStage.STREAM_CODEC);
 
     public static void register() {
-        EntityDataSerializers.registerSerializer(ROCKET_DATA);
-        EntityDataSerializers.registerSerializer(LAUNCH_STAGE);
+        FabricEntityDataRegistry.register(Constant.id("rocket_data"), ROCKET_DATA);
+        FabricEntityDataRegistry.register(Constant.id("launch_stage"), LAUNCH_STAGE);
     }
 }

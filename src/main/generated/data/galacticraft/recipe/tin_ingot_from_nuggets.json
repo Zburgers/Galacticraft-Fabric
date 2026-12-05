@@ -1,11 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "group": "tin_ingot",
   "key": {
-    "#": {
-      "item": "galacticraft:tin_nugget"
-    }
+    "#": "galacticraft:tin_nugget"
   },
   "pattern": [
     "###",
@@ -13,7 +10,6 @@
     "###"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:tin_ingot"
   }
 }

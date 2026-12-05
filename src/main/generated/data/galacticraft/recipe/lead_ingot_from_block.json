@@ -1,11 +1,8 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "group": "lead_ingot",
   "ingredients": [
-    {
-      "item": "galacticraft:lead_block"
-    }
+    "galacticraft:lead_block"
   ],
   "result": {
     "count": 9,

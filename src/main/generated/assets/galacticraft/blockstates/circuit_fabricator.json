@@ -1,9 +1,11 @@
 {
   "variants": {
     "active=false": {
+      "fabric:type": "machinelib:machine",
       "model": "galacticraft:machine/circuit_fabricator"
     },
     "active=true": {
+      "fabric:type": "machinelib:machine",
       "model": "galacticraft:machine/circuit_fabricator_active"
     }
   }

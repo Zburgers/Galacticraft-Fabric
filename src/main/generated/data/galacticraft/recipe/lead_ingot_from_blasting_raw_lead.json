@@ -1,12 +1,8 @@
 {
   "type": "minecraft:blasting",
-  "category": "misc",
-  "cookingtime": 100,
   "experience": 0.85,
   "group": "lead_ingot",
-  "ingredient": {
-    "item": "galacticraft:raw_lead"
-  },
+  "ingredient": "galacticraft:raw_lead",
   "result": {
     "id": "galacticraft:lead_ingot"
   }

@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "C": {
-      "item": "galacticraft:moon_cheese_curd"
-    },
-    "M": {
-      "tag": "c:buckets/milk"
-    }
+    "C": "galacticraft:moon_cheese_curd",
+    "M": "#c:buckets/milk"
   },
   "pattern": [
     "CCC",
@@ -15,7 +10,6 @@
     "CCC"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:moon_cheese_wheel"
   }
 }

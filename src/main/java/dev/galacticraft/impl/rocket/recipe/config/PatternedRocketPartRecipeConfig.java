@@ -27,7 +27,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.Decoder;
-import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.galacticraft.api.rocket.recipe.RocketPartRecipeSlot;
 import dev.galacticraft.api.rocket.recipe.config.RocketPartRecipeConfig;
@@ -72,10 +71,10 @@ public record PatternedRocketPartRecipeConfig(int height, @NotNull List<RocketPa
             if (spacing.containsKey(key) || ingredients.containsKey(key)) {
                 throw new RuntimeException("duplicate key '" + key + "'!");
             }
-            if (element.isJsonPrimitive()) {
+            if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber()) {
                 spacing.put(key, element.getAsInt());
             } else {
-                ingredients.put(key, Ingredient.CODEC.decode(JsonOps.INSTANCE, element).getOrThrow().getFirst());
+                ingredients.put(key, Ingredient.CODEC.decode(ops, element).getOrThrow().getFirst());
             }
         });
 

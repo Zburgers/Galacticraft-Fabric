@@ -32,15 +32,18 @@ import net.minecraft.network.codec.StreamCodec;
 
 public class GCRecipes {
     public static final RecipeType<FabricationRecipe> FABRICATION_TYPE = new GCRecipeType<>();
+    private static final FlagRecipe FLAG = new FlagRecipe();
+    private static final EmergencyKitRecipe EMERGENCY_KIT = new EmergencyKitRecipe();
+
     public static final RecipeType<CompressingRecipe> COMPRESSING_TYPE = new GCRecipeType<>();
     public static final RecipeType<RocketRecipe> ROCKET_TYPE = new GCRecipeType<>();
 
     public static final RecipeSerializer<FabricationRecipe> FABRICATION_SERIALIZER = new RecipeSerializer<>(FabricationRecipe.Serializer.CODEC, FabricationRecipe.Serializer.STREAM_CODEC);
-    public static final RecipeSerializer<FlagRecipe> FLAG_SERIALIZER = new RecipeSerializer<>(MapCodec.unit(FlagRecipe::new), StreamCodec.unit(new FlagRecipe()));
+    public static final RecipeSerializer<FlagRecipe> FLAG_SERIALIZER = new RecipeSerializer<>(MapCodec.unit(FLAG), StreamCodec.unit(FLAG));
     public static final RecipeSerializer<ShapelessCompressingRecipe> SHAPELESS_COMPRESSING_SERIALIZER = new RecipeSerializer<>(ShapelessCompressingRecipe.Serializer.CODEC, ShapelessCompressingRecipe.Serializer.STREAM_CODEC);
     public static final RecipeSerializer<ShapedCompressingRecipe> SHAPED_COMPRESSING_SERIALIZER = new RecipeSerializer<>(ShapedCompressingRecipe.Serializer.CODEC, ShapedCompressingRecipe.Serializer.STREAM_CODEC);
     public static final RecipeSerializer<RocketRecipe> ROCKET_SERIALIZER = new RecipeSerializer<>(RocketRecipe.Serializer.CODEC, RocketRecipe.Serializer.STREAM_CODEC);
-    public static final RecipeSerializer<EmergencyKitRecipe> EMERGENCY_KIT_SERIALIZER = new RecipeSerializer<>(MapCodec.unit(EmergencyKitRecipe::new), StreamCodec.unit(new EmergencyKitRecipe()));
+    public static final RecipeSerializer<EmergencyKitRecipe> EMERGENCY_KIT_SERIALIZER = new RecipeSerializer<>(MapCodec.unit(EMERGENCY_KIT), StreamCodec.unit(EMERGENCY_KIT));
 
     public static void register() {
         for (RecipeSerializer<?> serializer : java.util.List.of(FABRICATION_SERIALIZER, SHAPELESS_COMPRESSING_SERIALIZER,

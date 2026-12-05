@@ -35,7 +35,7 @@ public class InventoryScreenMixin {
         method = {"init", "containerTick"},
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/multiplayer/MultiPlayerGameMode;hasInfiniteItems()Z"
+            target = "Lnet/minecraft/client/player/LocalPlayer;hasInfiniteMaterials()Z"
         )
     )
     private boolean hasInfiniteItemsMixin(boolean result) {

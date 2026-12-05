@@ -124,7 +124,7 @@ public abstract class ServerPlayerMixin extends LivingEntityMixin implements Ser
         this.isRideTick = false;
     }
 
-    @Inject(method = "stopRiding", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "removeVehicle", at = @At("HEAD"), cancellable = true)
     private void canStopRiding(CallbackInfo ci) {
         Entity vehicle = getVehicle();
 
@@ -137,7 +137,7 @@ public abstract class ServerPlayerMixin extends LivingEntityMixin implements Ser
 
     @com.llamalad7.mixinextras.injector.ModifyExpressionValue(
             method = "startSleepInBed",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/attribute/EnvironmentAttributeReader;getValue(Lnet/minecraft/world/attribute/EnvironmentAttribute;Lnet/minecraft/core/BlockPos;)Ljava/lang/Object;"))
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/attribute/EnvironmentAttributeSystem;getValue(Lnet/minecraft/world/attribute/EnvironmentAttribute;Lnet/minecraft/core/BlockPos;)Ljava/lang/Object;"))
     private Object galacticraft$allowCryogenicSleep(Object original) {
         if (!this.isInCryoSleep()) return original;
         return new net.minecraft.world.attribute.BedRule(net.minecraft.world.attribute.BedRule.Rule.ALWAYS,

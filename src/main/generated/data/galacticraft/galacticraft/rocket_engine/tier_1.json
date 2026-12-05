@@ -14,9 +14,7 @@
         "height": 18,
         "slots": [
           {
-            "ingredient": {
-              "item": "galacticraft:rocket_engine"
-            },
+            "ingredient": "galacticraft:rocket_engine",
             "x": -9,
             "y": 0
           }

@@ -1,19 +1,10 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "E": {
-      "item": "galacticraft:electric_furnace"
-    },
-    "H": {
-      "item": "galacticraft:heavy_plating"
-    },
-    "M": {
-      "item": "galacticraft:meteoric_iron_ingot"
-    },
-    "W": {
-      "item": "galacticraft:advanced_wafer"
-    }
+    "E": "galacticraft:electric_furnace",
+    "H": "galacticraft:heavy_plating",
+    "M": "galacticraft:meteoric_iron_ingot",
+    "W": "galacticraft:advanced_wafer"
   },
   "pattern": [
     "HHH",
@@ -21,7 +12,6 @@
     "MWM"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:electric_arc_furnace"
   }
 }

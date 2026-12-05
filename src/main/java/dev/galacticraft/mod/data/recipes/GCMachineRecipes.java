@@ -32,6 +32,8 @@ import net.minecraft.world.level.block.Blocks;
 import dev.galacticraft.mod.content.item.GCItems;
 import dev.galacticraft.mod.tag.GCItemTags;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceConditions;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -42,10 +44,16 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.function.Function;
+
 
 public class GCMachineRecipes extends RecipeProvider {
-    public GCMachineRecipes(HolderLookup.Provider lookup, RecipeOutput output) {
+    private final Function<ResourceCondition, RecipeOutput> conditionalOutput;
+
+    public GCMachineRecipes(HolderLookup.Provider lookup, RecipeOutput output,
+                            Function<ResourceCondition, RecipeOutput> conditionalOutput) {
         super(lookup, output);
+        this.conditionalOutput = conditionalOutput;
     }
 
     @Override
@@ -508,7 +516,7 @@ public class GCMachineRecipes extends RecipeProvider {
                 .unlockedBy("has_bronze_ingot", has(GCItemTags.BRONZE_INGOTS))
                 .requires(tagIngredient(GCItemTags.BRONZE_INGOTS))
                 .requires(tagIngredient(GCItemTags.BRONZE_INGOTS))
-                .save(output, net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(GCItems.COMPRESSED_BRONZE.asItem()).withSuffix("_from_ingots")));
+                .save(this.conditionalOutput.apply(ResourceConditions.tagsPopulated(GCItemTags.BRONZE_INGOTS)), "compressed_bronze_from_ingots");
         GCShapelessRecipeBuilder.compressing(GCItems.COMPRESSED_COPPER)
                 .unlockedBy(getHasName(Items.COPPER_INGOT), has(ConventionalItemTags.COPPER_INGOTS))
                 .requires(tagIngredient(ConventionalItemTags.COPPER_INGOTS))
@@ -544,7 +552,7 @@ public class GCMachineRecipes extends RecipeProvider {
                 .unlockedBy("has_steel_ingot", has(GCItemTags.STEEL_INGOTS))
                 .requires(tagIngredient(GCItemTags.STEEL_INGOTS))
                 .requires(tagIngredient(GCItemTags.STEEL_INGOTS))
-                .save(output, net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(GCItems.COMPRESSED_STEEL.asItem()).withSuffix("_from_ingots")));
+                .save(this.conditionalOutput.apply(ResourceConditions.tagsPopulated(GCItemTags.STEEL_INGOTS)), "compressed_steel_from_ingots");
         GCShapelessRecipeBuilder.compressing(GCItems.COMPRESSED_TIN)
                 .unlockedBy(getHasName(GCItems.TIN_INGOT), has(GCItemTags.TIN_INGOTS))
                 .requires(tagIngredient(GCItemTags.TIN_INGOTS))

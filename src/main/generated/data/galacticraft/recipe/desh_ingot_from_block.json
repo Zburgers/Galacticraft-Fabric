@@ -1,11 +1,8 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "group": "desh_ingot",
   "ingredients": [
-    {
-      "item": "galacticraft:desh_block"
-    }
+    "galacticraft:desh_block"
   ],
   "result": {
     "count": 9,

@@ -43,14 +43,11 @@ public abstract class ChunkHolderMixin {
     @Final
     private ChunkHolder.PlayerProvider playerProvider;
 
-    @Shadow
-    public abstract ChunkPos getPos();
-
     @Inject(method = "broadcastChanges", at = @At("HEAD"))
     private void galacticraft_flushOxygenPackets(LevelChunk chunk, CallbackInfo ci) {
         OxygenUpdatePayload.OxygenData[] data = ((ChunkOxygenSyncer) chunk).galacticraft$syncOxygenPacketsToClient();
         if (data != null) {
-            ChunkPos pos = this.getPos();
+            ChunkPos pos = chunk.getPos();
             var payload = new OxygenUpdatePayload(pos.pack(), data);
             for (ServerPlayer player : this.playerProvider.getPlayers(pos, false)) {
                 ServerPlayNetworking.send(player, payload);

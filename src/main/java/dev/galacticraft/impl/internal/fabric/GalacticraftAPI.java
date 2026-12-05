@@ -42,7 +42,6 @@ import dev.galacticraft.mod.data.gen.SatelliteChunkGenerator;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
-import net.fabricmc.fabric.api.event.registry.DynamicRegistrySetupCallback;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
@@ -86,12 +85,6 @@ public class GalacticraftAPI implements ModInitializer {
             ((SatelliteAccessor) minecraftServer).galacticraft$loadSatellites(dynamicDimensionLoader);
         });
 
-        // todo: update celestial body level cache
-        DynamicRegistrySetupCallback.EVENT.register(view -> {
-            view.registerEntryAdded(AddonRegistries.CELESTIAL_BODY, (rawId, id, object) -> {
-
-            });
-        });
         Gases.init();
         GCApiPackets.register();
         GCApiServerPacketReceivers.register();

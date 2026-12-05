@@ -1,12 +1,8 @@
 {
   "type": "galacticraft:compressing_shapeless",
   "ingredients": [
-    {
-      "item": "minecraft:bread"
-    },
-    {
-      "item": "minecraft:bread"
-    }
+    "minecraft:bread",
+    "minecraft:bread"
   ],
   "result": {
     "count": 3,

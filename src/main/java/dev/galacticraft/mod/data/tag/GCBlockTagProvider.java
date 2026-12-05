@@ -109,6 +109,9 @@ public class GCBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
 
         this.builder(GCBlockTags.INFINIBURN_MOON)
                 .add(GCBlocks.MOON_BASALT_BRICK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.INFINIBURN_VENUS);
+        this.builder(GCBlockTags.INFINIBURN_ASTEROID);
+        this.builder(GCBlockTags.INFINIBURN_SATELLITE);
         this.builder(GCBlockTags.BASE_STONE_MOON)
                 .add(GCBlocks.MOON_ROCK.builtInRegistryHolder().key());
         this.builder(GCBlockTags.MOON_CARVER_REPLACEABLES)

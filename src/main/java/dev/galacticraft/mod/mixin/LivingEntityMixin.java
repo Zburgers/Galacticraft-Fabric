@@ -109,12 +109,12 @@ public abstract class LivingEntityMixin extends Entity implements CryogenicAcces
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
-    private void gc$readCryoData(CompoundTag tag, CallbackInfo ci) {
+    private void gc$readCryoData(net.minecraft.world.level.storage.ValueInput tag, CallbackInfo ci) {
         this.cryogenicChamberCooldown = tag.getIntOr(Constant.Nbt.CRYOGENIC_COOLDOWN, 0);
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
-    private void gc$addCryoData(CompoundTag tag, CallbackInfo ci) {
+    private void gc$addCryoData(net.minecraft.world.level.storage.ValueOutput tag, CallbackInfo ci) {
         tag.putInt(Constant.Nbt.CRYOGENIC_COOLDOWN, this.cryogenicChamberCooldown);
     }
 
@@ -158,7 +158,7 @@ public abstract class LivingEntityMixin extends Entity implements CryogenicAcces
         return original;
     }
 
-    @ModifyArg(method = "calculateFallDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;ceil(D)I"), index = 0)
+    @ModifyArg(method = "calculateFallDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;floor(D)I"), index = 0)
     protected double gc$adjustFallDamage(double original) {
         Holder<CelestialBody<?, ?>> holder = this.level().galacticraft$getCelestialBody();
         return holder != null ? original * holder.value().gravity() : original;
@@ -169,7 +169,7 @@ public abstract class LivingEntityMixin extends Entity implements CryogenicAcces
         return this.level().galacticraft$hasDimensionTypeTag(GCDimensionTypeTags.VACUUM) ? false : original;
     }
 
-    @ModifyArg(method = "travel", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;setDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V", ordinal = 6), index = 0)
+    @ModifyArg(method = "travelFallFlying", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;setDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V", ordinal = 0), index = 0)
     private Vec3 gc$adjustAtmosphericDrag(Vec3 original) {
         Holder<CelestialBody<?, ?>> holder = this.level().galacticraft$getCelestialBody();
         if (holder != null) {
@@ -179,19 +179,19 @@ public abstract class LivingEntityMixin extends Entity implements CryogenicAcces
         return original;
     }
 
-    @WrapOperation(method = "triggerItemUseEffects", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;spawnItemParticles(Lnet/minecraft/world/item/ItemStack;I)V"))
-    private void gc$cannedFoodParticles(LivingEntity entity, ItemStack itemStack, int n, Operation<Void> original) {
+    @Inject(method = "spawnItemParticles", at = @At("HEAD"), cancellable = true)
+    private void gc$cannedFoodParticles(ItemStack itemStack, int n, CallbackInfo ci) {
+        LivingEntity entity = (LivingEntity) (Object) this;
         if (CannedFoodItem.isCannedFoodItem(itemStack) && entity instanceof Player player) {
             List<ItemStack> items = CannedFoodItem.getItemsToBeConsumed(itemStack, player);
             if (!items.isEmpty()) {
                 double scale = n * Mth.invSqrt(items.stream().mapToInt(stack -> stack.getCount()).sum());
                 for (ItemStack stack : items) {
-                    original.call(entity, stack, (int) Math.ceil(scale * stack.getCount()));
+                    entity.spawnItemParticles(stack, (int) Math.ceil(scale * stack.getCount()));
                 }
-                return;
+                ci.cancel();
             }
         }
-        original.call(entity, itemStack, n);
     }
 
     @Inject(method = "onClimbable", at = @At("TAIL"), cancellable = true)

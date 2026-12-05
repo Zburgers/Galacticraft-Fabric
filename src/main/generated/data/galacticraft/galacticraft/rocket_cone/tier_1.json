@@ -13,30 +13,22 @@
         "height": 54,
         "slots": [
           {
-            "ingredient": {
-              "item": "minecraft:redstone_torch"
-            },
+            "ingredient": "minecraft:redstone_torch",
             "x": -9,
             "y": 0
           },
           {
-            "ingredient": {
-              "item": "galacticraft:heavy_plating"
-            },
+            "ingredient": "galacticraft:heavy_plating",
             "x": -9,
             "y": 18
           },
           {
-            "ingredient": {
-              "item": "galacticraft:heavy_plating"
-            },
+            "ingredient": "galacticraft:heavy_plating",
             "x": -18,
             "y": 36
           },
           {
-            "ingredient": {
-              "item": "galacticraft:heavy_plating"
-            },
+            "ingredient": "galacticraft:heavy_plating",
             "x": 0,
             "y": 36
           }

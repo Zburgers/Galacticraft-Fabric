@@ -1,22 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "A": {
-      "item": "galacticraft:aluminum_wire"
-    },
-    "B": {
-      "item": "galacticraft:basic_wafer"
-    },
-    "C": {
-      "item": "galacticraft:empty_can"
-    },
-    "P": {
-      "item": "minecraft:piston"
-    },
-    "S": {
-      "item": "galacticraft:compressed_steel"
-    }
+    "A": "galacticraft:aluminum_wire",
+    "B": "galacticraft:basic_wafer",
+    "C": "galacticraft:empty_can",
+    "P": "minecraft:piston",
+    "S": "galacticraft:compressed_steel"
   },
   "pattern": [
     "SPS",
@@ -24,7 +13,6 @@
     "ABA"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:food_canner"
   }
 }

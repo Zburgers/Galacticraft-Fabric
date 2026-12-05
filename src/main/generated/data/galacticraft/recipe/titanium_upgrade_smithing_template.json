@@ -1,16 +1,9 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "A": {
-      "tag": "galacticraft:asteroid_rocks"
-    },
-    "D": {
-      "tag": "c:gems/diamond"
-    },
-    "T": {
-      "item": "galacticraft:titanium_upgrade_smithing_template"
-    }
+    "A": "#galacticraft:asteroid_rocks",
+    "D": "#c:gems/diamond",
+    "T": "galacticraft:titanium_upgrade_smithing_template"
   },
   "pattern": [
     "DTD",

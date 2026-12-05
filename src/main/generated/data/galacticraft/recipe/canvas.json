@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "I": {
-      "tag": "c:rods/wooden"
-    },
-    "S": {
-      "tag": "c:strings"
-    }
+    "I": "#c:rods/wooden",
+    "S": "#c:strings"
   },
   "pattern": [
     "SSI",
@@ -15,7 +10,6 @@
     "ISS"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:canvas"
   }
 }

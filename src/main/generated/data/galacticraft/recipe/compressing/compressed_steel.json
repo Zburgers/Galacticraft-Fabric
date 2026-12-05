@@ -1,18 +1,11 @@
 {
   "type": "galacticraft:compressing_shapeless",
   "ingredients": [
-    {
-      "tag": "minecraft:coals"
-    },
-    {
-      "item": "galacticraft:compressed_iron"
-    },
-    {
-      "tag": "minecraft:coals"
-    }
+    "#minecraft:coals",
+    "galacticraft:compressed_iron",
+    "#minecraft:coals"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:compressed_steel"
   }
 }

@@ -53,13 +53,6 @@ import static dev.galacticraft.mod.content.GCAccessorySlots.*;
 
 @Mixin(AbstractClientPlayer.class)
 public abstract class AbstractClientPlayerEntityMixin implements ClientResearchAccessor, GearInventoryProvider {
-    @Shadow
-    @Final
-    public ClientLevel clientLevel;
-
-    @Shadow
-    public abstract boolean isCreative();
-
     @Unique
     private final Set<Identifier> unlockedResearch = new HashSet<>();
 
@@ -89,7 +82,7 @@ public abstract class AbstractClientPlayerEntityMixin implements ClientResearchA
 
     @Override
     public boolean galacticraft$isUnlocked(Identifier id) {
-        if (this.isCreative()) return true;
+        if (((AbstractClientPlayer) (Object) this).isCreative()) return true;
         return this.unlockedResearch.contains(id);
     }
 

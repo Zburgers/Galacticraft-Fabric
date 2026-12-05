@@ -1,8 +1,6 @@
 {
   "type": "galacticraft:fabrication",
-  "ingredient": {
-    "tag": "c:gems/lapis"
-  },
+  "ingredient": "#c:gems/lapis",
   "result": {
     "count": 9,
     "id": "galacticraft:blue_solar_wafer"

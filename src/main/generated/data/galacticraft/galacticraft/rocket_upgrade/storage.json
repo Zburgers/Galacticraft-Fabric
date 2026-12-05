@@ -8,9 +8,7 @@
         "height": 18,
         "slots": [
           {
-            "ingredient": {
-              "item": "minecraft:chest"
-            },
+            "ingredient": "minecraft:chest",
             "x": -9,
             "y": 0
           }

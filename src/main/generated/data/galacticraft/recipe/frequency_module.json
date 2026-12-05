@@ -1,22 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "A": {
-      "item": "galacticraft:compressed_aluminum"
-    },
-    "I": {
-      "item": "galacticraft:compressed_iron"
-    },
-    "P": {
-      "item": "minecraft:repeater"
-    },
-    "R": {
-      "tag": "c:dusts/redstone"
-    },
-    "W": {
-      "item": "galacticraft:basic_wafer"
-    }
+    "A": "galacticraft:compressed_aluminum",
+    "I": "galacticraft:compressed_iron",
+    "P": "minecraft:repeater",
+    "R": "#c:dusts/redstone",
+    "W": "galacticraft:basic_wafer"
   },
   "pattern": [
     " A ",
@@ -24,7 +13,6 @@
     "RWR"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:frequency_module"
   }
 }

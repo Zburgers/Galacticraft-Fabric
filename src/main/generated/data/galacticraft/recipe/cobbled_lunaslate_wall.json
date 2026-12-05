@@ -1,10 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "#": {
-      "item": "galacticraft:cobbled_lunaslate"
-    }
+    "#": "galacticraft:cobbled_lunaslate"
   },
   "pattern": [
     "###",

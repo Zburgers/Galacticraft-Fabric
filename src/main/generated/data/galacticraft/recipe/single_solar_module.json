@@ -1,16 +1,9 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "G": {
-      "tag": "c:glass_blocks"
-    },
-    "S": {
-      "item": "galacticraft:blue_solar_wafer"
-    },
-    "W": {
-      "item": "galacticraft:aluminum_wire"
-    }
+    "G": "#c:glass_blocks",
+    "S": "galacticraft:blue_solar_wafer",
+    "W": "galacticraft:aluminum_wire"
   },
   "pattern": [
     "GGG",

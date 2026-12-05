@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "galacticraft:rocket"
+        "recipe": "galacticraft:rocket/rocket"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -26,7 +26,7 @@
   ],
   "rewards": {
     "recipes": [
-      "galacticraft:rocket"
+      "galacticraft:rocket/rocket"
     ]
   }
 }

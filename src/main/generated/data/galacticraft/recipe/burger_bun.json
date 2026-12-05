@@ -1,22 +1,11 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "ingredients": [
-    {
-      "tag": "c:crops/wheat"
-    },
-    {
-      "tag": "c:crops/wheat"
-    },
-    {
-      "tag": "c:eggs"
-    },
-    {
-      "tag": "c:buckets/milk"
-    },
-    {
-      "tag": "galacticraft:burger_bun_seeds"
-    }
+    "#c:crops/wheat",
+    "#c:crops/wheat",
+    "#c:eggs",
+    "#c:buckets/milk",
+    "#galacticraft:burger_bun_seeds"
   ],
   "result": {
     "count": 2,

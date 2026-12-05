@@ -1,8 +1,6 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "galacticraft:moon_surface_rock"
-  },
+  "ingredient": "galacticraft:moon_surface_rock",
   "result": {
     "count": 2,
     "id": "galacticraft:moon_surface_rock_slab"

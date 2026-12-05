@@ -25,7 +25,7 @@ package dev.galacticraft.mod.api.data.recipe;
 import dev.galacticraft.mod.recipe.FabricationRecipe;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
@@ -64,6 +64,6 @@ public class CircuitFabricatorRecipeBuilder extends GCRecipeBuilder<CircuitFabri
 
     @Override
     public Recipe<?> createRecipe(Identifier id) {
-        return new FabricationRecipe(this.group, this.ingredient, new ItemStack(this.result, this.count), this.time > 1 ? this.time : 300);
+        return new FabricationRecipe(this.group, this.ingredient, new ItemStackTemplate(this.result, this.count), this.time > 1 ? this.time : 300);
     }
 }

@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "M": {
-      "item": "galacticraft:single_solar_module"
-    },
-    "W": {
-      "item": "galacticraft:aluminum_wire"
-    }
+    "M": "galacticraft:single_solar_module",
+    "W": "galacticraft:aluminum_wire"
   },
   "pattern": [
     "MMM",
@@ -15,7 +10,6 @@
     "MMM"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:full_solar_panel"
   }
 }

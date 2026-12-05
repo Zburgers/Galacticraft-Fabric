@@ -17,7 +17,6 @@
       "translate": "advancement.galacticraft.fuel_loader.description"
     },
     "icon": {
-      "count": 1,
       "id": "galacticraft:fuel_loader"
     },
     "title": {

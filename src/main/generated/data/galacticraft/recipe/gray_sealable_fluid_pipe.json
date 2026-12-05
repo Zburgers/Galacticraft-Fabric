@@ -1,19 +1,13 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "P": {
-      "item": "galacticraft:gray_glass_fluid_pipe"
-    },
-    "T": {
-      "item": "galacticraft:tin_decoration"
-    }
+    "P": "galacticraft:gray_glass_fluid_pipe",
+    "T": "galacticraft:tin_decoration"
   },
   "pattern": [
     "TPT"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:gray_sealable_fluid_pipe"
   }
 }

@@ -1,19 +1,10 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "B": {
-      "tag": "minecraft:beds"
-    },
-    "D": {
-      "item": "galacticraft:compressed_desh"
-    },
-    "P": {
-      "item": "galacticraft:heavy_plating_t2"
-    },
-    "T": {
-      "item": "minecraft:tinted_glass"
-    }
+    "B": "#minecraft:beds",
+    "D": "galacticraft:compressed_desh",
+    "P": "galacticraft:heavy_plating_t2",
+    "T": "minecraft:tinted_glass"
   },
   "pattern": [
     "DTT",
@@ -21,7 +12,6 @@
     "DPT"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:cryogenic_chamber"
   }
 }

@@ -1,22 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "A": {
-      "item": "galacticraft:compressed_aluminum"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "S": {
-      "item": "galacticraft:compressed_steel"
-    },
-    "V": {
-      "item": "galacticraft:oxygen_vent"
-    },
-    "W": {
-      "item": "galacticraft:basic_wafer"
-    }
+    "A": "galacticraft:compressed_aluminum",
+    "R": "minecraft:redstone",
+    "S": "galacticraft:compressed_steel",
+    "V": "galacticraft:oxygen_vent",
+    "W": "galacticraft:basic_wafer"
   },
   "pattern": [
     "SSS",
@@ -24,7 +13,6 @@
     "RAR"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:oxygen_detector"
   }
 }

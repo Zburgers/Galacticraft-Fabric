@@ -1,25 +1,12 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "A": {
-      "item": "galacticraft:compressed_aluminum"
-    },
-    "C": {
-      "item": "galacticraft:oxygen_concentrator"
-    },
-    "F": {
-      "item": "galacticraft:oxygen_fan"
-    },
-    "S": {
-      "item": "galacticraft:compressed_steel"
-    },
-    "T": {
-      "item": "galacticraft:tin_canister"
-    },
-    "V": {
-      "item": "galacticraft:oxygen_vent"
-    }
+    "A": "galacticraft:compressed_aluminum",
+    "C": "galacticraft:oxygen_concentrator",
+    "F": "galacticraft:oxygen_fan",
+    "S": "galacticraft:compressed_steel",
+    "T": "galacticraft:tin_canister",
+    "V": "galacticraft:oxygen_vent"
   },
   "pattern": [
     "SSS",
@@ -27,7 +14,6 @@
     "ACA"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:oxygen_collector"
   }
 }

@@ -1,12 +1,8 @@
 {
   "type": "minecraft:smelting",
-  "category": "misc",
-  "cookingtime": 200,
   "experience": 0.7,
   "group": "iron_ingot",
-  "ingredient": {
-    "item": "galacticraft:asteroid_iron_ore"
-  },
+  "ingredient": "galacticraft:asteroid_iron_ore",
   "result": {
     "id": "minecraft:iron_ingot"
   }

@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "P": {
-      "tag": "galacticraft:glass_fluid_pipes/stained"
-    },
-    "W": {
-      "item": "minecraft:water_bucket"
-    }
+    "P": "#galacticraft:glass_fluid_pipes/stained",
+    "W": "minecraft:water_bucket"
   },
   "pattern": [
     "PPP",

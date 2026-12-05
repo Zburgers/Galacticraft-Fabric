@@ -1,22 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "C": {
-      "tag": "c:player_workstations/crafting_tables"
-    },
-    "L": {
-      "item": "minecraft:lever"
-    },
-    "R": {
-      "item": "minecraft:redstone_torch"
-    },
-    "S": {
-      "item": "galacticraft:compressed_steel"
-    },
-    "W": {
-      "item": "galacticraft:advanced_wafer"
-    }
+    "C": "#c:player_workstations/crafting_tables",
+    "L": "minecraft:lever",
+    "R": "minecraft:redstone_torch",
+    "S": "galacticraft:compressed_steel",
+    "W": "galacticraft:advanced_wafer"
   },
   "pattern": [
     "SCS",
@@ -24,7 +13,6 @@
     "SRS"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:rocket_workbench"
   }
 }

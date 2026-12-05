@@ -1,22 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "A": {
-      "item": "galacticraft:compressed_aluminum"
-    },
-    "C": {
-      "item": "galacticraft:oxygen_concentrator"
-    },
-    "F": {
-      "item": "galacticraft:oxygen_fan"
-    },
-    "R": {
-      "item": "minecraft:redstone_torch"
-    },
-    "S": {
-      "item": "galacticraft:compressed_steel"
-    }
+    "A": "galacticraft:compressed_aluminum",
+    "C": "galacticraft:oxygen_concentrator",
+    "F": "galacticraft:oxygen_fan",
+    "R": "minecraft:redstone_torch",
+    "S": "galacticraft:compressed_steel"
   },
   "pattern": [
     "SFS",
@@ -24,7 +13,6 @@
     "SRS"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:oxygen_decompressor"
   }
 }

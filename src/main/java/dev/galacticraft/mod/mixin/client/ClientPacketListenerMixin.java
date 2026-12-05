@@ -26,7 +26,7 @@ import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import com.llamalad7.mixinextras.sugar.Local;
 import dev.galacticraft.api.entity.IgnoreShift;
 import net.minecraft.client.GameNarrator;
-import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.Hud;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
@@ -35,14 +35,14 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(ClientPacketListener.class)
 public class ClientPacketListenerMixin {
-    @WrapWithCondition(method = "handleSetEntityPassengersPacket", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;setOverlayMessage(Lnet/minecraft/network/chat/Component;Z)V"))
-    private boolean shouldShowOverylay(Gui instance, Component message, boolean tinted, @Local(index = 2) Entity vehicle) {
+    @WrapWithCondition(method = "handleSetEntityPassengersPacket", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;setOverlayMessage(Lnet/minecraft/network/chat/Component;Z)V"))
+    private boolean shouldShowOverylay(Hud instance, Component message, boolean tinted, @Local(index = 2) Entity vehicle) {
         if (vehicle instanceof IgnoreShift ignoreShift)
             return !ignoreShift.shouldIgnoreShiftExit();
         return true;
     }
 
-    @WrapWithCondition(method = "handleSetEntityPassengersPacket", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/GameNarrator;sayNow(Lnet/minecraft/network/chat/Component;)V"))
+    @WrapWithCondition(method = "handleSetEntityPassengersPacket", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/GameNarrator;saySystemNow(Lnet/minecraft/network/chat/Component;)V"))
     private boolean shouldSayNow(GameNarrator instance, Component message, @Local(index = 2) Entity vehicle) {
         if (vehicle instanceof IgnoreShift ignoreShift)
             return !ignoreShift.shouldIgnoreShiftExit();

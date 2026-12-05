@@ -52,12 +52,9 @@ import java.util.List;
 
 @Mixin(BlockBehaviour.BlockStateBase.class)
 public abstract class BlockBehaviourMixin {
-    @Shadow
-    public abstract boolean is(TagKey<Block> tag);
-
-    @Inject(method = "onRemove", at = @At("TAIL"))
-    private void handleFootprints(Level level, BlockPos pos, BlockState newState, boolean movedByPiston, CallbackInfo ci) {
-        if (is(GCBlockTags.FOOTPRINTS)) {
+    @Inject(method = "affectNeighborsAfterRemoval", at = @At("TAIL"))
+    private void handleFootprints(net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean movedByPiston, CallbackInfo ci) {
+        if (((BlockState) (Object) this).is(GCBlockTags.FOOTPRINTS)) {
             FootprintManager footprintManager = level.galacticraft$getFootprintManager();
             Long2ObjectMap<List<Footprint>> footprintChunkMap = footprintManager.getFootprints();
 

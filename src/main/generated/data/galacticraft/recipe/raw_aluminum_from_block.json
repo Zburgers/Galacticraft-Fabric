@@ -1,11 +1,8 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "group": "raw_aluminum",
   "ingredients": [
-    {
-      "item": "galacticraft:raw_aluminum_block"
-    }
+    "galacticraft:raw_aluminum_block"
   ],
   "result": {
     "count": 9,

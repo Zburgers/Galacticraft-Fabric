@@ -59,10 +59,10 @@ public abstract class CameraMixin {
     protected abstract void move(float x, float y, float z);
 
     @Shadow
-    protected abstract float getXRot();
+    public abstract float xRot();
 
     @Shadow
-    protected abstract float getYRot();
+    public abstract float yRot();
 
     @Unique
     private static float sleepDirectionToRotationCryo(Direction direction) {
@@ -74,8 +74,12 @@ public abstract class CameraMixin {
         };
     }
 
-    @Inject(method = "setup", at = @At("TAIL"))
-    private void gc$rotateCamera(BlockGetter blockGetter, Entity entity, boolean detached, boolean thirdPersonReverse, float partialTicks, CallbackInfo ci) {
+    @Shadow private Entity entity;
+    @Shadow private boolean detached;
+
+    @Inject(method = "alignWithEntity", at = @At("TAIL"))
+    private void gc$rotateCamera(float partialTicks, CallbackInfo ci) {
+        Entity entity = this.entity;
         if (entity instanceof Player player && player.isInCryoSleep()) {
             var x = Mth.floor(entity.getX());
             var y = Mth.floor(entity.getY());
@@ -99,7 +103,7 @@ public abstract class CameraMixin {
         } else if (!detached && entity.isPassenger() && entity.getVehicle() instanceof RocketEntity rocket) {
             float pitch = rocket.getViewXRot(partialTicks);
             float yaw = rocket.getViewYRot(partialTicks);
-            this.setRotation(this.getYRot() + yaw - rocket.getInitialYRot(), this.getXRot() + pitch);
+            this.setRotation(this.yRot() + yaw - rocket.getInitialYRot(), this.xRot() + pitch);
 
             Quaternionf rotation = new Quaternionf();
             rotation.rotateYXZ(-yaw * Mth.DEG_TO_RAD, pitch * Mth.DEG_TO_RAD, 0);

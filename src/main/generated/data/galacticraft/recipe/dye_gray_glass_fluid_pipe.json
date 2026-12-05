@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "D": {
-      "tag": "c:dyes/gray"
-    },
-    "P": {
-      "item": "galacticraft:glass_fluid_pipe"
-    }
+    "D": "#c:dyes/gray",
+    "P": "galacticraft:glass_fluid_pipe"
   },
   "pattern": [
     "PPP",

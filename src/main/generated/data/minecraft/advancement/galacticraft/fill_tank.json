@@ -46,7 +46,6 @@
       "translate": "advancement.galacticraft.fill_tank.description"
     },
     "icon": {
-      "count": 1,
       "id": "galacticraft:medium_oxygen_tank"
     },
     "title": {

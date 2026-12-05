@@ -1,29 +1,32 @@
 {
-  "carvers": {
-    "air": [
-      "galacticraft:moon_highlands_cave_carver",
-      "galacticraft:moon_crater_carver",
-      "galacticraft:moon_canyon_carver"
-    ]
+  "attributes": {
+    "minecraft:audio/ambient_sounds": {
+      "mood": {
+        "block_search_extent": 8,
+        "offset": 2.0,
+        "sound": "minecraft:ambient.cave",
+        "tick_delay": 6000
+      }
+    },
+    "minecraft:audio/background_music": {
+      "default": {
+        "max_delay": 24000,
+        "min_delay": 12000,
+        "sound": "galacticraft:music.moon"
+      }
+    },
+    "minecraft:visual/fog_color": "#a080a0",
+    "minecraft:visual/sky_color": "#000000",
+    "minecraft:visual/water_fog_color": "#050533"
   },
+  "carvers": [
+    "galacticraft:moon_highlands_cave_carver",
+    "galacticraft:moon_crater_carver",
+    "galacticraft:moon_canyon_carver"
+  ],
   "downfall": 0.0,
   "effects": {
-    "fog_color": 10518688,
-    "mood_sound": {
-      "block_search_extent": 8,
-      "offset": 2.0,
-      "sound": "minecraft:ambient.cave",
-      "tick_delay": 6000
-    },
-    "music": {
-      "max_delay": 24000,
-      "min_delay": 12000,
-      "replace_current_music": false,
-      "sound": "galacticraft:music.moon"
-    },
-    "sky_color": 0,
-    "water_color": 4159204,
-    "water_fog_color": 329011
+    "water_color": "#3f76e4"
   },
   "features": [
     [],

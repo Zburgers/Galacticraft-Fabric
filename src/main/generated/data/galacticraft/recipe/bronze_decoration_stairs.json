@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "item": "galacticraft:bronze_decoration"
-    }
+    "#": "galacticraft:bronze_decoration"
   },
   "pattern": [
     "#  ",

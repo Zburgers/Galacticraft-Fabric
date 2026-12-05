@@ -1,11 +1,8 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "group": "raw_desh",
   "ingredients": [
-    {
-      "item": "galacticraft:raw_desh_block"
-    }
+    "galacticraft:raw_desh_block"
   ],
   "result": {
     "count": 9,

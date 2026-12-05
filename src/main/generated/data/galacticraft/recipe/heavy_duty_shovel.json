@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "P": {
-      "item": "galacticraft:heavy_plating"
-    },
-    "S": {
-      "tag": "c:rods/wooden"
-    }
+    "P": "galacticraft:heavy_plating",
+    "S": "#c:rods/wooden"
   },
   "pattern": [
     "P",
@@ -15,7 +11,6 @@
     "S"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:heavy_duty_shovel"
   }
 }

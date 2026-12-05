@@ -14,32 +14,24 @@
         "height": 36,
         "left": [
           {
-            "ingredient": {
-              "item": "galacticraft:rocket_fin"
-            },
+            "ingredient": "galacticraft:rocket_fin",
             "x": -18,
             "y": 0
           },
           {
-            "ingredient": {
-              "item": "galacticraft:rocket_fin"
-            },
+            "ingredient": "galacticraft:rocket_fin",
             "x": -18,
             "y": 18
           }
         ],
         "right": [
           {
-            "ingredient": {
-              "item": "galacticraft:rocket_fin"
-            },
+            "ingredient": "galacticraft:rocket_fin",
             "x": 0,
             "y": 0
           },
           {
-            "ingredient": {
-              "item": "galacticraft:rocket_fin"
-            },
+            "ingredient": "galacticraft:rocket_fin",
             "x": 0,
             "y": 18
           }

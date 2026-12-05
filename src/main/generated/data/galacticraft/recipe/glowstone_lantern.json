@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "G": {
-      "item": "galacticraft:glowstone_torch"
-    },
-    "I": {
-      "tag": "c:nuggets/iron"
-    }
+    "G": "galacticraft:glowstone_torch",
+    "I": "#c:nuggets/iron"
   },
   "pattern": [
     "III",
@@ -15,7 +10,6 @@
     "III"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:glowstone_lantern"
   }
 }

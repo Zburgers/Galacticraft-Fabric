@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "C": {
-      "item": "galacticraft:canvas"
-    },
-    "S": {
-      "tag": "c:strings"
-    }
+    "C": "galacticraft:canvas",
+    "S": "#c:strings"
   },
   "pattern": [
     "CCC",
@@ -15,7 +10,6 @@
     " S "
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:parachute"
   }
 }

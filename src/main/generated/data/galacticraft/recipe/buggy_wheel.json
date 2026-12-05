@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "L": {
-      "tag": "c:leathers"
-    },
-    "S": {
-      "item": "galacticraft:compressed_steel"
-    }
+    "L": "#c:leathers",
+    "S": "galacticraft:compressed_steel"
   },
   "pattern": [
     " L ",
@@ -15,7 +10,6 @@
     " L "
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:buggy_wheel"
   }
 }

@@ -22,7 +22,7 @@
 
 package dev.galacticraft.mod;
 
-import dev.galacticraft.api.client.tabs.InventoryTabRegistry;
+import dev.galacticraft.impl.internal.client.tabs.InventoryTabRegistryImpl;
 import dev.galacticraft.mod.client.ClientCapeLoginSync;
 import dev.galacticraft.mod.client.GCKeyBinds;
 import dev.galacticraft.mod.client.gui.screen.ingame.*;
@@ -96,6 +96,8 @@ public class GalacticraftClient implements ClientModInitializer {
     public void onInitializeClient() {
         long startInitTime = System.currentTimeMillis();
         Constant.LOGGER.info("Starting client initialization.");
+        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(GCModelLoader.MODEL_LOADER_ID, GCModelLoader.INSTANCE);
+        GCModelLoader.registerModelType(UnbakedObjModel.TYPE);
         ClientEventHandler.init();
         ClientCapeLoginSync.init();
         CapesClientRole.ensureLoadedAsync();
@@ -208,8 +210,8 @@ public class GalacticraftClient implements ClientModInitializer {
         ItemModels.ID_MAPPER.put(Constant.id("rocket"), RocketItemRenderer.Unbaked.CODEC);
         SpecialModelRenderers.ID_MAPPER.put(Constant.id("flag"), FlagItemRenderer.Unbaked.CODEC);
 
-        InventoryTabRegistry.INSTANCE.register(GCItems.OXYGEN_MASK.getDefaultInstance(), () -> ClientPlayNetworking.send(new OpenGcInventoryPayload()), GCPlayerInventoryMenu.class);
-        InventoryTabRegistry.INSTANCE.register(GCItems.ROCKET.getDefaultInstance(), () -> ClientPlayNetworking.send(new OpenRocketPayload()), player -> player.getVehicle() instanceof RocketEntity, RocketMenu.class);
+        InventoryTabRegistryImpl.INSTANCE.register(GCItems.OXYGEN_MASK::getDefaultInstance, () -> ClientPlayNetworking.send(new OpenGcInventoryPayload()), player -> true, GCPlayerInventoryMenu.class);
+        InventoryTabRegistryImpl.INSTANCE.register(GCItems.ROCKET::getDefaultInstance, () -> ClientPlayNetworking.send(new OpenRocketPayload()), player -> player.getVehicle() instanceof RocketEntity, RocketMenu.class);
 
         GCRenderTypes.init();
         CustomUnbakedBlockStateModel.register(GCBlockGeometry.ID, GCBlockGeometry.CODEC);
@@ -222,16 +224,6 @@ public class GalacticraftClient implements ClientModInitializer {
         });
 
         Constant.LOGGER.info("Client initialization complete. (Took {}ms.)", System.currentTimeMillis() - startInitTime);
-    }
-
-    /**
-     * Called after GL render context has been created
-     * should be safe to do general initialization here.
-     */
-    public static void init() {
-        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(GCModelLoader.MODEL_LOADER_ID, GCModelLoader.INSTANCE);
-        GCModelLoader.registerModelType(UnbakedObjModel.TYPE);
-
     }
 
     @SuppressWarnings("unchecked")

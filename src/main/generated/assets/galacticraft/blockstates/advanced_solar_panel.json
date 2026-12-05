@@ -1,6 +1,7 @@
 {
   "variants": {
     "": {
+      "fabric:type": "machinelib:machine",
       "model": "galacticraft:machine/advanced_solar_panel"
     }
   }

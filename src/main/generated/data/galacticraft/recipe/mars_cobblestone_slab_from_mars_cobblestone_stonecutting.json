@@ -1,8 +1,6 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "galacticraft:mars_cobblestone"
-  },
+  "ingredient": "galacticraft:mars_cobblestone",
   "result": {
     "count": 2,
     "id": "galacticraft:mars_cobblestone_slab"

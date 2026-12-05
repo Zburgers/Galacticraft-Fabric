@@ -45,29 +45,4 @@ public abstract class PlayerMixin implements PetInventoryOpener {
         ClientPlayNetworking.send(new OpenPetInventoryPayload(petId));
     }
 
-    @ModifyReturnValue(method = "isModelPartShown", at = @At("RETURN"))
-    private boolean gc$forceCapeWhenActive(boolean original, PlayerModelPart part) {
-        if (part != PlayerModelPart.CAPE) return original;
-
-        if (!(((Object) this) instanceof AbstractClientPlayer clientPlayer)) return original;
-
-        CapesClientState.Entry entry = CapesClientState.forPlayer(clientPlayer);
-        if (entry == null) return original;
-
-        if (entry.mode == CapeMode.OFF) return original;
-
-        if (entry.mode == CapeMode.GC) {
-            if (entry.gcCapeId != null && CapesClientState.gcCapeTexture(entry.gcCapeId) != null) {
-                return true;
-            }
-            return original;
-        }
-
-        PlayerSkin skin = clientPlayer.getSkin();
-        if (skin.cape() != null) {
-            return true;
-        }
-
-        return original;
-    }
 }

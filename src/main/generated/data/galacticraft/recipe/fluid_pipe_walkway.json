@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "P": {
-      "tag": "galacticraft:glass_fluid_pipes"
-    },
-    "T": {
-      "item": "galacticraft:compressed_titanium"
-    }
+    "P": "#galacticraft:glass_fluid_pipes",
+    "T": "galacticraft:compressed_titanium"
   },
   "pattern": [
     "TTT",

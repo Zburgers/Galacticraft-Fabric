@@ -1,12 +1,8 @@
 {
   "type": "minecraft:blasting",
-  "category": "misc",
-  "cookingtime": 100,
   "experience": 0.7,
   "group": "iron_ingot",
-  "ingredient": {
-    "item": "galacticraft:mars_iron_ore"
-  },
+  "ingredient": "galacticraft:mars_iron_ore",
   "result": {
     "id": "minecraft:iron_ingot"
   }

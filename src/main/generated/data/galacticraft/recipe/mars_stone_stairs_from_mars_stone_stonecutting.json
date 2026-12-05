@@ -1,10 +1,7 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "galacticraft:mars_stone"
-  },
+  "ingredient": "galacticraft:mars_stone",
   "result": {
-    "count": 1,
     "id": "galacticraft:mars_stone_stairs"
   }
 }

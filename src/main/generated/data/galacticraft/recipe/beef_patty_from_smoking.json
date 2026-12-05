@@ -1,11 +1,8 @@
 {
   "type": "minecraft:smoking",
   "category": "food",
-  "cookingtime": 100,
   "experience": 0.35,
-  "ingredient": {
-    "item": "galacticraft:ground_beef"
-  },
+  "ingredient": "galacticraft:ground_beef",
   "result": {
     "id": "galacticraft:beef_patty"
   }

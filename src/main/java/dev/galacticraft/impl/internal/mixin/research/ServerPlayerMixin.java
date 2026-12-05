@@ -46,14 +46,12 @@ import java.util.Set;
 
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerMixin implements ServerResearchAccessor {
-    @Shadow
-    public abstract boolean isCreative();
 
     private final @Unique Set<Identifier> unlockedRecipes = new HashSet<>();
 
     @Override
     public boolean galacticraft$isUnlocked(Identifier id) {
-        if (this.isCreative()) return true;
+        if (((ServerPlayer) (Object) this).isCreative()) return true;
         return this.unlockedRecipes.contains(id);
     }
 

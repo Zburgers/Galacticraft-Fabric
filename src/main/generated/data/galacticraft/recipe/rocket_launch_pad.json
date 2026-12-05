@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "C": {
-      "item": "galacticraft:compressed_iron"
-    },
-    "I": {
-      "tag": "c:storage_blocks/iron"
-    }
+    "C": "galacticraft:compressed_iron",
+    "I": "#c:storage_blocks/iron"
   },
   "pattern": [
     "CCC",

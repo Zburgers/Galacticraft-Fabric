@@ -2,16 +2,13 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "D": {
-      "item": "galacticraft:desh_ingot"
-    }
+    "D": "galacticraft:desh_ingot"
   },
   "pattern": [
     "D D",
     "D D"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:desh_boots"
   }
 }

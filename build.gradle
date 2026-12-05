@@ -105,6 +105,10 @@ fabricApi {
     }
 }
 
+dependencies {
+    gametestImplementation 'org.junit.jupiter:junit-jupiter-api:5.10.0'
+}
+
 processResources {
     inputs.property 'version', project.version
     inputs.property 'fabricVersion', fabric_version

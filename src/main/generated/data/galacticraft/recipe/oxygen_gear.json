@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "X": {
-      "item": "galacticraft:oxygen_concentrator"
-    },
-    "Y": {
-      "tag": "galacticraft:glass_fluid_pipes"
-    }
+    "X": "galacticraft:oxygen_concentrator",
+    "Y": "#galacticraft:glass_fluid_pipes"
   },
   "pattern": [
     " Y ",
@@ -15,7 +10,6 @@
     "Y Y"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:oxygen_gear"
   }
 }

@@ -1,10 +1,7 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "ingredients": [
-    {
-      "item": "galacticraft:moon_cheese_wheel"
-    }
+    "galacticraft:moon_cheese_wheel"
   ],
   "result": {
     "count": 6,

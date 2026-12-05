@@ -1,15 +1,19 @@
 {
-  "type": "galacticraft:compressing_shapeless",
-  "ingredients": [
+  "fabric:load_conditions": [
     {
-      "tag": "c:ingots/bronze"
-    },
-    {
-      "tag": "c:ingots/bronze"
+      "condition": "fabric:tags_populated",
+      "registry": "minecraft:item",
+      "values": [
+        "c:ingots/bronze"
+      ]
     }
   ],
+  "type": "galacticraft:compressing_shapeless",
+  "ingredients": [
+    "#c:ingots/bronze",
+    "#c:ingots/bronze"
+  ],
   "result": {
-    "count": 1,
     "id": "galacticraft:compressed_bronze"
   }
 }

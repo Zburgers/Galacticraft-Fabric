@@ -1,16 +1,9 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "A": {
-      "tag": "c:ingots/aluminum"
-    },
-    "L": {
-      "tag": "minecraft:wool"
-    },
-    "W": {
-      "item": "galacticraft:aluminum_wire"
-    }
+    "A": "#c:ingots/aluminum",
+    "L": "#minecraft:wool",
+    "W": "galacticraft:aluminum_wire"
   },
   "pattern": [
     "A",
@@ -18,7 +11,6 @@
     "L"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:heavy_aluminum_wire"
   }
 }

@@ -1,16 +1,9 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "A": {
-      "item": "galacticraft:compressed_aluminum"
-    },
-    "C": {
-      "item": "galacticraft:oxygen_concentrator"
-    },
-    "S": {
-      "item": "galacticraft:compressed_steel"
-    }
+    "A": "galacticraft:compressed_aluminum",
+    "C": "galacticraft:oxygen_concentrator",
+    "S": "galacticraft:compressed_steel"
   },
   "pattern": [
     "AAA",

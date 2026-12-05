@@ -1,19 +1,10 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "W": {
-      "item": "galacticraft:compressed_tin"
-    },
-    "X": {
-      "item": "galacticraft:oxygen_vent"
-    },
-    "Y": {
-      "tag": "c:canisters/tin"
-    },
-    "Z": {
-      "item": "galacticraft:compressed_steel"
-    }
+    "W": "galacticraft:compressed_tin",
+    "X": "galacticraft:oxygen_vent",
+    "Y": "#c:canisters/tin",
+    "Z": "galacticraft:compressed_steel"
   },
   "pattern": [
     "ZWZ",
@@ -21,7 +12,6 @@
     "ZXZ"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:oxygen_concentrator"
   }
 }

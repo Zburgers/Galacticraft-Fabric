@@ -1,8 +1,6 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "galacticraft:moon_basalt_brick"
-  },
+  "ingredient": "galacticraft:moon_basalt_brick",
   "result": {
     "count": 2,
     "id": "galacticraft:moon_basalt_brick_slab"

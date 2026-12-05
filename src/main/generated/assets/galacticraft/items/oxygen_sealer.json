@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "machinelib:machine",
+    "model": "galacticraft:machine/oxygen_sealer"
+  }
+}

@@ -1,20 +1,14 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "D": {
-      "item": "galacticraft:desh_ingot"
-    },
-    "V": {
-      "item": "galacticraft:oxygen_vent"
-    }
+    "D": "galacticraft:desh_ingot",
+    "V": "galacticraft:oxygen_vent"
   },
   "pattern": [
     "DVD",
     " D "
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:atmospheric_valve"
   }
 }

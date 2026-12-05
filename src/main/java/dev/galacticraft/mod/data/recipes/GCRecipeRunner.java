@@ -24,19 +24,26 @@ package dev.galacticraft.mod.data.recipes;
 
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+import net.fabricmc.fabric.api.resource.conditions.v1.ResourceCondition;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 public final class GCRecipeRunner extends FabricRecipeProvider {
     private final String name;
-    private final BiFunction<HolderLookup.Provider, RecipeOutput, RecipeProvider> factory;
+    private final ProviderFactory factory;
 
     public GCRecipeRunner(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> lookup, String name,
                           BiFunction<HolderLookup.Provider, RecipeOutput, RecipeProvider> factory) {
+        this(output, lookup, name, (registries, recipes, conditional) -> factory.apply(registries, recipes));
+    }
+
+    public GCRecipeRunner(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> lookup, String name,
+                          ProviderFactory factory) {
         super(output, lookup);
         this.name = name;
         this.factory = factory;
@@ -44,7 +51,13 @@ public final class GCRecipeRunner extends FabricRecipeProvider {
 
     @Override
     protected RecipeProvider createRecipeProvider(HolderLookup.Provider lookup, RecipeOutput output) {
-        return this.factory.apply(lookup, output);
+        return this.factory.create(lookup, output, condition -> this.withConditions(output, condition));
+    }
+
+    @FunctionalInterface
+    public interface ProviderFactory {
+        RecipeProvider create(HolderLookup.Provider lookup, RecipeOutput output,
+                              Function<ResourceCondition, RecipeOutput> conditionalOutput);
     }
 
     @Override

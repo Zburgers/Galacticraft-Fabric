@@ -1,34 +1,15 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "B": {
-      "item": "galacticraft:beam_core"
-    },
-    "C": {
-      "item": "minecraft:coal_ore"
-    },
-    "D": {
-      "item": "minecraft:diamond_ore"
-    },
-    "E": {
-      "item": "galacticraft:moon_cheese_ore"
-    },
-    "G": {
-      "item": "minecraft:gold_ore"
-    },
-    "I": {
-      "item": "galacticraft:ilmenite_ore"
-    },
-    "L": {
-      "item": "minecraft:lapis_ore"
-    },
-    "R": {
-      "item": "minecraft:redstone_ore"
-    },
-    "S": {
-      "item": "galacticraft:desh_ore"
-    }
+    "B": "galacticraft:beam_core",
+    "C": "minecraft:coal_ore",
+    "D": "minecraft:diamond_ore",
+    "E": "galacticraft:moon_cheese_ore",
+    "G": "minecraft:gold_ore",
+    "I": "galacticraft:ilmenite_ore",
+    "L": "minecraft:lapis_ore",
+    "R": "minecraft:redstone_ore",
+    "S": "galacticraft:desh_ore"
   },
   "pattern": [
     "DLG",
@@ -36,7 +17,6 @@
     "ESI"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:orion_drive"
   }
 }

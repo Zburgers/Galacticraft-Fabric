@@ -774,6 +774,11 @@ public class GCTranslationProvider extends TranslationProvider {
         this.tag(GCItemTags.BURGER_BUN_SEEDS, "Burger Bun Seeds");
 
         this.tag(GCItemTags.ROCKET_STORAGE_UPGRADE_ITEMS, "Rocket Storage Upgrade Items");
+        this.tag(GCItemTags.STEEL_REPAIR_MATERIALS, "Steel Repair Materials");
+        this.tag(GCItemTags.DESH_REPAIR_MATERIALS, "Desh Repair Materials");
+        this.tag(GCItemTags.TITANIUM_TOOL_REPAIR_MATERIALS, "Titanium Tool Repair Materials");
+        this.tag(GCItemTags.TITANIUM_ARMOR_REPAIR_MATERIALS, "Titanium Armor Repair Materials");
+        this.tag(GCItemTags.METEORIC_IRON_REPAIR_MATERIALS, "Meteoric Iron Repair Materials");
 
         this.tag(GCItemTags.EVOLVED_CREEPER_DROP_MUSIC_DISCS, "Evolved Creeper Music Disc Drops");
 

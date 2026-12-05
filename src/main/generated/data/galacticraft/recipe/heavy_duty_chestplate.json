@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "key": {
-    "P": {
-      "item": "galacticraft:heavy_plating"
-    }
+    "P": "galacticraft:heavy_plating"
   },
   "pattern": [
     "P P",
@@ -12,7 +10,6 @@
     "PPP"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:heavy_duty_chestplate"
   }
 }

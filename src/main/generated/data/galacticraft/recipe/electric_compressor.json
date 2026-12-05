@@ -1,22 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "A": {
-      "item": "minecraft:anvil"
-    },
-    "B": {
-      "item": "galacticraft:compressed_bronze"
-    },
-    "I": {
-      "item": "galacticraft:aluminum_wire"
-    },
-    "S": {
-      "item": "galacticraft:compressed_steel"
-    },
-    "W": {
-      "item": "galacticraft:advanced_wafer"
-    }
+    "A": "minecraft:anvil",
+    "B": "galacticraft:compressed_bronze",
+    "I": "galacticraft:aluminum_wire",
+    "S": "galacticraft:compressed_steel",
+    "W": "galacticraft:advanced_wafer"
   },
   "pattern": [
     "SAS",
@@ -24,7 +13,6 @@
     "IWI"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:electric_compressor"
   }
 }

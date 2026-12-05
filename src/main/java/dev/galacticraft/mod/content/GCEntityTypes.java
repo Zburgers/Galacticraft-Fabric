@@ -41,6 +41,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 public class GCEntityTypes {
     public static final GCRegistry<EntityType<?>> ENTITIES = new GCRegistry<>(BuiltInRegistries.ENTITY_TYPE);
     public static final EntityType<MoonVillagerEntity> MOON_VILLAGER = ENTITIES.registerFactory(Entity.MOON_VILLAGER, key -> EntityType.Builder.of(MoonVillagerEntity::new, MobCategory.MISC)
+            .noLootTable()
             .sized(0.6F, 2.5F)
             .eyeHeight(1.72F)
             .clientTrackingRange(10)
@@ -136,12 +137,14 @@ public class GCEntityTypes {
             .build(key));
 
     public static final EntityType<BubbleEntity> BUBBLE = ENTITIES.registerFactory(Entity.BUBBLE, key -> EntityType.Builder.of(BubbleEntity::new, MobCategory.MISC)
+            .noLootTable()
             .fireImmune()
             .sized(0, 0)
             .noSave()
             .noSummon()
             .build(key));
     public static final EntityType<RocketEntity> ROCKET = ENTITIES.registerFactory(Entity.ROCKET, key -> EntityType.Builder.of(RocketEntity::new, MobCategory.MISC)
+            .noLootTable()
             .clientTrackingRange(32)
             .updateInterval(2)
             .alwaysUpdateVelocity(false)
@@ -149,6 +152,7 @@ public class GCEntityTypes {
             .eyeHeight(2.525F)
             .build(key)); //PLAYER VALUES
     public static final EntityType<LanderEntity> LANDER = ENTITIES.registerFactory(Entity.LANDER, key -> EntityType.Builder.<LanderEntity>of(LanderEntity::new, MobCategory.MISC)
+            .noLootTable()
             .clientTrackingRange(32)
             .sized(2.5F, 4F)
             .eyeHeight(2.625F)
@@ -156,6 +160,7 @@ public class GCEntityTypes {
             .noSummon()
             .build(key));
     public static final EntityType<Buggy> BUGGY = ENTITIES.registerFactory(Entity.BUGGY, key -> EntityType.Builder.of(Buggy::new, MobCategory.MISC)
+            .noLootTable()
             .clientTrackingRange(150)
             .updateInterval(5)
             .alwaysUpdateVelocity(true)
@@ -163,12 +168,14 @@ public class GCEntityTypes {
             .fireImmune()
             .build(key));
     public static final EntityType<ParachestEntity> PARACHEST = ENTITIES.registerFactory(Entity.PARACHEST, key -> EntityType.Builder.<ParachestEntity>of(ParachestEntity::new, MobCategory.MISC)
+            .noLootTable()
             .clientTrackingRange(150)
             .updateInterval(5)
             .sized(1.0F, 1.0F)
             .build(key));
 
     public static final EntityType<ThrowableMeteorChunkEntity> THROWABLE_METEOR_CHUNK = ENTITIES.registerFactory(Constant.Item.THROWABLE_METEOR_CHUNK, key -> EntityType.Builder.<ThrowableMeteorChunkEntity>of(ThrowableMeteorChunkEntity::new, MobCategory.MISC)
+            .noLootTable()
             .sized(0.25F, 0.25F)
             .build(key));
     // Bosses

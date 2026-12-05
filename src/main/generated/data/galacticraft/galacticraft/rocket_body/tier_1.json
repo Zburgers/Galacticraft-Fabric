@@ -14,60 +14,44 @@
         "height": 72,
         "left": [
           {
-            "ingredient": {
-              "item": "galacticraft:heavy_plating"
-            },
+            "ingredient": "galacticraft:heavy_plating",
             "x": -18,
             "y": 0
           },
           {
-            "ingredient": {
-              "item": "galacticraft:heavy_plating"
-            },
+            "ingredient": "galacticraft:heavy_plating",
             "x": -18,
             "y": 18
           },
           {
-            "ingredient": {
-              "item": "galacticraft:heavy_plating"
-            },
+            "ingredient": "galacticraft:heavy_plating",
             "x": -18,
             "y": 36
           },
           {
-            "ingredient": {
-              "item": "galacticraft:heavy_plating"
-            },
+            "ingredient": "galacticraft:heavy_plating",
             "x": -18,
             "y": 54
           }
         ],
         "right": [
           {
-            "ingredient": {
-              "item": "galacticraft:heavy_plating"
-            },
+            "ingredient": "galacticraft:heavy_plating",
             "x": 0,
             "y": 0
           },
           {
-            "ingredient": {
-              "item": "galacticraft:heavy_plating"
-            },
+            "ingredient": "galacticraft:heavy_plating",
             "x": 0,
             "y": 18
           },
           {
-            "ingredient": {
-              "item": "galacticraft:heavy_plating"
-            },
+            "ingredient": "galacticraft:heavy_plating",
             "x": 0,
             "y": 36
           },
           {
-            "ingredient": {
-              "item": "galacticraft:heavy_plating"
-            },
+            "ingredient": "galacticraft:heavy_plating",
             "x": 0,
             "y": 54
           }

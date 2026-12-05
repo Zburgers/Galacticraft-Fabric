@@ -1,19 +1,10 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "A": {
-      "item": "galacticraft:compressed_aluminum"
-    },
-    "C": {
-      "tag": "minecraft:coals"
-    },
-    "P": {
-      "item": "galacticraft:compressed_copper"
-    },
-    "R": {
-      "tag": "c:dusts/redstone"
-    }
+    "A": "galacticraft:compressed_aluminum",
+    "C": "#minecraft:coals",
+    "P": "galacticraft:compressed_copper",
+    "R": "#c:dusts/redstone"
   },
   "pattern": [
     " P ",
@@ -21,7 +12,6 @@
     "ACA"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:battery"
   }
 }

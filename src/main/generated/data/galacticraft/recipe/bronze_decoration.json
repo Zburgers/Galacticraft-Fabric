@@ -2,12 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "item": "minecraft:stone"
-    },
-    "X": {
-      "item": "galacticraft:compressed_bronze"
-    }
+    "#": "minecraft:stone",
+    "X": "galacticraft:compressed_bronze"
   },
   "pattern": [
     "## ",

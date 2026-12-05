@@ -75,8 +75,8 @@ public abstract class ServerLevelMixin extends Level implements GCLevelAccessor 
     }
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void setSpawnersGC(MinecraftServer server, Executor workerExecutor, LevelStorageSource.LevelStorageAccess session, ServerLevelData properties, ResourceKey<Level> worldKey, LevelStem dimensionOptions, boolean debugWorld, long seed, List<CustomSpawner> spawners, boolean shouldTickTime, CallbackInfo ci) {
-        if (worldKey.equals(GCDimensions.MOON)) {
+    private void setSpawnersGC(CallbackInfo ci) {
+        if (this.dimension().equals(GCDimensions.MOON)) {
             this.customSpawners = ImmutableList.<CustomSpawner>builder().add(new EvolvedPillagerSpawner()).build();
         }
     }

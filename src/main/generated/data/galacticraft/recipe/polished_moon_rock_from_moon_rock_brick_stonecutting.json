@@ -1,10 +1,7 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "galacticraft:moon_rock_brick"
-  },
+  "ingredient": "galacticraft:moon_rock_brick",
   "result": {
-    "count": 1,
     "id": "galacticraft:polished_moon_rock"
   }
 }

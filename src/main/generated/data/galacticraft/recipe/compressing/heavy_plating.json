@@ -1,15 +1,9 @@
 {
   "type": "galacticraft:compressing_shaped",
   "key": {
-    "A": {
-      "item": "galacticraft:compressed_aluminum"
-    },
-    "B": {
-      "item": "galacticraft:compressed_bronze"
-    },
-    "S": {
-      "item": "galacticraft:compressed_steel"
-    }
+    "A": "galacticraft:compressed_aluminum",
+    "B": "galacticraft:compressed_bronze",
+    "S": "galacticraft:compressed_steel"
   },
   "pattern": [
     "SAB",

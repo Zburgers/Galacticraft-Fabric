@@ -56,12 +56,17 @@ import dev.galacticraft.mod.world.gen.structure.GCStructures;
 import net.fabricmc.fabric.api.datagen.v1.DataGeneratorEntrypoint;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.minecraft.core.RegistrySetBuilder;
+import net.minecraft.core.component.DataComponentInitializers;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import org.jetbrains.annotations.NotNull;
 
 public class GCDataGenerator implements DataGeneratorEntrypoint {
     @Override
     public void onInitializeDataGenerator(@NotNull FabricDataGenerator generator) {
+        // Datagen exits before the normal client/server component binding step.
+        BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(generator.getRegistries().join())
+                .forEach(DataComponentInitializers.PendingComponents::apply);
         var pack = generator.createPack();
 
         pack.addProvider(GCTranslationProvider::new);
@@ -168,6 +173,7 @@ public class GCDataGenerator implements DataGeneratorEntrypoint {
 
         // misc
         builder.add(Registries.DAMAGE_TYPE, Lifecycle.stable(), GCDamageTypes::bootstrapRegistries);
+        builder.add(Registries.JUKEBOX_SONG, Lifecycle.stable(), GCJukeboxSongs::bootstrapRegistries);
         builder.add(Registries.VILLAGER_TRADE, Lifecycle.stable(), GCVillagerProfessions::bootstrapTrades);
         builder.add(Registries.TRADE_SET, Lifecycle.stable(), GCVillagerProfessions::bootstrapTradeSets);
 

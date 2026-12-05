@@ -17,7 +17,6 @@
       "translate": "advancement.galacticraft.oxygen_compressor.description"
     },
     "icon": {
-      "count": 1,
       "id": "galacticraft:oxygen_compressor"
     },
     "title": {

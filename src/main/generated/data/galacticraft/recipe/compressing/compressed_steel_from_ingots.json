@@ -1,15 +1,19 @@
 {
-  "type": "galacticraft:compressing_shapeless",
-  "ingredients": [
+  "fabric:load_conditions": [
     {
-      "tag": "c:ingots/steel"
-    },
-    {
-      "tag": "c:ingots/steel"
+      "condition": "fabric:tags_populated",
+      "registry": "minecraft:item",
+      "values": [
+        "c:ingots/steel"
+      ]
     }
   ],
+  "type": "galacticraft:compressing_shapeless",
+  "ingredients": [
+    "#c:ingots/steel",
+    "#c:ingots/steel"
+  ],
   "result": {
-    "count": 1,
     "id": "galacticraft:compressed_steel"
   }
 }

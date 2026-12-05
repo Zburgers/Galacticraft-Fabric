@@ -1,15 +1,19 @@
 {
   "variants": {
     "hot=false,lit=false": {
+      "fabric:type": "machinelib:machine",
       "model": "galacticraft:machine/coal_generator"
     },
     "hot=false,lit=true": {
+      "fabric:type": "machinelib:machine",
       "model": "galacticraft:machine/coal_generator_warming"
     },
     "hot=true,lit=false": {
+      "fabric:type": "machinelib:machine",
       "model": "galacticraft:machine/coal_generator_cooling"
     },
     "hot=true,lit=true": {
+      "fabric:type": "machinelib:machine",
       "model": "galacticraft:machine/coal_generator_active"
     }
   }

@@ -1,25 +1,15 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "A": {
-      "tag": "c:ingots/aluminum"
-    },
-    "B": {
-      "tag": "minecraft:stone_buttons"
-    },
-    "F": {
-      "tag": "c:player_workstations/furnaces"
-    },
-    "L": {
-      "item": "minecraft:lever"
-    },
-    "R": {
-      "item": "minecraft:redstone_torch"
-    },
-    "W": {
-      "item": "galacticraft:aluminum_wire"
-    }
+    "A": "#c:ingots/aluminum",
+    "B": [
+      "minecraft:stone_button",
+      "minecraft:polished_blackstone_button"
+    ],
+    "F": "#c:player_workstations/furnaces",
+    "L": "minecraft:lever",
+    "R": "minecraft:redstone_torch",
+    "W": "galacticraft:aluminum_wire"
   },
   "pattern": [
     "ALA",
@@ -27,7 +17,6 @@
     "WRW"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:circuit_fabricator"
   }
 }

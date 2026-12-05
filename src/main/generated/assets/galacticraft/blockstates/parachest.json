@@ -2,8 +2,7 @@
   "multipart": [
     {
       "apply": {
-        "model": "galacticraft:block/parachest/parachest",
-        "y": 0
+        "model": "galacticraft:block/parachest/parachest"
       },
       "when": {
         "facing": "north"
@@ -38,8 +37,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/white_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/white_chute"
       },
       "when": {
         "color": "white",
@@ -48,8 +46,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/white_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/white_chute"
       },
       "when": {
         "color": "white",
@@ -118,8 +115,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/orange_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/orange_chute"
       },
       "when": {
         "color": "orange",
@@ -128,8 +124,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/orange_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/orange_chute"
       },
       "when": {
         "color": "orange",
@@ -198,8 +193,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/magenta_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/magenta_chute"
       },
       "when": {
         "color": "magenta",
@@ -208,8 +202,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/magenta_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/magenta_chute"
       },
       "when": {
         "color": "magenta",
@@ -278,8 +271,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/light_blue_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/light_blue_chute"
       },
       "when": {
         "color": "light_blue",
@@ -288,8 +280,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/light_blue_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/light_blue_chute"
       },
       "when": {
         "color": "light_blue",
@@ -358,8 +349,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/yellow_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/yellow_chute"
       },
       "when": {
         "color": "yellow",
@@ -368,8 +358,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/yellow_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/yellow_chute"
       },
       "when": {
         "color": "yellow",
@@ -438,8 +427,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/lime_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/lime_chute"
       },
       "when": {
         "color": "lime",
@@ -448,8 +436,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/lime_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/lime_chute"
       },
       "when": {
         "color": "lime",
@@ -518,8 +505,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/pink_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/pink_chute"
       },
       "when": {
         "color": "pink",
@@ -528,8 +514,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/pink_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/pink_chute"
       },
       "when": {
         "color": "pink",
@@ -598,8 +583,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/gray_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/gray_chute"
       },
       "when": {
         "color": "gray",
@@ -608,8 +592,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/gray_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/gray_chute"
       },
       "when": {
         "color": "gray",
@@ -678,8 +661,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/light_gray_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/light_gray_chute"
       },
       "when": {
         "color": "light_gray",
@@ -688,8 +670,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/light_gray_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/light_gray_chute"
       },
       "when": {
         "color": "light_gray",
@@ -758,8 +739,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/cyan_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/cyan_chute"
       },
       "when": {
         "color": "cyan",
@@ -768,8 +748,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/cyan_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/cyan_chute"
       },
       "when": {
         "color": "cyan",
@@ -838,8 +817,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/purple_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/purple_chute"
       },
       "when": {
         "color": "purple",
@@ -848,8 +826,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/purple_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/purple_chute"
       },
       "when": {
         "color": "purple",
@@ -918,8 +895,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/blue_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/blue_chute"
       },
       "when": {
         "color": "blue",
@@ -928,8 +904,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/blue_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/blue_chute"
       },
       "when": {
         "color": "blue",
@@ -998,8 +973,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/brown_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/brown_chute"
       },
       "when": {
         "color": "brown",
@@ -1008,8 +982,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/brown_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/brown_chute"
       },
       "when": {
         "color": "brown",
@@ -1078,8 +1051,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/green_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/green_chute"
       },
       "when": {
         "color": "green",
@@ -1088,8 +1060,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/green_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/green_chute"
       },
       "when": {
         "color": "green",
@@ -1158,8 +1129,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/red_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/red_chute"
       },
       "when": {
         "color": "red",
@@ -1168,8 +1138,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/red_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/red_chute"
       },
       "when": {
         "color": "red",
@@ -1238,8 +1207,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/black_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/black_chute"
       },
       "when": {
         "color": "black",
@@ -1248,8 +1216,7 @@
     },
     {
       "apply": {
-        "model": "galacticraft:block/parachest/black_chute",
-        "y": 0
+        "model": "galacticraft:block/parachest/black_chute"
       },
       "when": {
         "color": "black",

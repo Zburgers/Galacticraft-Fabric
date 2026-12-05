@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "item": "galacticraft:cracked_moon_basalt_brick"
-    }
+    "#": "galacticraft:cracked_moon_basalt_brick"
   },
   "pattern": [
     "#  ",

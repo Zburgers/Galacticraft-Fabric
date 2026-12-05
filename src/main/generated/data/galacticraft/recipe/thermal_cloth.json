@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "R": {
-      "tag": "c:dusts/redstone"
-    },
-    "W": {
-      "tag": "minecraft:wool"
-    }
+    "R": "#c:dusts/redstone",
+    "W": "#minecraft:wool"
   },
   "pattern": [
     " W ",
@@ -15,7 +10,6 @@
     " W "
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:thermal_cloth"
   }
 }

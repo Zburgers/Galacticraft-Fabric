@@ -33,6 +33,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -43,10 +44,10 @@ import org.jetbrains.annotations.NotNull;
 public class ShapedCompressingRecipe implements CompressingRecipe {
     private final String group;
     private final ShapedRecipePattern pattern;
-    private final ItemStack result;
+    private final ItemStackTemplate result;
     private final int time;
 
-    public ShapedCompressingRecipe(String group, ShapedRecipePattern pattern, ItemStack result, int time) {
+    public ShapedCompressingRecipe(String group, ShapedRecipePattern pattern, ItemStackTemplate result, int time) {
         this.group = group;
         this.pattern = pattern;
         this.result = result;
@@ -64,7 +65,7 @@ public class ShapedCompressingRecipe implements CompressingRecipe {
     }
 
     public @NotNull ItemStack getResultItem(HolderLookup.Provider registriesLookup) {
-        return this.result;
+        return this.result.create();
     }
 
     public @NotNull List<Optional<Ingredient>> getIngredients() {
@@ -82,7 +83,7 @@ public class ShapedCompressingRecipe implements CompressingRecipe {
 
     @Override
     public @NotNull ItemStack assemble(CraftingInput craftingInput) {
-        return this.result.copy();
+        return this.result.create();
     }
 
     public int getWidth() {
@@ -108,7 +109,7 @@ public class ShapedCompressingRecipe implements CompressingRecipe {
                 instance -> instance.group(
                                 Codec.STRING.optionalFieldOf("group", "").forGetter(recipe -> recipe.group),
                                 ShapedRecipePattern.MAP_CODEC.forGetter(recipe -> recipe.pattern),
-                                ItemStack.CODEC.fieldOf("result").forGetter(recipe -> recipe.result),
+                                ItemStackTemplate.CODEC.fieldOf("result").forGetter(recipe -> recipe.result),
                                 Codec.INT.optionalFieldOf("time", 200).forGetter(recipe -> recipe.time)
                         )
                         .apply(instance, ShapedCompressingRecipe::new)
@@ -119,7 +120,7 @@ public class ShapedCompressingRecipe implements CompressingRecipe {
                 r -> r.group,
                 ShapedRecipePattern.STREAM_CODEC,
                 r -> r.pattern,
-                ItemStack.STREAM_CODEC,
+                ItemStackTemplate.STREAM_CODEC,
                 r -> r.result,
                 ByteBufCodecs.INT,
                 r -> r.time,

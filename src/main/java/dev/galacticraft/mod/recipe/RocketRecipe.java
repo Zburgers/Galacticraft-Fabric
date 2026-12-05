@@ -33,6 +33,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
@@ -45,7 +46,7 @@ import static dev.galacticraft.mod.Constant.RocketWorkbench.CENTER_X;
 
 public class RocketRecipe implements Recipe<RecipeInput> {
     private final String group;
-    private final ItemStack result;
+    private final ItemStackTemplate result;
 
     private final Ingredient cone;
     private final Ingredient engine;
@@ -56,7 +57,7 @@ public class RocketRecipe implements Recipe<RecipeInput> {
 
     private final int bodyHeight;
 
-    public RocketRecipe(String group, ItemStack result, int bodyHeight, Ingredient body, Ingredient cone, Ingredient engine, Ingredient fins, Optional<Ingredient> boosters, Optional<Ingredient> storage) {
+    public RocketRecipe(String group, ItemStackTemplate result, int bodyHeight, Ingredient body, Ingredient cone, Ingredient engine, Ingredient fins, Optional<Ingredient> boosters, Optional<Ingredient> storage) {
         this.group = group;
         this.result = result;
 
@@ -112,7 +113,7 @@ public class RocketRecipe implements Recipe<RecipeInput> {
 
     @Override
     public @NotNull ItemStack assemble(RecipeInput input) {
-        return this.result.copy();
+        return this.result.create();
     }
 
     public boolean canCraftInDimensions(int width, int height) {
@@ -120,7 +121,7 @@ public class RocketRecipe implements Recipe<RecipeInput> {
     }
 
     public @NotNull ItemStack getResultItem(HolderLookup.Provider registriesLookup) {
-        return this.result;
+        return this.result.create();
     }
 
     @Override
@@ -159,7 +160,7 @@ public class RocketRecipe implements Recipe<RecipeInput> {
     }
 
     public ItemStack result() {
-        return this.result;
+        return this.result.create();
     }
 
     public Ingredient cone() {
@@ -234,7 +235,7 @@ public class RocketRecipe implements Recipe<RecipeInput> {
 
         public static final MapCodec<RocketRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.STRING.optionalFieldOf("group", "").forGetter(r -> r.group),
-                ItemStack.CODEC.fieldOf("result").forGetter(r -> r.result),
+                ItemStackTemplate.CODEC.fieldOf("result").forGetter(r -> r.result),
                 Codec.INT.fieldOf("body_height").forGetter(r -> r.bodyHeight),
                 Ingredient.CODEC.fieldOf("body").forGetter(r -> r.body),
                 Ingredient.CODEC.fieldOf("cone").forGetter(r -> r.cone),
@@ -250,7 +251,7 @@ public class RocketRecipe implements Recipe<RecipeInput> {
             public @NotNull RocketRecipe decode(RegistryFriendlyByteBuf buf) {
                 return new RocketRecipe(
                         ByteBufCodecs.STRING_UTF8.decode(buf),
-                        ItemStack.STREAM_CODEC.decode(buf),
+                        ItemStackTemplate.STREAM_CODEC.decode(buf),
                         ByteBufCodecs.INT.decode(buf),
                         Ingredient.CONTENTS_STREAM_CODEC.decode(buf),
                         Ingredient.CONTENTS_STREAM_CODEC.decode(buf),
@@ -264,7 +265,7 @@ public class RocketRecipe implements Recipe<RecipeInput> {
             @Override
             public void encode(RegistryFriendlyByteBuf buf, RocketRecipe r) {
                 ByteBufCodecs.STRING_UTF8.encode(buf, r.group);
-                ItemStack.STREAM_CODEC.encode(buf, r.result);
+                ItemStackTemplate.STREAM_CODEC.encode(buf, r.result);
                 ByteBufCodecs.INT.encode(buf, r.bodyHeight);
                 Ingredient.CONTENTS_STREAM_CODEC.encode(buf, r.body);
                 Ingredient.CONTENTS_STREAM_CODEC.encode(buf, r.cone);

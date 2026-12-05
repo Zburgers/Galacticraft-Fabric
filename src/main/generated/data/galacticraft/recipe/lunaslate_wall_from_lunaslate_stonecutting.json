@@ -1,10 +1,7 @@
 {
   "type": "minecraft:stonecutting",
-  "ingredient": {
-    "item": "galacticraft:lunaslate"
-  },
+  "ingredient": "galacticraft:lunaslate",
   "result": {
-    "count": 1,
     "id": "galacticraft:lunaslate_wall"
   }
 }

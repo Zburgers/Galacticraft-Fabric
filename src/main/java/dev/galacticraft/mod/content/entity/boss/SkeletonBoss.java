@@ -59,7 +59,6 @@ import java.util.Random;
 public class SkeletonBoss extends AbstractBossEntity implements RangedAttackMob, IgnoreShift {
 
     protected long ticks = 0;
-    private static final ItemStack defaultHeldItem = new ItemStack(Items.BOW, 1);
 
     public int throwTimer;
     public int postThrowDelay = 20;

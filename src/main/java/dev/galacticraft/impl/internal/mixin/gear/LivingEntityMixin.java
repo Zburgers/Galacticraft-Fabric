@@ -110,7 +110,7 @@ public abstract class LivingEntityMixin extends Entity implements GearInventoryP
         super(type, world);
     }
 
-    private int lastHurtBySuffocationTimestamp;
+    @Unique private int lastHurtBySuffocationTimestamp;
 
     @Shadow
     protected abstract int increaseAirSupply(int air);
@@ -142,80 +142,78 @@ public abstract class LivingEntityMixin extends Entity implements GearInventoryP
         saveOutput.putString(Constant.Nbt.OXYGEN_TANK_2, this.galacticraft$tankSize(1));
     }
 
-    @Inject(method = "baseTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isEyeInFluid(Lnet/minecraft/tags/TagKey;)Z"))
-    private void galacticraft_oxygenCheck(CallbackInfo ci) {
-        LivingEntity entity = ((LivingEntity) (Object) this);
-        if (entity.galacticraft$oxygenConsumptionRate() == 0) return;
-        AttributeInstance attribute = entity.getAttribute(GcApiEntityAttributes.CAN_BREATHE_IN_SPACE);
-        if (!entity.level().isBreathable(entity.blockPosition().relative(Direction.UP, (int) Math.floor(entity.getEyeHeight(entity.getPose())))) && !(attribute != null && attribute.getValue() >= 0.99D)) {
-            if (!entity.isEyeInFluid(GCFluidTags.NON_BREATHABLE) && !(entity instanceof Player player && player.getAbilities().invulnerable)) {
-                entity.setAirSupply(this.decreaseAirSupply(entity.getAirSupply()));
-                if (entity.getAirSupply() == -20) {
-                    entity.setAirSupply(0);
-                    this.lastHurtBySuffocationTimestamp = this.tickCount;
-                    entity.hurt(this.damageSources().source(SUFFOCATION), 2.0f);
-                } else if (this.tickCount - this.lastHurtBySuffocationTimestamp > 20) {
-                    // A small amount of depressurization damage
-                    this.lastHurtBySuffocationTimestamp = this.tickCount;
-                    entity.hurt(this.damageSources().source(SUFFOCATION), 1.0f);
-                }
-            }
-        }
-    }
-
-    @ModifyExpressionValue(method = "baseTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isEyeInFluid(Lnet/minecraft/tags/TagKey;)Z", ordinal = 0))
-    private boolean galacticraft_testForBreathability(boolean original) {
+    @ModifyExpressionValue(method = "baseTick", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;increaseAirSupply(I)I", ordinal = 1))
+    private int galacticraft$pauseAirRecoveryInVacuum(int recovered) {
         LivingEntity entity = (LivingEntity) (Object) this;
-        if (entity.galacticraft$oxygenConsumptionRate() == 0) return false;
-        if ((entity.getVehicle() instanceof LanderEntity) || (entity.getInBlockState().getBlock() instanceof CryogenicChamberBlock) || (entity.getInBlockState().getBlock() instanceof CryogenicChamberPart)) {
+        return galacticraft$needsBreathingEquipment(entity) ? this.getAirSupply() : recovered;
+    }
+
+    @Inject(method = "baseTick", at = @At("TAIL"))
+    private void galacticraft$checkAtmosphericOxygen(CallbackInfo ci) {
+        LivingEntity entity = (LivingEntity) (Object) this;
+        if (!(this.level() instanceof ServerLevel level) || !entity.isAlive()) return;
+        if (!galacticraft$needsBreathingEquipment(entity) || this.isEyeInFluid(net.minecraft.tags.FluidTags.WATER)) {
             this.lastHurtBySuffocationTimestamp = this.tickCount;
-            return false;
+            return;
         }
-        return original || this.isEyeInFluid(GCFluidTags.NON_BREATHABLE) || !entity.level().isBreathable(entity.blockPosition().relative(Direction.UP, (int) Math.floor(this.getEyeHeight(entity.getPose()))));
-    }
 
-    @ModifyExpressionValue(method = "baseTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;canBreatheUnderwater()Z"))
-    private boolean galacticraft_drowningDamage(boolean original) {
-        // Return whether the player should take drowning damage
-        return original || !this.isEyeInFluid(GCFluidTags.NON_BREATHABLE);
-    }
-
-    @Inject(method = "decreaseAirSupply", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getAttribute(Lnet/minecraft/core/Holder;)Lnet/minecraft/world/entity/ai/attributes/AttributeInstance;"), cancellable = true)
-    private void galacticraft_modifyAirLevel(int air, CallbackInfoReturnable<Integer> cir) {
-        LivingEntity entity = ((LivingEntity) (Object) this);
-        long rate = entity.galacticraft$oxygenConsumptionRate();
-        if (rate == 0) return;
-        AttributeInstance attribute = entity.getAttribute(GcApiEntityAttributes.CAN_BREATHE_IN_SPACE);
-        if (!this.isEyeInFluid(GCFluidTags.NON_BREATHABLE) && (
-                (attribute != null && attribute.getValue() >= 0.99D) ||
-                entity.level().isBreathable(entity.blockPosition().relative(Direction.UP, (int) Math.floor(entity.getEyeHeight(entity.getPose()))))
-        )) {
+        if (galacticraft$consumeTankOxygen(entity.galacticraft$oxygenConsumptionRate())) {
+            this.setAirSupply(this.increaseAirSupply(this.getAirSupply()));
             this.lastHurtBySuffocationTimestamp = this.tickCount;
+            return;
+        }
+
+        int air = this.decreaseAirSupply(this.getAirSupply());
+        this.setAirSupply(air <= -20 ? 0 : air);
+        if (air <= -20 || this.tickCount - this.lastHurtBySuffocationTimestamp > 20) {
+            this.lastHurtBySuffocationTimestamp = this.tickCount;
+            entity.hurtServer(level, this.damageSources().source(SUFFOCATION), air <= -20 ? 2.0F : 1.0F);
+        }
+    }
+
+    @Unique
+    private boolean galacticraft$needsBreathingEquipment(LivingEntity entity) {
+        if (entity.galacticraft$oxygenConsumptionRate() == 0
+                || entity instanceof Player player && player.getAbilities().invulnerable
+                || entity.getVehicle() instanceof LanderEntity || entity.isInCryoSleep()) return false;
+
+        var eyePos = net.minecraft.core.BlockPos.containing(entity.getEyePosition());
+        var fluid = entity.level().getFluidState(eyePos);
+        if (fluid.is(GCFluidTags.NON_BREATHABLE) && !fluid.is(net.minecraft.tags.FluidTags.WATER)
+                && entity.getEyeY() < eyePos.getY() + fluid.getHeight(entity.level(), eyePos)) return true;
+
+        var attribute = entity.getAttribute(GcApiEntityAttributes.CAN_BREATHE_IN_SPACE);
+        return (attribute == null || attribute.getValue() < 0.99D) && !entity.level().isBreathable(eyePos);
+    }
+
+    @Inject(method = "decreaseAirSupply", at = @At("HEAD"), cancellable = true)
+    private void galacticraft$breatheUnderwater(int air, CallbackInfoReturnable<Integer> cir) {
+        long rate = ((LivingEntity) (Object) this).galacticraft$oxygenConsumptionRate();
+        if (rate != 0 && this.isEyeInFluid(net.minecraft.tags.FluidTags.WATER) && galacticraft$consumeTankOxygen(rate)) {
             cir.setReturnValue(this.increaseAirSupply(air));
-        } else if (this.galacticraft$hasMaskAndGear()) {
-            ContainerStorage tankInv = ContainerStorage.of(this.galacticraft$getOxygenTanks(), null);
-            for (int i = 1; i < tankInv.getSlotCount(); i++) {
-                ItemStack stack = tankInv.getSlot(i).getResource().toStack();
-                if (stack.getItem() instanceof InfiniteOxygenTankItem) {
-                    this.lastHurtBySuffocationTimestamp = this.tickCount;
-                    cir.setReturnValue(this.increaseAirSupply(air));
-                    return;
-                }
-            }
-            for (int i = 0; i < tankInv.getSlotCount(); i++) {
-                Storage<FluidVariant> storage = ContainerItemContext.ofSingleSlot(tankInv.getSlot(i)).find(FluidStorage.ITEM);
-                if (storage != null) {
-                    try (Transaction transaction = Transaction.openOuter()) {
-                        if (storage.extract(FluidVariant.of(Gases.OXYGEN), rate, transaction) > 0) {
-                            transaction.commit();
-                            this.lastHurtBySuffocationTimestamp = this.tickCount;
-                            cir.setReturnValue(this.increaseAirSupply(air));
-                            return;
-                        }
+        }
+    }
+
+    @Unique
+    private boolean galacticraft$consumeTankOxygen(long rate) {
+        if (!this.galacticraft$hasMaskAndGear()) return false;
+
+        ContainerStorage tanks = ContainerStorage.of(this.galacticraft$getOxygenTanks(), null);
+        for (int i = 0; i < tanks.getSlotCount(); i++) {
+            var slot = tanks.getSlot(i);
+            if (slot.getResource().getItem() instanceof InfiniteOxygenTankItem) return true;
+            Storage<FluidVariant> storage = ContainerItemContext.ofSingleSlot(slot).find(FluidStorage.ITEM);
+            if (storage != null) {
+                try (Transaction transaction = Transaction.openOuter()) {
+                    if (storage.extract(FluidVariant.of(Gases.OXYGEN), rate, transaction) > 0) {
+                        transaction.commit();
+                        return true;
                     }
                 }
             }
         }
+        return false;
     }
 
     @Inject(method = "tick", at = @At(value = "RETURN"))

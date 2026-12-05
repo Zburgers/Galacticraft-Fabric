@@ -2,7 +2,6 @@
   "type": "minecraft:block",
   "pools": [
     {
-      "bonus_rolls": 0.0,
       "conditions": [
         {
           "condition": "minecraft:survives_explosion"
@@ -26,7 +25,7 @@
               "include": [
                 "minecraft:custom_name",
                 "minecraft:item_name",
-                "minecraft:hide_additional_tooltip",
+                "minecraft:tooltip_display",
                 "minecraft:banner_patterns"
               ],
               "source": "block_entity"

@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "G": {
-      "tag": "c:dusts/glowstone"
-    },
-    "S": {
-      "tag": "c:rods/wooden"
-    }
+    "G": "#c:dusts/glowstone",
+    "S": "#c:rods/wooden"
   },
   "pattern": [
     "G",

@@ -65,27 +65,19 @@
       "ingredients": [
         {
           "count": 16,
-          "ingredient": {
-            "tag": "c:ingots/aluminum"
-          }
+          "ingredient": "#c:ingots/aluminum"
         },
         {
           "count": 32,
-          "ingredient": {
-            "tag": "c:ingots/tin"
-          }
+          "ingredient": "#c:ingots/tin"
         },
         {
           "count": 8,
-          "ingredient": {
-            "tag": "c:ingots/copper"
-          }
+          "ingredient": "#c:ingots/copper"
         },
         {
           "count": 1,
-          "ingredient": {
-            "item": "galacticraft:advanced_wafer"
-          }
+          "ingredient": "galacticraft:advanced_wafer"
         }
       ]
     },

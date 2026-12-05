@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "item": "galacticraft:detailed_meteoric_iron_decoration"
-    }
+    "#": "galacticraft:detailed_meteoric_iron_decoration"
   },
   "pattern": [
     "#  ",

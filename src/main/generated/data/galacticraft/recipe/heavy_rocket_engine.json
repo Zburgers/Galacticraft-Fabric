@@ -1,22 +1,14 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "B": {
-      "tag": "minecraft:stone_buttons"
-    },
-    "F": {
-      "item": "minecraft:flint_and_steel"
-    },
-    "P": {
-      "item": "galacticraft:heavy_plating_t3"
-    },
-    "T": {
-      "tag": "c:canisters/tin"
-    },
-    "V": {
-      "item": "galacticraft:oxygen_vent"
-    }
+    "B": [
+      "minecraft:stone_button",
+      "minecraft:polished_blackstone_button"
+    ],
+    "F": "minecraft:flint_and_steel",
+    "P": "galacticraft:heavy_plating_t3",
+    "T": "#c:canisters/tin",
+    "V": "galacticraft:oxygen_vent"
   },
   "pattern": [
     " FB",
@@ -24,7 +16,6 @@
     "PVP"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:heavy_rocket_engine"
   }
 }

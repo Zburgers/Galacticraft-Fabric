@@ -1,12 +1,8 @@
 {
   "type": "minecraft:blasting",
-  "category": "misc",
-  "cookingtime": 100,
   "experience": 0.85,
   "group": "meteoric_iron_ingot",
-  "ingredient": {
-    "item": "galacticraft:raw_meteoric_iron"
-  },
+  "ingredient": "galacticraft:raw_meteoric_iron",
   "result": {
     "id": "galacticraft:meteoric_iron_ingot"
   }

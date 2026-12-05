@@ -51,6 +51,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityFluidInteraction;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -71,6 +72,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.UUID;
@@ -101,8 +104,23 @@ public abstract class EntityMixin implements EntityAccessor {
 //        }
 //    }
 
-    @Shadow
-    public abstract boolean updateFluidHeightAndDoFluidPushing(TagKey<Fluid> tag, double d);
+    @Shadow @Final private EntityFluidInteraction fluidInteraction;
+    @Shadow public abstract boolean isPushedByFluid();
+
+    @ModifyArg(method = "<init>", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/EntityFluidInteraction;<init>(Ljava/util/Set;)V"))
+    private java.util.Set<TagKey<Fluid>> galacticraft$trackGalacticraftFluids(java.util.Set<TagKey<Fluid>> vanilla) {
+        return com.google.common.collect.ImmutableSet.<TagKey<Fluid>>builder().addAll(vanilla)
+                .add(GCFluidTags.OIL, GCFluidTags.FUEL, GCFluidTags.SULFURIC_ACID).build();
+    }
+
+    @Unique
+    private boolean galacticraft$pushFluid(TagKey<Fluid> fluid) {
+        boolean submerged = this.fluidInteraction.isInFluid(fluid);
+        if (submerged && this.isPushedByFluid()) {
+            this.fluidInteraction.applyCurrentTo(fluid, (Entity) (Object) this, 0.0028);
+        }
+        return submerged;
+    }
 
     @Shadow
     public abstract boolean isOnFire();
@@ -123,7 +141,7 @@ public abstract class EntityMixin implements EntityAccessor {
     public abstract DamageSources damageSources();
 
     @Shadow
-    public abstract boolean hurt(DamageSource source, float amount);
+    public abstract void hurt(DamageSource source, float amount);
 
     @Shadow
     public abstract void playSound(SoundEvent sound, float volume, float pitch);
@@ -161,13 +179,13 @@ public abstract class EntityMixin implements EntityAccessor {
 
     @Shadow
     @Final
-    protected abstract void discard();
+    public abstract void discard();
 
-    @Inject(method = "updateInWaterStateAndDoWaterCurrentPushing", at = @At("TAIL"))
-    private void checkWaterStateGC(CallbackInfo ci) {
+    @Inject(method = "updateFluidInteraction", at = @At("TAIL"))
+    private void checkWaterStateGC(CallbackInfoReturnable<Boolean> cir) {
         Player player = level.getPlayerByUUID(uuid);
         boolean invulnerable = player != null && player.getAbilities().invulnerable;
-        if (this.updateFluidHeightAndDoFluidPushing(GCFluidTags.OIL, 0.0028d) || this.updateFluidHeightAndDoFluidPushing(GCFluidTags.FUEL, 0.0028d)) {
+        if (this.galacticraft$pushFluid(GCFluidTags.OIL) || this.galacticraft$pushFluid(GCFluidTags.FUEL)) {
             if (this.isOnFire()) {
                 level.explode(level.getEntity(id), position.x, position.y, position.z, 0f, Level.ExplosionInteraction.NONE);
                 if (!invulnerable) {
@@ -176,7 +194,7 @@ public abstract class EntityMixin implements EntityAccessor {
             }
         }
 
-        if (this.updateFluidHeightAndDoFluidPushing(GCFluidTags.SULFURIC_ACID, 0.0028d)) {
+        if (this.galacticraft$pushFluid(GCFluidTags.SULFURIC_ACID)) {
             // The entity enters an acid fluid, this entity needs to take damage
             if (!invulnerable && !this.getType().builtInRegistryHolder().is(GCEntityTypeTags.IMMUNE_TO_ACID)) {
                 boolean damage = this.timeInAcid >= 30;
@@ -255,7 +273,7 @@ public abstract class EntityMixin implements EntityAccessor {
                 if (state.is(GCBlockTags.FOOTPRINTS)) {
                     long chunkKey = ChunkPos.pack(SectionPos.blockToSectionCoord(pos.x), SectionPos.blockToSectionCoord(pos.z));
                     short age = (short) (this.level.getGameTime() % 20);
-                    this.level.galacticraft$getFootprintManager().addFootprint(chunkKey, new Footprint(dimensionType.unwrapKey().get().identifier(), pos, rotation, age, this.getUUID()));
+                    this.level.galacticraft$getFootprintManager().addFootprint(chunkKey, new Footprint(this.level.dimension().identifier(), pos, rotation, age, this.getUUID()));
                 }
 
                 // Change the sign of the lastStep variable

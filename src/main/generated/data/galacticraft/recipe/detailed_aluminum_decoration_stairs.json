@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "item": "galacticraft:detailed_aluminum_decoration"
-    }
+    "#": "galacticraft:detailed_aluminum_decoration"
   },
   "pattern": [
     "#  ",

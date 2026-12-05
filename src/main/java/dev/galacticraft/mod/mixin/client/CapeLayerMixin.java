@@ -22,58 +22,42 @@
 
 package dev.galacticraft.mod.mixin.client;
 
-import com.llamalad7.mixinextras.sugar.Local;
-import dev.galacticraft.api.universe.celestialbody.CelestialBody;
 import dev.galacticraft.mod.content.entity.vehicle.AdvancedVehicle;
+import dev.galacticraft.mod.misc.cape.CapeMode;
+import dev.galacticraft.mod.misc.cape.CapesClientState;
 import dev.galacticraft.mod.tag.GCItemTags;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.entity.layers.CapeLayer;
-import net.minecraft.core.Holder;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.Container;
+import net.minecraft.world.entity.Avatar;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.ModifyArgs;
-import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(CapeLayer.class)
-public class CapeLayerMixin {
-    @ModifyArgs(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(FFF)F", ordinal = 2))
-    private void galacticraft$restrictCapeWithOxygenTanks(Args args, @Local AbstractClientPlayer player) {
-        Container inv = player.galacticraft$getOxygenTanks();
-        boolean tank1 = inv.getItem(0).is(GCItemTags.OXYGEN_TANKS);
-        boolean tank2 = inv.getItem(1).is(GCItemTags.OXYGEN_TANKS);
-        if (tank1 && tank2) {
-            args.set(0, 0.0F);
-        } else if (tank2 && !tank1) {
-            args.set(1, 0.0F);
-        } else if (tank1 && !tank2) {
-            args.set(2, 0.0F);
+@Mixin(AvatarRenderer.class)
+abstract class CapeLayerMixin {
+    @Inject(method = "extractCapeState", at = @At("TAIL"))
+    private void galacticraft$adjustCape(Avatar avatar, AvatarRenderState state, float partialTick, CallbackInfo ci) {
+        if (!(avatar instanceof AbstractClientPlayer player)) return;
+        var selection = CapesClientState.forPlayer(player);
+        if (selection != null && selection.mode != CapeMode.OFF && player.getSkin().cape() != null) {
+            state.showCape = true;
         }
-    }
 
-    @ModifyArg(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;sin(F)F", ordinal = 1))
-    private float galacticraft$reduceFlappingFrequency(float angle, @Local AbstractClientPlayer player) {
-        Holder<CelestialBody<?, ?>> holder = player.level().galacticraft$getCelestialBody();
-        if (holder != null && holder.value().gravity() < 0.8) {
-            Container inv = player.galacticraft$getOxygenTanks();
-            if (inv.getItem(0).is(GCItemTags.OXYGEN_TANKS) || inv.getItem(1).is(GCItemTags.OXYGEN_TANKS)) {
-                angle /= 6.0F;
-            }
-        }
-        return angle;
-    }
+        var tanks = player.galacticraft$getOxygenTanks();
+        boolean left = tanks.getItem(0).is(GCItemTags.OXYGEN_TANKS);
+        boolean right = tanks.getItem(1).is(GCItemTags.OXYGEN_TANKS);
+        if (left && right) state.capeLean2 = 0;
+        else if (left) state.capeLean2 = Math.min(0, state.capeLean2);
+        else if (right) state.capeLean2 = Math.max(0, state.capeLean2);
 
-    @ModifyArg(method = "render", at = @At(value = "INVOKE", target = "Lcom/mojang/math/Axis;rotationDegrees(F)Lorg/joml/Quaternionf;", ordinal = 0))
-    private float galacticraft$limitBillowing(float angle, @Local AbstractClientPlayer player) {
         if (player.getVehicle() instanceof AdvancedVehicle) {
-            return 0.0F;
+            state.capeLean = 0;
+            state.capeFlap = 0;
+        } else if (left || right) {
+            state.capeLean = Mth.clamp(0.5F * (state.capeLean - 4.0F), 0, 18);
         }
-        Container inv = player.galacticraft$getOxygenTanks();
-        if (inv.getItem(0).is(GCItemTags.OXYGEN_TANKS) || inv.getItem(1).is(GCItemTags.OXYGEN_TANKS)) {
-            angle = Mth.clamp(0.5F * (angle - 4.0F), 0.0F, 18.0F);
-        }
-        return angle;
     }
 }

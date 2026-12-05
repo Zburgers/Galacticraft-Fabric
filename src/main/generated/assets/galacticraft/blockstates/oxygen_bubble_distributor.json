@@ -1,9 +1,11 @@
 {
   "variants": {
     "active=false": {
+      "fabric:type": "machinelib:machine",
       "model": "galacticraft:machine/oxygen_bubble_distributor"
     },
     "active=true": {
+      "fabric:type": "machinelib:machine",
       "model": "galacticraft:machine/oxygen_bubble_distributor_active"
     }
   }

@@ -1,10 +1,7 @@
 {
   "type": "minecraft:crafting_shapeless",
-  "category": "misc",
   "ingredients": [
-    {
-      "tag": "minecraft:coals"
-    }
+    "#minecraft:coals"
   ],
   "result": {
     "count": 3,

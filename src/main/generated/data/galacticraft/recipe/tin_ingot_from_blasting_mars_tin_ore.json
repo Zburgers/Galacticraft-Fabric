@@ -1,12 +1,8 @@
 {
   "type": "minecraft:blasting",
-  "category": "misc",
-  "cookingtime": 100,
   "experience": 0.35,
   "group": "tin_ingot",
-  "ingredient": {
-    "item": "galacticraft:mars_tin_ore"
-  },
+  "ingredient": "galacticraft:mars_tin_ore",
   "result": {
     "id": "galacticraft:tin_ingot"
   }

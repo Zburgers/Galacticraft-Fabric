@@ -34,13 +34,14 @@ import net.minecraft.world.item.Items;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 public class InventoryTabRegistryImpl implements InventoryTabRegistry {
     public static final InventoryTabRegistryImpl INSTANCE = new InventoryTabRegistryImpl();
     public final List<TabData> TABS = new ArrayList<>();
 
     static {
-        INSTANCE.register(Items.CRAFTING_TABLE.getDefaultInstance(), () -> {
+        INSTANCE.register(Items.CRAFTING_TABLE::getDefaultInstance, () -> {
             assert Minecraft.getInstance().player != null;
             Minecraft.getInstance().gui.setScreen(new InventoryScreen(Minecraft.getInstance().player));
         }, player -> true, InventoryMenu.class);
@@ -48,9 +49,17 @@ public class InventoryTabRegistryImpl implements InventoryTabRegistry {
 
     @Override
     public void register(ItemStack icon, Runnable onClick, Predicate<Player> visiblePredicate, Class<? extends AbstractContainerMenu> clazz) {
+        this.register(() -> icon, onClick, visiblePredicate, clazz);
+    }
+
+    public void register(Supplier<ItemStack> icon, Runnable onClick, Predicate<Player> visiblePredicate,
+                         Class<? extends AbstractContainerMenu> clazz) {
         TABS.add(new TabData(icon, onClick, visiblePredicate, clazz));
     }
 
-    public record TabData(ItemStack icon, Runnable onClick, Predicate<Player> visiblePredicate, Class<? extends AbstractContainerMenu> clazz) {
+    public record TabData(Supplier<ItemStack> iconSource, Runnable onClick, Predicate<Player> visiblePredicate, Class<? extends AbstractContainerMenu> clazz) {
+        public ItemStack icon() {
+            return this.iconSource.get();
+        }
     }
 }

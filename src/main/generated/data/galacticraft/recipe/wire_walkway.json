@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "T": {
-      "item": "galacticraft:compressed_titanium"
-    },
-    "W": {
-      "item": "galacticraft:aluminum_wire"
-    }
+    "T": "galacticraft:compressed_titanium",
+    "W": "galacticraft:aluminum_wire"
   },
   "pattern": [
     "TTT",

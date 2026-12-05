@@ -1,15 +1,19 @@
 {
   "variants": {
     "active=false,can=false": {
+      "fabric:type": "machinelib:machine",
       "model": "galacticraft:machine/food_canner_empty"
     },
     "active=false,can=true": {
+      "fabric:type": "machinelib:machine",
       "model": "galacticraft:machine/food_canner"
     },
     "active=true,can=false": {
+      "fabric:type": "machinelib:machine",
       "model": "galacticraft:machine/food_canner_empty"
     },
     "active=true,can=true": {
+      "fabric:type": "machinelib:machine",
       "model": "galacticraft:machine/food_canner_active"
     }
   }

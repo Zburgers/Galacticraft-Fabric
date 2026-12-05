@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "G": {
-      "tag": "c:glass_blocks/colorless"
-    },
-    "T": {
-      "tag": "c:ingots/tin"
-    }
+    "G": "#c:glass_blocks/colorless",
+    "T": "#c:ingots/tin"
   },
   "pattern": [
     "TGT",
@@ -15,7 +10,6 @@
     "TGT"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:vacuum_glass"
   }
 }

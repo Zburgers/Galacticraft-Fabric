@@ -51,7 +51,7 @@ public record GCSkyRenderState(Kind kind, float timeOfDay, float brightness, flo
             kind = Kind.ASTEROID;
         } else if (body != null && body.value().type() == SatelliteType.INSTANCE) {
             kind = Kind.SATELLITE;
-        } else if (level.dimension().equals(Level.OVERWORLD) && camera.entity().getVehicle() instanceof RocketEntity rocket
+        } else if (level.dimension().equals(Level.OVERWORLD) && camera.entity() != null && camera.entity().getVehicle() instanceof RocketEntity rocket
                 && rocket.getY() > Constant.OVERWORLD_SKYPROVIDER_STARTHEIGHT) {
             kind = Kind.OVERWORLD_FLIGHT;
         } else {

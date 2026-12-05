@@ -29,7 +29,6 @@ import net.minecraft.data.recipes.RecipeBuilder;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -100,11 +99,11 @@ public class GCShapedRecipeBuilder extends GCRecipeBuilder<GCShapedRecipeBuilder
     public Recipe<?> createRecipe(Identifier id) {
         String groupName = Objects.requireNonNullElse(this.group, "");
         ShapedRecipePattern shapedRecipePattern = this.ensureValid(id);
-        ItemStack itemStack = new ItemStack(this.result, this.count);
+        ItemStackTemplate result = new ItemStackTemplate(this.result, this.count);
         if (this.category != null) {
-            return new ShapedRecipe(RecipeBuilder.createCraftingCommonInfo(true), RecipeBuilder.createCraftingBookInfo(this.category, groupName), shapedRecipePattern, ItemStackTemplate.fromNonEmptyStack(itemStack));
+            return new ShapedRecipe(RecipeBuilder.createCraftingCommonInfo(true), RecipeBuilder.createCraftingBookInfo(this.category, groupName), shapedRecipePattern, result);
         } else {
-            return new ShapedCompressingRecipe(groupName, shapedRecipePattern, itemStack, this.time);
+            return new ShapedCompressingRecipe(groupName, shapedRecipePattern, result, this.time);
         }
     }
 

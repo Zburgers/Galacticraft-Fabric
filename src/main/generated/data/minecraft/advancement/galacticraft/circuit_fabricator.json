@@ -17,7 +17,6 @@
       "translate": "advancement.galacticraft.circuit_fabricator.description"
     },
     "icon": {
-      "count": 1,
       "id": "galacticraft:circuit_fabricator"
     },
     "title": {

@@ -63,7 +63,6 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.equipment.Equippable;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -302,7 +301,9 @@ public class GCModelProvider extends FabricModelProvider {
         this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.BLACK), GCBlocks.BLACK_CANDLE_MOON_CHEESE_WHEEL);
 
         // MOON VILLAGER SPECIAL
-        generator.copyModel(Blocks.CARTOGRAPHY_TABLE, GCBlocks.LUNAR_CARTOGRAPHY_TABLE);
+        Identifier cartographyTable = ModelLocationUtils.getModelLocation(Blocks.CARTOGRAPHY_TABLE);
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(GCBlocks.LUNAR_CARTOGRAPHY_TABLE, plainVariant(cartographyTable)));
+        generator.registerSimpleItemModel(GCBlocks.LUNAR_CARTOGRAPHY_TABLE, cartographyTable);
 
         // MISC WORLD GEN
         this.createCavernousVines(generator);

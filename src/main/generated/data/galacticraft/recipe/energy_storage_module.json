@@ -1,13 +1,8 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "B": {
-      "item": "galacticraft:battery"
-    },
-    "S": {
-      "item": "galacticraft:compressed_steel"
-    }
+    "B": "galacticraft:battery",
+    "S": "galacticraft:compressed_steel"
   },
   "pattern": [
     "SSS",
@@ -15,7 +10,6 @@
     "SSS"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:energy_storage_module"
   }
 }

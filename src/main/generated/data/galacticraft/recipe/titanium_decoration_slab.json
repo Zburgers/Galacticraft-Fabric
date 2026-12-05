@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "item": "galacticraft:titanium_decoration"
-    }
+    "#": "galacticraft:titanium_decoration"
   },
   "pattern": [
     "###"

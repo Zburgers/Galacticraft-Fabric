@@ -1,16 +1,9 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "C": {
-      "item": "galacticraft:copper_canister"
-    },
-    "F": {
-      "item": "minecraft:blast_furnace"
-    },
-    "S": {
-      "item": "galacticraft:compressed_steel"
-    }
+    "C": "galacticraft:copper_canister",
+    "F": "minecraft:blast_furnace",
+    "S": "galacticraft:compressed_steel"
   },
   "pattern": [
     "SCS",
@@ -18,7 +11,6 @@
     "SFS"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:refinery"
   }
 }

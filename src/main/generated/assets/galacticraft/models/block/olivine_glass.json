@@ -1,6 +1,9 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "galacticraft:block/olivine_glass"
+    "all": {
+      "force_translucent": true,
+      "sprite": "galacticraft:block/olivine_glass"
+    }
   }
 }

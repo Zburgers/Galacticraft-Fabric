@@ -2,9 +2,7 @@
   "type": "minecraft:crafting_shaped",
   "category": "building",
   "key": {
-    "#": {
-      "item": "galacticraft:cobbled_moon_rock"
-    }
+    "#": "galacticraft:cobbled_moon_rock"
   },
   "pattern": [
     "###"

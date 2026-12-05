@@ -32,17 +32,17 @@ import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 
-public record BakedModelItemRocketPartRenderer(ItemStack stack) implements RocketPartRenderer {
+public record BakedModelItemRocketPartRenderer(java.util.function.Supplier<ItemStack> stack) implements RocketPartRenderer {
     @Override
     public void renderGUI(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY, float delta) {
-        graphics.fakeItem(this.stack, x, y);
+        graphics.fakeItem(this.stack.get(), x, y);
     }
 
     @Override
     public void submit(PoseStack matrices, RocketData data, SubmitNodeCollector collector, int light, int overlay) {
         var minecraft = Minecraft.getInstance();
         var item = new ItemStackRenderState();
-        minecraft.getItemModelResolver().updateForTopItem(item, this.stack, ItemDisplayContext.FIXED, minecraft.level, null, 0);
+        minecraft.getItemModelResolver().updateForTopItem(item, this.stack.get(), ItemDisplayContext.FIXED, minecraft.level, null, 0);
         item.submit(matrices, collector, light, overlay, 0);
     }
 }

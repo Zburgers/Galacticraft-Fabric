@@ -1,22 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "A": {
-      "item": "galacticraft:advanced_wafer"
-    },
-    "F": {
-      "item": "galacticraft:full_solar_panel"
-    },
-    "P": {
-      "item": "galacticraft:steel_pole"
-    },
-    "S": {
-      "item": "galacticraft:compressed_steel"
-    },
-    "W": {
-      "item": "galacticraft:heavy_sealable_aluminum_wire"
-    }
+    "A": "galacticraft:advanced_wafer",
+    "F": "galacticraft:full_solar_panel",
+    "P": "galacticraft:steel_pole",
+    "S": "galacticraft:compressed_steel",
+    "W": "galacticraft:heavy_sealable_aluminum_wire"
   },
   "pattern": [
     "SFS",
@@ -24,7 +13,6 @@
     "WAW"
   ],
   "result": {
-    "count": 1,
     "id": "galacticraft:advanced_solar_panel"
   }
 }
