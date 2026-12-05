@@ -25,51 +25,51 @@ package dev.galacticraft.mod.data.tag;
 import dev.galacticraft.api.gas.Gases;
 import dev.galacticraft.mod.content.GCFluids;
 import dev.galacticraft.mod.tag.GCFluidTags;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.tags.FluidTags;
 
 import java.util.concurrent.CompletableFuture;
 
-public class GCFluidTagProvider extends FabricTagProvider.FluidTagProvider {
-    public GCFluidTagProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> completableFuture) {
+public class GCFluidTagProvider extends FabricTagsProvider.FluidTagsProvider {
+    public GCFluidTagProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> completableFuture) {
         super(output, completableFuture);
     }
 
     @Override
     protected void addTags(HolderLookup.Provider arg) {
-        this.getOrCreateTagBuilder(GCFluidTags.OIL)
-                .add(GCFluids.CRUDE_OIL)
-                .add(GCFluids.FLOWING_CRUDE_OIL);
-        this.getOrCreateTagBuilder(GCFluidTags.OIL_COMMON)
+        this.builder(GCFluidTags.OIL)
+                .add(GCFluids.CRUDE_OIL.builtInRegistryHolder().key())
+                .add(GCFluids.FLOWING_CRUDE_OIL.builtInRegistryHolder().key());
+        this.builder(GCFluidTags.OIL_COMMON)
                 .addTag(GCFluidTags.OIL);
 
-        this.getOrCreateTagBuilder(GCFluidTags.FUEL)
-                .add(GCFluids.FUEL)
-                .add(GCFluids.FLOWING_FUEL);
-        this.getOrCreateTagBuilder(GCFluidTags.FUEL_COMMON)
+        this.builder(GCFluidTags.FUEL)
+                .add(GCFluids.FUEL.builtInRegistryHolder().key())
+                .add(GCFluids.FLOWING_FUEL.builtInRegistryHolder().key());
+        this.builder(GCFluidTags.FUEL_COMMON)
                 .addTag(GCFluidTags.FUEL);
 
-        this.getOrCreateTagBuilder(GCFluidTags.SULFURIC_ACID)
-                .add(GCFluids.SULFURIC_ACID)
-                .add(GCFluids.FLOWING_SULFURIC_ACID);
-        this.getOrCreateTagBuilder(GCFluidTags.SULFURIC_ACID_COMMON)
+        this.builder(GCFluidTags.SULFURIC_ACID)
+                .add(GCFluids.SULFURIC_ACID.builtInRegistryHolder().key())
+                .add(GCFluids.FLOWING_SULFURIC_ACID.builtInRegistryHolder().key());
+        this.builder(GCFluidTags.SULFURIC_ACID_COMMON)
                 .addTag(GCFluidTags.SULFURIC_ACID);
 
-        this.getOrCreateTagBuilder(GCFluidTags.LIQUID_OXYGEN)
-                .add(GCFluids.LIQUID_OXYGEN);
-        this.getOrCreateTagBuilder(GCFluidTags.OXYGEN)
-                .add(Gases.OXYGEN);
+        this.builder(GCFluidTags.LIQUID_OXYGEN)
+                .add(GCFluids.LIQUID_OXYGEN.builtInRegistryHolder().key());
+        this.builder(GCFluidTags.OXYGEN)
+                .add(Gases.OXYGEN.builtInRegistryHolder().key());
 
-        this.getOrCreateTagBuilder(GCFluidTags.NON_BREATHABLE)
+        this.builder(GCFluidTags.NON_BREATHABLE)
                 .addTag(GCFluidTags.OIL)
                 .addTag(GCFluidTags.FUEL)
                 .addTag(GCFluidTags.SULFURIC_ACID)
                 .addOptionalTag(FluidTags.WATER);
 
         // Add fluids here so they can't be inserted into the Fluid Canister
-        this.getOrCreateTagBuilder(GCFluidTags.FLUID_CANISTER_EXCLUSIONS)
-                .add(Gases.OXYGEN);
+        this.builder(GCFluidTags.FLUID_CANISTER_EXCLUSIONS)
+                .add(Gases.OXYGEN.builtInRegistryHolder().key());
     }
 }

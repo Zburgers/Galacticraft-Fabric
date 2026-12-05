@@ -30,13 +30,13 @@ import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 public record EjectCanPayload() implements C2SPayload {
     public static final EjectCanPayload INSTANCE = new EjectCanPayload();
     public static final StreamCodec<ByteBuf, EjectCanPayload> STREAM_CODEC = StreamCodec.unit(INSTANCE);
-    public static final ResourceLocation ID = Constant.id("eject_can");
+    public static final Identifier ID = Constant.id("eject_can");
     public static final Type<EjectCanPayload> TYPE = new Type<>(ID);
 
     @Override

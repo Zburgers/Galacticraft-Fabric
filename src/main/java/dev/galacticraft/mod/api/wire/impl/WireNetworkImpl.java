@@ -251,7 +251,7 @@ public class WireNetworkImpl extends SnapshotParticipant<Long> implements WireNe
     @Override
     public String toString() {
         return "WireNetworkImpl{" +
-                "level=" + level.dimension().location() +
+                "level=" + level.dimension().identifier() +
                 ", wires=" + wires +
                 ", markedForRemoval=" + markedForRemoval +
                 ", maxTransferRate=" + maxTransferRate +

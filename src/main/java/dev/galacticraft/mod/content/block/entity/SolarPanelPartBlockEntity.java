@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.block.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.mod.api.block.MultiBlockPart;
 import dev.galacticraft.mod.content.GCBlockEntityTypes;
 import net.minecraft.core.BlockPos;
@@ -38,19 +40,17 @@ public class SolarPanelPartBlockEntity extends BlockEntity implements MultiBlock
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.saveAdditional(tag, lookup);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
         if (this.basePos != BlockPos.ZERO) {
-            tag.putLong("Base", this.basePos.asLong());
+            output.putLong("Base", this.basePos.asLong());
         }
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registryLookup) {
-        super.loadAdditional(tag, registryLookup);
-        if (tag.contains("Base")) {
-            this.basePos = BlockPos.of(tag.getLong("Base"));
-        }
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.basePos = BlockPos.of(input.getLongOr("Base", BlockPos.ZERO.asLong()));
     }
 
     @Override

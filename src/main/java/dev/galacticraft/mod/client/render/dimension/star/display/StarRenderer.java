@@ -22,14 +22,11 @@
 
 package dev.galacticraft.mod.client.render.dimension.star.display;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import dev.galacticraft.mod.client.render.dimension.star.GeographicalSolarPosition;
 import dev.galacticraft.mod.client.render.dimension.star.data.CelestialBody;
 import dev.galacticraft.mod.client.render.dimension.star.data.StarData;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.minecraft.client.renderer.FogRenderer;
-import net.minecraft.client.renderer.GameRenderer;
+import dev.galacticraft.mod.client.render.dimension.SkyDraw;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 
@@ -40,25 +37,23 @@ import java.util.List;
  */
 public class StarRenderer implements CelestialBodyRenderer {
 
-    private VertexBuffer starBuffer;
+    private SkyDraw.Mesh starBuffer;
+    private Vec3 lastPosition;
+    private int lastCount = -1;
     private final GeographicalSolarPosition cameraRenderPosition = GeographicalSolarPosition.getInstance();
 
     @Override
     public void setupBufferPositions(List<CelestialBody> bodies) {
-        if (this.starBuffer == null) {
-            this.starBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-        }
+        Vec3 cameraPos = this.cameraRenderPosition.getVec3();
+        if (cameraPos.equals(this.lastPosition) && bodies.size() == this.lastCount) return;
+        var rebuilt = SkyDraw.build(SkyDraw.COLORED_STARS, buffer -> this.emitStars(bodies, cameraPos, buffer));
+        if (this.starBuffer != null) this.starBuffer.close();
+        this.starBuffer = rebuilt;
+        this.lastPosition = cameraPos;
+        this.lastCount = bodies.size();
+    }
 
-        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        RenderSystem.enableBlend();
-
-        RenderSystem.disableCull();
-
-        // Calculate the direction from the star to the camera
-        Vec3 cameraPos = new Vec3(cameraRenderPosition.getX(), cameraRenderPosition.getY(), cameraRenderPosition.getZ());
-
-
+    private void emitStars(List<CelestialBody> bodies, Vec3 cameraPos, BufferBuilder buffer) {
         for (CelestialBody body : bodies) {
             if (body instanceof StarData star) {
 
@@ -138,13 +133,6 @@ public class StarRenderer implements CelestialBodyRenderer {
             }
         }
 
-        this.starBuffer.bind();
-        this.starBuffer.upload(buffer.build());
-        VertexBuffer.unbind();
-
-        RenderSystem.enableCull();
-
-
     }
 
     // modify star size to scale differently based on distance from camera
@@ -162,35 +150,24 @@ public class StarRenderer implements CelestialBodyRenderer {
     }
 
     @Override
-    public void render(CelestialBody body, WorldRenderContext worldRenderContext) {
+    public void render(CelestialBody body, SkyDraw worldRenderContext) {
         // Individual star rendering is not used
         // Stars are rendered all at once in renderAll
     }
 
     @Override
-    public void renderAll(List<CelestialBody> bodies, WorldRenderContext worldRenderContext) {
-        // Setup buffer positions once for all bodies
+    public void renderAll(List<CelestialBody> bodies, SkyDraw worldRenderContext) {
         this.setupBufferPositions(bodies);
-
-
-        // Render all stars at once
-        if (starBuffer != null) {
-            RenderSystem.setShaderColor(1.0F, 0.95F, 0.9F, 1);
-            FogRenderer.setupNoFog();
-
-            this.starBuffer.bind();
-
-
-            PoseStack matrices = new PoseStack();
-
-            matrices.mulPose(worldRenderContext.positionMatrix());
-
-            this.starBuffer.drawWithShader(
-                    matrices.last().pose(),
-                    worldRenderContext.projectionMatrix(),
-                    GameRenderer.getPositionColorShader()
-            );
-            VertexBuffer.unbind();
+        if (this.starBuffer != null) {
+            worldRenderContext.draw(this.starBuffer, SkyDraw.COLORED_STARS, new org.joml.Matrix4f(), null,
+                    new org.joml.Vector4f(1.0F, 0.95F, 0.9F, 1.0F));
         }
+    }
+
+    @Override
+    public void close() {
+        if (this.starBuffer != null) this.starBuffer.close();
+        this.starBuffer = null;
+        this.lastPosition = null;
     }
 }

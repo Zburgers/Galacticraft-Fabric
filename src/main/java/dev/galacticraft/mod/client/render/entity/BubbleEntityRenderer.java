@@ -23,46 +23,44 @@
 package dev.galacticraft.mod.client.render.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.galacticraft.mod.Constant;
-import dev.galacticraft.mod.client.model.GCModel;
 import dev.galacticraft.mod.client.model.GCModelLoader;
 import dev.galacticraft.mod.client.model.GCRenderTypes;
 import dev.galacticraft.mod.client.render.block.entity.BubbleDistributorRenderer;
 import dev.galacticraft.mod.content.entity.BubbleEntity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
 
 @Environment(EnvType.CLIENT)
-public class BubbleEntityRenderer extends EntityRenderer<BubbleEntity> {
-    public static final ResourceLocation TEXTURE = Constant.id("textures/model/sphere.png");
-    public static GCModel bubbleModel;
-
+public class BubbleEntityRenderer extends EntityRenderer<BubbleEntity, BubbleEntityRenderer.State> {
     public BubbleEntityRenderer(EntityRendererProvider.Context context) {
         super(context);
     }
 
     @Override
-    public void render(BubbleEntity entity, float yaw, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light) {
-        if (bubbleModel == null) {
-            bubbleModel = GCModelLoader.INSTANCE.getModel(BubbleDistributorRenderer.MODEL);
-            assert bubbleModel != null;
-        }
-        float size = entity.getSize();
+    public State createRenderState() {
+        return new State();
+    }
 
+    @Override
+    public void extractRenderState(BubbleEntity entity, State state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        state.size = entity.getSize();
+    }
+
+    @Override
+    public void submit(State state, PoseStack matrices, SubmitNodeCollector collector, CameraRenderState camera) {
         matrices.pushPose();
         matrices.translate(0.5F, 1.0F, 0.5F);
-        matrices.scale(size, size, size);
-        VertexConsumer consumer = vertexConsumers.getBuffer(GCRenderTypes.bubble(GCRenderTypes.OBJ_ATLAS));
-
-        bubbleModel.render(matrices, null, consumer, light, OverlayTexture.NO_OVERLAY);
-
+        matrices.scale(state.size, state.size, state.size);
+        GCModelLoader.INSTANCE.getModel(BubbleDistributorRenderer.MODEL)
+                .submit(matrices, null, collector, GCRenderTypes.BUBBLE, state.lightCoords, OverlayTexture.NO_OVERLAY, -1);
         matrices.popPose();
     }
 
@@ -71,8 +69,7 @@ public class BubbleEntityRenderer extends EntityRenderer<BubbleEntity> {
         return true;
     }
 
-    @Override
-    public ResourceLocation getTextureLocation(BubbleEntity entity) {
-        return TEXTURE;
+    public static final class State extends EntityRenderState {
+        float size;
     }
 }

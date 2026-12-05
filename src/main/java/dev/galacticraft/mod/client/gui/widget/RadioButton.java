@@ -22,17 +22,19 @@
 
 package dev.galacticraft.mod.client.gui.widget;
 
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.input.MouseButtonEvent;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.util.DrawableUtil;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class RadioButton extends AbstractWidget {
-    private static final ResourceLocation BUTTON_TEX = Constant.id("textures/gui/radiobutton_gear_inventory_buttons.png");
+    private static final Identifier BUTTON_TEX = Constant.id("textures/gui/radiobutton_gear_inventory_buttons.png");
     private static final int BTN_WIDTH = 11;
     private static final int BTN_HEIGHT = 10;
     private boolean isBottomButtonActive = false;
@@ -52,12 +54,12 @@ public class RadioButton extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         int hovered = getButtonHovered(mouseX, mouseY);
         boolean isTopHovered = hovered == 0;
         boolean isBottomHovered = hovered == 1;
-        graphics.blit(BUTTON_TEX, getX(), getY(), getArrowBlitCoordsU(isBottomButtonActive ? (isTopHovered ? 1 : 0) : 2), getArrowBlitCoordsV(false), BTN_WIDTH, BTN_HEIGHT, 33, 20);
-        graphics.blit(BUTTON_TEX, getX(), getY() + BTN_HEIGHT, getArrowBlitCoordsU(isBottomButtonActive ? 2 : (isBottomHovered ? 1 : 0)), getArrowBlitCoordsV(true), BTN_WIDTH, BTN_HEIGHT, 33, 20);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, BUTTON_TEX, getX(), getY(), getArrowBlitCoordsU(isBottomButtonActive ? (isTopHovered ? 1 : 0) : 2), getArrowBlitCoordsV(false), BTN_WIDTH, BTN_HEIGHT, 33, 20);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, BUTTON_TEX, getX(), getY() + BTN_HEIGHT, getArrowBlitCoordsU(isBottomButtonActive ? 2 : (isBottomHovered ? 1 : 0)), getArrowBlitCoordsV(true), BTN_WIDTH, BTN_HEIGHT, 33, 20);
     }
 
     @Override
@@ -84,16 +86,18 @@ public class RadioButton extends AbstractWidget {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
         if (this.active && this.visible) {
-            if (this.isValidClickButton(button)) {
+            if (this.isValidClickButton(event.buttonInfo())) {
                 int hovered = getButtonHovered((int)mouseX, (int)mouseY);
                 boolean isTopHovered = hovered == 0;
                 boolean isBottomHovered = hovered == 1;
                 if (!isBottomButtonActive ? isBottomHovered : isTopHovered) {
                     isBottomButtonActive = !isBottomButtonActive;
                     this.playDownSound(Minecraft.getInstance().getSoundManager());
-                    this.onClick(mouseX, mouseY);
+                    this.onClick(event, doubleClick);
                     if (radioButtonOnClick != null) {
                         radioButtonOnClick.run();
                     }

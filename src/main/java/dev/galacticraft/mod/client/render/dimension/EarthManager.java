@@ -22,80 +22,19 @@
 
 package dev.galacticraft.mod.client.render.dimension;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.galacticraft.mod.Constant;
-import dev.galacticraft.mod.client.accessor.GameRendererAccessor;
-import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.world.level.Level;
-import org.joml.Matrix4f;
+import org.joml.Vector4f;
 
-public class EarthManager {
-    public void render(PoseStack matrices, Level level, double y, float partialTicks, Camera camera) {
-        float size = (float) (6000.0D * Math.tan(Math.asin(128.0D / (128.0D + y))));
-
-        matrices.pushPose();
-        Matrix4f matrix = matrices.last().pose();
-        Tesselator tesselator = Tesselator.getInstance();
-
-        Minecraft minecraft = Minecraft.getInstance();
-        ((GameRendererAccessor) minecraft.gameRenderer).galacticraft$overworldProjectionMatrix(partialTicks, camera);
-
-        RenderSystem.depthMask(false);
-        RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(
-                GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO
-        );
-        RenderSystem.setShaderTexture(0, Constant.Skybox.ATMOSPHERE);
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        BufferBuilder buffer = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        buffer.addVertex(matrix, -size, -101.0F, size).setUv(0.0F, 1.0F)
-                .addVertex(matrix, size, -101.0F, size).setUv(1.0F, 1.0F)
-                .addVertex(matrix, size, -101.0F, -size).setUv(1.0F, 0.0F)
-                .addVertex(matrix, -size, -101.0F, -size).setUv(0.0F, 0.0F);
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
-
-        matrices.popPose();
-
-        RenderSystem.disableBlend();
-        RenderSystem.defaultBlendFunc();
-
-        matrices.pushPose();
-        matrix = matrices.last().pose();
-
-        RenderSystem.setShaderTexture(0, Constant.Skybox.EARTH);
+final class EarthManager {
+    void render(SkyDraw sky, PoseStack matrices, double altitude, float timeOfDay, float light) {
+        float size = (float) (6000.0D * Math.tan(Math.asin(128.0D / (128.0D + altitude))));
+        Vector4f tint = new Vector4f(light, light, light, 1.0F);
+        sky.quad(matrices, SkyDraw.GLOW, Constant.Skybox.ATMOSPHERE, -101.0F, size, 0, 0, 1, 1, tint);
         size *= 0.5F;
-        buffer = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        buffer.addVertex(matrix, -size, -100.0F, size).setUv(0.0F, 1.0F)
-                .addVertex(matrix, size, -100.0F, size).setUv(1.0F, 1.0F)
-                .addVertex(matrix, size, -100.0F, -size).setUv(1.0F, 0.0F)
-                .addVertex(matrix, -size, -100.0F, -size).setUv(0.0F, 0.0F);
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
-
-        matrices.popPose();
-
-        matrices.pushPose();
-        matrix = matrices.last().pose();
-
-        RenderSystem.setShaderTexture(0, Constant.Skybox.CLOUDS);
-        float height = -100.0F + (float) ((size * 25.0D) / y);
-        float u0 = (-2.0F * level.getTimeOfDay(partialTicks)) % 1;
-        float u1 = u0 + 1.0F;
-        buffer = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        buffer.addVertex(matrix, -size, height, size).setUv(u0, 1.0F)
-                .addVertex(matrix, size, height, size).setUv(u1, 1.0F)
-                .addVertex(matrix, size, height, -size).setUv(u1, 0.0F)
-                .addVertex(matrix, -size, height, -size).setUv(u0, 0.0F);
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
-
-        matrices.popPose();
-
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        RenderSystem.depthMask(true);
-        RenderSystem.disableBlend();
-        RenderSystem.defaultBlendFunc();
+        sky.quad(matrices, SkyDraw.TEXTURED, Constant.Skybox.EARTH, -100.0F, size, 0, 0, 1, 1, tint);
+        float cloudsY = -100.0F + (float) (size * 25.0D / altitude);
+        float cloudOffset = (-2.0F * timeOfDay) % 1.0F;
+        sky.quad(matrices, SkyDraw.TEXTURED, Constant.Skybox.CLOUDS, cloudsY, size, cloudOffset, 0, cloudOffset + 1, 1, tint);
     }
 }

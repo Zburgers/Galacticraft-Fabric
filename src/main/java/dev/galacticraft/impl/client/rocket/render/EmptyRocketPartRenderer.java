@@ -24,13 +24,12 @@ package dev.galacticraft.impl.client.rocket.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.galacticraft.api.entity.rocket.render.RocketPartRenderer;
-import dev.galacticraft.api.rocket.entity.Rocket;
+import dev.galacticraft.api.rocket.RocketData;
 import dev.galacticraft.mod.Constant;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 
 @Environment(EnvType.CLIENT)
 public enum EmptyRocketPartRenderer implements RocketPartRenderer {
@@ -38,7 +37,7 @@ public enum EmptyRocketPartRenderer implements RocketPartRenderer {
     private static boolean hasWarned = false;
 
     @Override
-    public void renderGUI(GuiGraphics graphics, int x, int y, int mouseX, int mouseY, float delta) {
+    public void renderGUI(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY, float delta) {
         if (!hasWarned) {
             hasWarned = true;
             Constant.LOGGER.warn("EmptyRocketPartRenderer renderer is in use! RocketPartRenderer wasn't registered?");
@@ -46,7 +45,7 @@ public enum EmptyRocketPartRenderer implements RocketPartRenderer {
     }
 
     @Override
-    public void render(ClientLevel world, PoseStack matrices, Rocket rocket, MultiBufferSource vertices, float partialTick, int light, int overlay) {
+    public void submit(PoseStack matrices, RocketData data, SubmitNodeCollector collector, int light, int overlay) {
         if (!hasWarned) {
             hasWarned = true;
             Constant.LOGGER.warn("EmptyRocketPartRenderer renderer is in use! RocketPartRenderer wasn't registered?");

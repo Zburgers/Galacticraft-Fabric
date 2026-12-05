@@ -45,32 +45,32 @@ public final class BuiltInRocketRegistries {
                     true
             )).buildAndRegister();
 
-    public static final WritableRegistry<RocketConeType<?>> ROCKET_CONE_TYPE = FabricRegistryBuilder.createSimple(
+    public static final WritableRegistry<RocketConeType<?>> ROCKET_CONE_TYPE = FabricRegistryBuilder.create(
             RocketRegistries.ROCKET_CONE_TYPE
     ).buildAndRegister();
 
-    public static final WritableRegistry<RocketBodyType<?>> ROCKET_BODY_TYPE = FabricRegistryBuilder.createSimple(
+    public static final WritableRegistry<RocketBodyType<?>> ROCKET_BODY_TYPE = FabricRegistryBuilder.create(
             RocketRegistries.ROCKET_BODY_TYPE
     ).buildAndRegister();
 
-    public static final WritableRegistry<RocketFinType<?>> ROCKET_FIN_TYPE = FabricRegistryBuilder.createSimple(
+    public static final WritableRegistry<RocketFinType<?>> ROCKET_FIN_TYPE = FabricRegistryBuilder.create(
             RocketRegistries.ROCKET_FIN_TYPE
     ).buildAndRegister();
 
-    public static final WritableRegistry<RocketBoosterType<?>> ROCKET_BOOSTER_TYPE = FabricRegistryBuilder.createSimple(
+    public static final WritableRegistry<RocketBoosterType<?>> ROCKET_BOOSTER_TYPE = FabricRegistryBuilder.create(
             RocketRegistries.ROCKET_BOOSTER_TYPE
     ).buildAndRegister();
 
-    public static final WritableRegistry<RocketEngineType<?>> ROCKET_ENGINE_TYPE = FabricRegistryBuilder.createSimple(
+    public static final WritableRegistry<RocketEngineType<?>> ROCKET_ENGINE_TYPE = FabricRegistryBuilder.create(
             RocketRegistries.ROCKET_ENGINE_TYPE
     ).buildAndRegister();
 
-    public static final WritableRegistry<RocketUpgradeType<?>> ROCKET_UPGRADE_TYPE = FabricRegistryBuilder.createSimple(
+    public static final WritableRegistry<RocketUpgradeType<?>> ROCKET_UPGRADE_TYPE = FabricRegistryBuilder.create(
             RocketRegistries.ROCKET_UPGRADE_TYPE
     ).buildAndRegister();
 
 
-    public static final WritableRegistry<RocketPartRecipeType<?>> ROCKET_PART_RECIPE_TYPE = FabricRegistryBuilder.createSimple(
+    public static final WritableRegistry<RocketPartRecipeType<?>> ROCKET_PART_RECIPE_TYPE = FabricRegistryBuilder.create(
             RocketRegistries.ROCKET_PART_RECIPE_TYPE
     ).buildAndRegister();
 

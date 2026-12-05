@@ -22,26 +22,19 @@
 
 package dev.galacticraft.mod.client.model.entity;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartNames;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-public class OliGrubEntityModel<T extends Entity> extends EntityModel<T> {
+public class OliGrubEntityModel extends EntityModel<LivingEntityRenderState> {
     private static final String LEFT_MANDIBLE = "left_mandible";
     private static final String RIGHT_MANDIBLE = "right_mandible";
-    private final ModelPart body;
-    private final ModelPart leftMandible;
-    private final ModelPart rightMandible;
 
     public OliGrubEntityModel(ModelPart root) {
-        this.body = root.getChild(PartNames.BODY);
-        this.leftMandible = root.getChild(LEFT_MANDIBLE);
-        this.rightMandible = root.getChild(RIGHT_MANDIBLE);
+        super(root);
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -55,15 +48,5 @@ public class OliGrubEntityModel<T extends Entity> extends EntityModel<T> {
         return LayerDefinition.create(meshDefinition, 64, 64);
     }
 
-    @Override
-    public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 
-    }
-
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer vertices, int light, int overlay, int color) {
-        this.body.render(poseStack, vertices, light, overlay);
-        this.leftMandible.render(poseStack, vertices, light, overlay);
-        this.rightMandible.render(poseStack, vertices, light, overlay);
-    }
 }

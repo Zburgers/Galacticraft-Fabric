@@ -23,7 +23,7 @@
 package dev.galacticraft.mod.client.render.dimension.star.data;
 
 import dev.galacticraft.mod.Constant;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -38,7 +38,7 @@ public class Planet3DData extends CelestialBody {
         TOP, BOTTOM, NORTH, SOUTH, EAST, WEST
     }
 
-    private final Map<Face, ResourceLocation> textures;
+    private final Map<Face, Identifier> textures;
     private float opacity;
 
     /**
@@ -57,7 +57,7 @@ public class Planet3DData extends CelestialBody {
     /**
      * Creates a 3D planet with the same texture for all faces and specified opacity.
      */
-    public Planet3DData(int x, int y, int z, double size, double rotation, ResourceLocation texture, float opacity) {
+    public Planet3DData(int x, int y, int z, double size, double rotation, Identifier texture, float opacity) {
         super(x, y, z, size, rotation, CelestialBodyType.PLANET3D);
         this.textures = new HashMap<>();
         // Set the same texture for all faces
@@ -70,7 +70,7 @@ public class Planet3DData extends CelestialBody {
     /**
      * Creates a 3D planet with different textures for each face and specified opacity.
      */
-    public Planet3DData(int x, int y, int z, double size, double rotation, Map<Face, ResourceLocation> textures, float opacity) {
+    public Planet3DData(int x, int y, int z, double size, double rotation, Map<Face, Identifier> textures, float opacity) {
         super(x, y, z, size, rotation, CelestialBodyType.PLANET3D);
         this.textures = new HashMap<>(textures);
         // Set default texture for any missing faces
@@ -85,21 +85,21 @@ public class Planet3DData extends CelestialBody {
     /**
      * Gets the texture for a specific face.
      */
-    public ResourceLocation getTexture(Face face) {
+    public Identifier getTexture(Face face) {
         return textures.getOrDefault(face, Constant.CelestialBody.EARTH);
     }
 
     /**
      * Sets the texture for a specific face.
      */
-    public void setTexture(Face face, ResourceLocation texture) {
+    public void setTexture(Face face, Identifier texture) {
         textures.put(face, texture);
     }
 
     /**
      * Sets the same texture for all faces.
      */
-    public void setTextureAll(ResourceLocation texture) {
+    public void setTextureAll(Identifier texture) {
         for (Face face : Face.values()) {
             textures.put(face, texture);
         }

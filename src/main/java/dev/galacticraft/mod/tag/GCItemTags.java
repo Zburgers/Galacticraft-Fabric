@@ -24,7 +24,7 @@ package dev.galacticraft.mod.tag;
 
 import dev.galacticraft.mod.Constant;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
@@ -193,8 +193,14 @@ public class GCItemTags {
     public static final TagKey<Item> TIN_DECORATION_BLOCKS = galacticraftTag("decoration_blocks/tin");
     public static final TagKey<Item> TITANIUM_DECORATION_BLOCKS = galacticraftTag("decoration_blocks/titanium");
 
+    public static final TagKey<Item> STEEL_REPAIR_MATERIALS = galacticraftTag("repairs_steel");
+    public static final TagKey<Item> DESH_REPAIR_MATERIALS = galacticraftTag("repairs_desh");
+    public static final TagKey<Item> TITANIUM_TOOL_REPAIR_MATERIALS = galacticraftTag("repairs_titanium_tool");
+    public static final TagKey<Item> TITANIUM_ARMOR_REPAIR_MATERIALS = galacticraftTag("repairs_titanium_armor");
+    public static final TagKey<Item> METEORIC_IRON_REPAIR_MATERIALS = galacticraftTag("repairs_meteoric_iron");
+
     public static TagKey<Item> commonTag(String path) {
-        return TagKey.create(Registries.ITEM, ResourceLocation.fromNamespaceAndPath(Constant.COMMON_NAMESPACE, path));
+        return TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(Constant.COMMON_NAMESPACE, path));
     }
 
     public static TagKey<Item> galacticraftTag(String path) {

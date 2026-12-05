@@ -339,7 +339,7 @@ public class PipeNetworkImpl extends SnapshotParticipant<PipeNetworkImpl.PipeSna
         }
         builder.append("]");
         return "PipeNetworkImpl{" +
-                "level=" + level.dimension().location() +
+                "level=" + level.dimension().identifier() +
                 ", pipes=" + builder +
                 ", markedForRemoval=" + markedForRemoval +
                 ", maxTransferRate=" + maxTransferRate +

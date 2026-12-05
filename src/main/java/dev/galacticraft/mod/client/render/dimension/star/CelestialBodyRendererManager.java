@@ -30,8 +30,8 @@ import dev.galacticraft.mod.client.render.dimension.star.display.CelestialBodyRe
 import dev.galacticraft.mod.client.render.dimension.star.display.PlanetRenderer2D;
 import dev.galacticraft.mod.client.render.dimension.star.display.PlanetRenderer3D;
 import dev.galacticraft.mod.client.render.dimension.star.display.StarRenderer;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.minecraft.resources.ResourceLocation;
+import dev.galacticraft.mod.client.render.dimension.SkyDraw;
+import net.minecraft.resources.Identifier;
 import org.joml.SimplexNoise;
 import org.joml.Vector3d;
 
@@ -154,7 +154,7 @@ public class CelestialBodyRendererManager {
      * @param texture Texture to use for the planet
      * @return The created planet
      */
-    public PlanetData add2DPlanet(int x, int y, int z, double size, double rotation, ResourceLocation texture) {
+    public PlanetData add2DPlanet(int x, int y, int z, double size, double rotation, Identifier texture) {
         PlanetData planet = factory.createPlanet(x, y, z, size, rotation, texture);
         celestialBodies.get(CelestialBodyType.PLANET2D).add(planet);
         return planet;
@@ -172,7 +172,7 @@ public class CelestialBodyRendererManager {
      * @param opacity Opacity of the planet (0.0f to 1.0f)
      * @return The created 3D planet
      */
-    public Planet3DData add3DPlanet(int x, int y, int z, double size, double rotation, ResourceLocation texture, float opacity) {
+    public Planet3DData add3DPlanet(int x, int y, int z, double size, double rotation, Identifier texture, float opacity) {
         Planet3DData planet = factory.create3DPlanet(x, y, z, size, rotation, texture, opacity);
         celestialBodies.get(CelestialBodyType.PLANET3D).add(planet);
         return planet;
@@ -191,7 +191,7 @@ public class CelestialBodyRendererManager {
      * @return The created 3D planet
      */
     public Planet3DData add3DPlanet(int x, int y, int z, double size, double rotation,
-                                   java.util.Map<Planet3DData.Face, ResourceLocation> textures, float opacity) {
+                                   java.util.Map<Planet3DData.Face, Identifier> textures, float opacity) {
         Planet3DData planet = factory.create3DPlanet(x, y, z, size, rotation, textures, opacity);
         celestialBodies.get(CelestialBodyType.PLANET3D).add(planet);
         return planet;
@@ -243,7 +243,11 @@ public class CelestialBodyRendererManager {
     /**
      * Renders all celestial bodies.
      */
-    public void render(WorldRenderContext worldRenderContext) {
+    public void close() {
+        this.renderers.values().forEach(CelestialBodyRenderer::close);
+    }
+
+    public void render(SkyDraw worldRenderContext) {
         // Render each type of celestial body with its corresponding renderer
         for (CelestialBodyType type : CelestialBodyType.values()) {
             CelestialBodyRenderer renderer = renderers.get(type);

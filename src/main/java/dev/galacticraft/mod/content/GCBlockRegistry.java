@@ -22,8 +22,8 @@
 
 package dev.galacticraft.mod.content;
 
-import net.fabricmc.fabric.impl.datagen.FabricDataGenHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ItemLike;
@@ -35,6 +35,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 public class GCBlockRegistry extends GCRegistry<Block> {
     private final GCRegistry<Item> ITEMS = new GCRegistry<>(BuiltInRegistries.ITEM);
@@ -44,48 +45,42 @@ public class GCBlockRegistry extends GCRegistry<Block> {
         super(BuiltInRegistries.BLOCK);
     }
 
-    public <T extends Block> T registerWithItem(String id, T val) {
-        register(id, val);
-        ITEMS.register(id, new BlockItem(val, new Item.Properties()));
-        return val;
+    public <T extends Block> T registerWithItem(String id, Function<ResourceKey<Block>, T> factory) {
+        T block = registerFactory(id, factory);
+        registerBlockItem(id, block);
+        return block;
+    }
+
+    private BlockItem registerBlockItem(String id, Block block) {
+        BlockItem item = ITEMS.registerFactory(id, key -> new BlockItem(block,
+                new Item.Properties().setId(key).useBlockDescriptionPrefix().requiredFeatures(block.requiredFeatures())));
+        item.registerBlocks(Item.BY_BLOCK, item);
+        return item;
     }
 
     public DecorationSet registerDecoration(String id, BlockBehaviour.Properties properties, float slabHardness, float slabResistance) {
-        Block decoration = register(id, new Block(properties));
-        BlockBehaviour.Properties slabProperties = BlockBehaviour.Properties.ofFullCopy(decoration).strength(slabHardness, slabResistance);
-        StairBlock decorationStairs = register(id + "_stairs", new StairBlock(decoration.defaultBlockState(), properties));
-        SlabBlock decorationSlab = register(id + "_slab", new SlabBlock(slabProperties));
-        WallBlock decorationWall = register(id + "_wall", new WallBlock(properties));
-        Block detailedDecoration = register("detailed_" + id, new Block(properties));
-        StairBlock detailedDecorationStairs = register("detailed_" + id + "_stairs", new StairBlock(detailedDecoration.defaultBlockState(), properties));
-        SlabBlock detailedDecorationSlab = register("detailed_" + id + "_slab", new SlabBlock(slabProperties));
-        WallBlock detailedDecorationWall = register("detailed_" + id + "_wall", new WallBlock(properties));
-        Item.Properties itemProperties = new Item.Properties();
-        BlockItem decorationItem = ITEMS.register(id, new BlockItem(decoration, itemProperties));
-        BlockItem decorationStairsItem = ITEMS.register(id + "_stairs", new BlockItem(decorationStairs, itemProperties));
-        BlockItem decorationSlabItem = ITEMS.register(id + "_slab", new BlockItem(decorationSlab, itemProperties));
-        BlockItem decorationWallItem = ITEMS.register(id + "_wall", new BlockItem(decorationWall, itemProperties));
-        BlockItem detailedDecorationItem = ITEMS.register("detailed_" + id, new BlockItem(detailedDecoration, itemProperties));
-        BlockItem detailedDecorationStairsItem = ITEMS.register("detailed_" + id + "_stairs", new BlockItem(detailedDecorationStairs, itemProperties));
-        BlockItem detailedDecorationSlabItem = ITEMS.register("detailed_" + id + "_slab", new BlockItem(detailedDecorationSlab, itemProperties));
-        BlockItem detailedDecorationWallItem = ITEMS.register("detailed_" + id + "_wall", new BlockItem(detailedDecorationWall, itemProperties));
-        DecorationSet decorationSet = new DecorationSet(
-                decoration, decorationStairs, decorationSlab, decorationWall, detailedDecoration, detailedDecorationStairs, detailedDecorationSlab, detailedDecorationWall,
-                decorationItem, decorationStairsItem, decorationSlabItem, decorationWallItem, detailedDecorationItem, detailedDecorationStairsItem, detailedDecorationSlabItem, detailedDecorationWallItem
-        );
-        // Fabric registry sync issue?
-        if (FabricDataGenHelper.ENABLED) {
-            Item.BY_BLOCK.put(decoration, decorationItem);
-            Item.BY_BLOCK.put(decorationStairs, decorationStairsItem);
-            Item.BY_BLOCK.put(decorationSlab, decorationSlabItem);
-            Item.BY_BLOCK.put(decorationWall, decorationWallItem);
-            Item.BY_BLOCK.put(detailedDecoration, detailedDecorationItem);
-            Item.BY_BLOCK.put(detailedDecorationStairs, detailedDecorationStairsItem);
-            Item.BY_BLOCK.put(detailedDecorationSlab, detailedDecorationSlabItem);
-            Item.BY_BLOCK.put(detailedDecorationWall, detailedDecorationWallItem);
-        }
-        this.decorations.add(decorationSet);
-        return decorationSet;
+        Block decoration = registerFactory(id, key -> new Block(properties.setId(key)));
+        StairBlock stairs = registerFactory(id + "_stairs", key -> new StairBlock(decoration.defaultBlockState(),
+                BlockBehaviour.Properties.ofFullCopy(decoration).setId(key)));
+        SlabBlock slab = registerFactory(id + "_slab", key -> new SlabBlock(
+                BlockBehaviour.Properties.ofFullCopy(decoration).setId(key).strength(slabHardness, slabResistance)));
+        WallBlock wall = registerFactory(id + "_wall", key -> new WallBlock(BlockBehaviour.Properties.ofFullCopy(decoration).setId(key)));
+
+        String detailedId = "detailed_" + id;
+        Block detailed = registerFactory(detailedId, key -> new Block(BlockBehaviour.Properties.ofFullCopy(decoration).setId(key)));
+        StairBlock detailedStairs = registerFactory(detailedId + "_stairs", key -> new StairBlock(detailed.defaultBlockState(),
+                BlockBehaviour.Properties.ofFullCopy(detailed).setId(key)));
+        SlabBlock detailedSlab = registerFactory(detailedId + "_slab", key -> new SlabBlock(
+                BlockBehaviour.Properties.ofFullCopy(detailed).setId(key).strength(slabHardness, slabResistance)));
+        WallBlock detailedWall = registerFactory(detailedId + "_wall", key -> new WallBlock(BlockBehaviour.Properties.ofFullCopy(detailed).setId(key)));
+
+        DecorationSet set = new DecorationSet(decoration, stairs, slab, wall, detailed, detailedStairs, detailedSlab, detailedWall,
+                registerBlockItem(id, decoration), registerBlockItem(id + "_stairs", stairs),
+                registerBlockItem(id + "_slab", slab), registerBlockItem(id + "_wall", wall),
+                registerBlockItem(detailedId, detailed), registerBlockItem(detailedId + "_stairs", detailedStairs),
+                registerBlockItem(detailedId + "_slab", detailedSlab), registerBlockItem(detailedId + "_wall", detailedWall));
+        this.decorations.add(set);
+        return set;
     }
 
     public List<DecorationSet> getDecorations() {

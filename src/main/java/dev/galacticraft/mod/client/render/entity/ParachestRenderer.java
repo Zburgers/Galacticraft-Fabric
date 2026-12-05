@@ -29,19 +29,21 @@ import dev.galacticraft.mod.client.render.entity.model.ParachestModel;
 import dev.galacticraft.mod.content.entity.ParachestEntity;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
-public class ParachestRenderer extends EntityRenderer<ParachestEntity> {
+public class ParachestRenderer extends EntityRenderer<ParachestEntity, ParachestRenderer.State> {
 
-    public static final ResourceLocation TEXTURE = Constant.id("textures/block/parachest.png");
+    public static final Identifier TEXTURE = Constant.id("textures/block/parachest.png");
 
-    public ParachestModel parachute;
-    private ModelPart chest;
+    private final ParachestModel parachute;
+    private final ModelPart chest;
 
     public ParachestRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -51,18 +53,29 @@ public class ParachestRenderer extends EntityRenderer<ParachestEntity> {
     }
 
     @Override
-    public void render(ParachestEntity entity, float entityYaw, float partialTick, PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
-        poseStack.pushPose();
-        this.parachute.setupAnim(entity, 0F, 0F, 0F, 0F, 0F);
-        poseStack.translate(-0.5F, 0F, -0.5F);
-        this.chest.render(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), packedLight, OverlayTexture.NO_OVERLAY);
-        poseStack.translate(-0.0625F, 0F, 0.375F);
-        this.parachute.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(getTextureLocation(entity))), packedLight, OverlayTexture.NO_OVERLAY);
-        poseStack.popPose();
+    public State createRenderState() {
+        return new State();
     }
 
     @Override
-    public ResourceLocation getTextureLocation(ParachestEntity entity) {
-        return Constant.id("textures/model/parachute/" + entity.getColor().getName() + ".png");
+    public void extractRenderState(ParachestEntity entity, State state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        state.parachute = Constant.id("textures/model/parachute/" + entity.getColor().getName() + ".png");
+    }
+
+    @Override
+    public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        poseStack.pushPose();
+        poseStack.translate(-0.5F, 0.0F, -0.5F);
+        collector.submitModelPart(this.chest, poseStack, RenderTypes.entityCutout(TEXTURE), state.lightCoords, OverlayTexture.NO_OVERLAY, null);
+        poseStack.translate(-0.0625F, 0.0F, 0.375F);
+        collector.submitModel(this.parachute, state, poseStack, RenderTypes.entityCutout(state.parachute),
+                state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor, null);
+        poseStack.popPose();
+        super.submit(state, poseStack, collector, camera);
+    }
+
+    public static final class State extends EntityRenderState {
+        Identifier parachute;
     }
 }

@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.client.gui.screen.ingame;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import dev.galacticraft.machinelib.api.menu.MachineMenu;
 import dev.galacticraft.machinelib.api.storage.slot.FluidResourceSlot;
 import dev.galacticraft.machinelib.client.api.screen.MachineScreen;
@@ -30,9 +31,10 @@ import dev.galacticraft.mod.content.block.entity.machine.OxygenStorageModuleBloc
 import dev.galacticraft.mod.util.Translations;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.player.Inventory;
 
 @Environment(EnvType.CLIENT)
@@ -42,20 +44,20 @@ public class OxygenStorageModuleScreen extends MachineScreen<OxygenStorageModule
     }
 
     @Override
-    protected void renderMachineBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    protected void renderMachineBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.renderMachineBackground(graphics, mouseX, mouseY, delta);
         this.drawOxygenBufferBar(graphics);
 
         Component currentOxygen = Component.translatable(Translations.Ui.CURRENT_OXYGEN, this.menu.fluidStorage.slot(OxygenStorageModuleBlockEntity.OXYGEN_TANK).getAmount());
         Component maxOxygen = Component.translatable(Translations.Ui.MAX_OXYGEN, this.menu.fluidStorage.slot(OxygenStorageModuleBlockEntity.OXYGEN_TANK).getCapacity());
-        graphics.drawString(this.font, currentOxygen, this.leftPos + (this.imageWidth - this.font.width(currentOxygen)) / 2, this.topPos + 25, ChatFormatting.DARK_GRAY.getColor(), false);
-        graphics.drawString(this.font, maxOxygen, this.leftPos + (this.imageWidth - this.font.width(maxOxygen)) / 2, this.topPos + 40, ChatFormatting.DARK_GRAY.getColor(), false);
+        graphics.text(this.font, currentOxygen, this.leftPos + (this.imageWidth - this.font.width(currentOxygen)) / 2, this.topPos + 25, ARGB.opaque(TextColor.DARK_GRAY.getValue()), false);
+        graphics.text(this.font, maxOxygen, this.leftPos + (this.imageWidth - this.font.width(maxOxygen)) / 2, this.topPos + 40, ARGB.opaque(TextColor.DARK_GRAY.getValue()), false);
     }
 
-    private void drawOxygenBufferBar(GuiGraphics graphics) {
+    private void drawOxygenBufferBar(GuiGraphicsExtractor graphics) {
         FluidResourceSlot slot = this.menu.fluidStorage.slot(OxygenStorageModuleBlockEntity.OXYGEN_TANK);
         double oxygenScale = (double) slot.getAmount() / (double) slot.getCapacity();
 
-        graphics.blit(Constant.ScreenTexture.OXYGEN_STORAGE_MODULE_SCREEN, this.leftPos + 52, this.topPos + 57, 176, 0, (int) (72.0D * oxygenScale), 3);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, Constant.ScreenTexture.OXYGEN_STORAGE_MODULE_SCREEN, this.leftPos + 52, this.topPos + 57, 176, 0, (int) (72.0D * oxygenScale), 3, 256, 256);
     }
 }

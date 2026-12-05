@@ -34,7 +34,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -44,7 +44,7 @@ public record OpenCelestialScreenPayload(
         @Nullable RocketData data,
         Holder<CelestialBody<?, ?>> celestialBody,
         boolean canCreateStations,
-        List<ResourceLocation> disabledDestinations
+        List<Identifier> disabledDestinations
 ) implements S2CPayload {
     public static final StreamCodec<RegistryFriendlyByteBuf, OpenCelestialScreenPayload> STREAM_CODEC = StreamCodec.composite(
             StreamCodecs.ofNullable(RocketData.STREAM_CODEC),
@@ -53,12 +53,12 @@ public record OpenCelestialScreenPayload(
             OpenCelestialScreenPayload::celestialBody,
             ByteBufCodecs.BOOL,
             OpenCelestialScreenPayload::canCreateStations,
-            ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()),
+            Identifier.STREAM_CODEC.apply(ByteBufCodecs.list()),
             OpenCelestialScreenPayload::disabledDestinations,
             OpenCelestialScreenPayload::new
     );
 
-    public static final ResourceLocation ID = Constant.id("open_celestial_screen");
+    public static final Identifier ID = Constant.id("open_celestial_screen");
     public static final Type<OpenCelestialScreenPayload> TYPE = new Type<>(ID);
 
     @Override

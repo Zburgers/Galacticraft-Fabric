@@ -43,7 +43,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -58,12 +57,12 @@ public class EnergyStorageModuleBlockEntity extends ResourceStorageBlockEntity {
                             .pos(102, 48)
                             .capacity(1)
                             .filter(ResourceFilters.CAN_EXTRACT_ENERGY)
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.ENERGY)),
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.ENERGY)),
                     ItemResourceSlot.builder(TransferType.PROCESSING)
                             .pos(102, 24)
                             .capacity(1)
                             .filter(ResourceFilters.CAN_INSERT_ENERGY)
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.ENERGY))
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.ENERGY))
             ),
             MachineEnergyStorage.spec(
                     Galacticraft.CONFIG.energyStorageModuleStorageSize(),

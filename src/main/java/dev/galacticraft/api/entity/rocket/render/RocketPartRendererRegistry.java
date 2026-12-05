@@ -35,5 +35,5 @@ public interface RocketPartRendererRegistry {
 
     <T extends RocketPart<?, ?>> void register(@NotNull ResourceKey<T> id, @NotNull RocketPartRenderer renderer);
 
-    <T extends RocketPart<?, ?>> @NotNull RocketPartRenderer getRenderer(ResourceKey<T> id);
+    @NotNull RocketPartRenderer getRenderer(ResourceKey<? extends RocketPart<?, ?>> id);
 }

@@ -30,15 +30,16 @@ import dev.galacticraft.impl.internal.accessor.ChunkSectionOxygenAccessor;
 import dev.galacticraft.impl.network.s2c.OxygenUpdatePayload;
 import dev.galacticraft.mod.events.GCEventHandlers;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Registry;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.server.level.ServerLevel;
+import dev.galacticraft.impl.internal.accessor.OxygenChunkBroadcast;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.levelgen.blending.BlendingData;
 import org.jetbrains.annotations.NotNull;
@@ -58,10 +59,10 @@ public abstract class LevelChunkMixin extends ChunkAccess implements ChunkOxygen
     @Shadow
     @Final
     Level level;
-    private @Unique short dirtySections = 0b0;
+    private final @Unique BitSet dirtySections = new BitSet();
 
-    private LevelChunkMixin(ChunkPos pos, UpgradeData upgradeData, LevelHeightAccessor heightLimitView, Registry<Biome> biome, long inhabitedTime, @Nullable LevelChunkSection[] sectionArrayInitializer, @Nullable BlendingData blendingData) {
-        super(pos, upgradeData, heightLimitView, biome, inhabitedTime, sectionArrayInitializer, blendingData);
+    private LevelChunkMixin(ChunkPos pos, UpgradeData upgradeData, LevelHeightAccessor heightLimitView, PalettedContainerFactory containers, long inhabitedTime, @Nullable LevelChunkSection[] sectionArrayInitializer, @Nullable BlendingData blendingData) {
+        super(pos, upgradeData, heightLimitView, containers, inhabitedTime, sectionArrayInitializer, blendingData);
     }
 
     @Override
@@ -71,53 +72,48 @@ public abstract class LevelChunkMixin extends ChunkAccess implements ChunkOxygen
 
     @Override
     public void galacticraft$setInverted(int x, int y, int z, boolean inverted) {
-        var accessor = ((ChunkSectionOxygenAccessor) this.sections[this.getSectionIndex(y)]);
+        int section = this.getSectionIndex(y);
+        var accessor = (ChunkSectionOxygenAccessor) this.sections[section];
         if (inverted != accessor.galacticraft$isInverted(x, y & 15, z)) {
-            if (!this.level.isClientSide) {
-                this.unsaved = true;
-                this.dirtySections |= (short) (0b1 << this.getSectionIndex(y));
-            }
             accessor.galacticraft$setInverted(x, y & 15, z, inverted);
+            if (this.level instanceof ServerLevel serverLevel) {
+                this.markUnsaved();
+                if (this.dirtySections.isEmpty()) {
+                    ((OxygenChunkBroadcast) serverLevel.getChunkSource()).galacticraft$queueOxygenBroadcast(this.getPos());
+                }
+                this.dirtySections.set(section);
+            }
         }
     }
 
     @Override
     public @Nullable OxygenUpdatePayload.OxygenData[] galacticraft$syncOxygenPacketsToClient() {
-        assert !this.level.isClientSide;
-        if (this.dirtySections != 0b0) {
-            int count = 0;
-            for (int i = 0; i < this.sections.length; i++) {
-                if ((this.dirtySections & (0b1 << i)) != 0) {
-                    count++;
-                }
-            }
-
-            OxygenUpdatePayload.OxygenData[] data = new OxygenUpdatePayload.OxygenData[count];
-
-            int idx = 0;
-            for (byte i = 0; i < this.sections.length; i++) {
-                if ((this.dirtySections & (0b1 << i)) != 0) {
-                    BitSet data1 = ((ChunkSectionOxygenAccessor) this.sections[i]).galacticraft$getBits();
-                    data[idx++] = new OxygenUpdatePayload.OxygenData(i, data1 == null ? new BitSet(0) : data1);
-                }
-            }
-            this.dirtySections = 0;
-            return data;
+        if (this.dirtySections.isEmpty()) {
+            return null;
         }
-        return null;
+        OxygenUpdatePayload.OxygenData[] data = new OxygenUpdatePayload.OxygenData[this.dirtySections.cardinality()];
+        int index = 0;
+        for (int section = this.dirtySections.nextSetBit(0); section >= 0; section = this.dirtySections.nextSetBit(section + 1)) {
+            BitSet bits = ((ChunkSectionOxygenAccessor) this.sections[section]).galacticraft$getBits();
+            data[index++] = new OxygenUpdatePayload.OxygenData(section, bits == null ? new BitSet() : (BitSet) bits.clone());
+        }
+        this.dirtySections.clear();
+        return data;
     }
 
     @Override
     public void galacticraft$readOxygenUpdate(@NotNull OxygenUpdatePayload.OxygenData[] buf) {
         for (OxygenUpdatePayload.@NotNull OxygenData oxygenData : buf) {
-            ((ChunkSectionOxygenAccessor) this.sections[oxygenData.section()]).galacticraft$setBits(oxygenData.data());
+            if (oxygenData.section() >= 0 && oxygenData.section() < this.sections.length) {
+                ((ChunkSectionOxygenAccessor) this.sections[oxygenData.section()]).galacticraft$setBits(oxygenData.data());
+            }
         }
     }
 
     @Inject(method = "setBlockState", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/state/BlockState;getBlock()Lnet/minecraft/world/level/block/Block;", ordinal = 0))
-    private void resetAirOnBlockChange(BlockPos pos, BlockState blockState, boolean bl, CallbackInfoReturnable<BlockState> cir) {
+    private void resetAirOnBlockChange(BlockPos pos, BlockState blockState, int flags, CallbackInfoReturnable<BlockState> cir) {
         // TODO: Better system for checking whether the oxygen should be reset
-        if (blockState.isSolidRender(this.level, pos)) {
+        if (blockState.isSolidRender()) {
             this.galacticraft$setInverted(pos.getX() & 15, pos.getY(), pos.getZ() & 15, false);
         }
     }

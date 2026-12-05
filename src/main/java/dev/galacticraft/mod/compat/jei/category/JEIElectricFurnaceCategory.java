@@ -37,7 +37,7 @@ import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
@@ -87,16 +87,16 @@ public class JEIElectricFurnaceCategory implements IRecipeCategory<SmeltingRecip
     public void setRecipe(IRecipeLayoutBuilder builder, SmeltingRecipe recipe, IFocusGroup focuses) {
         builder.addInputSlot(INPUT_X - JEI_X, INPUT_Y - JEI_Y)
                 .setStandardSlotBackground()
-                .addIngredients(recipe.getIngredients().getFirst());
+                .addIngredients(recipe.input());
         builder.addOutputSlot(OUTPUT_X - JEI_X, OUTPUT_Y - JEI_Y)
                 .setOutputSlotBackground()
-                .addItemStack(recipe.getResultItem(null)); //fixme
+                .addItemStack(recipe.assemble(new net.minecraft.world.item.crafting.SingleRecipeInput(ItemStack.EMPTY))); //fixme
     }
 
     @Override
     @SuppressWarnings("removal")
     public void createRecipeExtras(IRecipeExtrasBuilder builder, SmeltingRecipe recipe, IFocusGroup focuses) {
-        int cookingTime = (int) (recipe.getCookingTime() / 1.5F);
+        int cookingTime = (int) (recipe.cookingTime() / 1.5F);
         if (cookingTime > 0) {
             Component timeString = Component.translatable(RecipeCategory.JEI_TIME, cookingTime / 20);
             builder.addText(timeString, PROGRESS_WIDTH, 10)
@@ -109,7 +109,7 @@ public class JEIElectricFurnaceCategory implements IRecipeCategory<SmeltingRecip
                     .setPosition(PROGRESS_BAR_X, PROGRESS_BAR_Y);
         }
 
-        float experience = recipe.getExperience();
+        float experience = recipe.experience();
         if (experience > 0.0F) {
             Component xpString = Component.translatable(RecipeCategory.JEI_XP, experience);
             builder.addText(xpString, PROGRESS_WIDTH + 8, 10)
@@ -121,7 +121,7 @@ public class JEIElectricFurnaceCategory implements IRecipeCategory<SmeltingRecip
     }
 
     @Override
-    public void draw(SmeltingRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
-        graphics.blit(SCREEN_TEXTURE, PROGRESS_BAR_X, PROGRESS_BAR_Y, PROGRESS_BACKGROUND_U, PROGRESS_BACKGROUND_V, PROGRESS_WIDTH, PROGRESS_HEIGHT);
+    public void draw(SmeltingRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SCREEN_TEXTURE, PROGRESS_BAR_X, PROGRESS_BAR_Y, PROGRESS_BACKGROUND_U, PROGRESS_BACKGROUND_V, PROGRESS_WIDTH, PROGRESS_HEIGHT, 256, 256);
     }
 }

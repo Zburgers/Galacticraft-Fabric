@@ -27,12 +27,12 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import dev.galacticraft.impl.internal.client.tabs.InventoryTabRegistryImpl;
 import dev.galacticraft.mod.Constant;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -60,7 +60,7 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void onTabClicked(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> ci) {
+    private void onTabClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> ci) {
         boolean tabsVisible = false;
         for (InventoryTabRegistryImpl.TabData data : InventoryTabRegistryImpl.INSTANCE.TABS) {
             if (this.menu.getClass().equals(data.clazz())) {
@@ -77,8 +77,8 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
                 continue;
             }
             if (data.visiblePredicate().test(Minecraft.getInstance().player)) {
-                if (isCoordinateBetween((int) Math.floor(mouseX), this.leftPos + (30 * i), this.leftPos + (29 * (i + 1)))
-                        && isCoordinateBetween((int) Math.floor(mouseY), this.topPos - 26, this.topPos)) {
+                if (isCoordinateBetween((int) Math.floor(event.x()), this.leftPos + (30 * i), this.leftPos + (29 * (i + 1)))
+                        && isCoordinateBetween((int) Math.floor(event.y()), this.topPos - 26, this.topPos)) {
                     data.onClick().run();
                     ci.setReturnValue(true);
                 }
@@ -87,8 +87,8 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         }
     }
 
-    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V", shift = At.Shift.AFTER))
-    public void drawBackground(GuiGraphics graphics, int mouseX, int mouseY, float v, CallbackInfo callbackInfo) {
+    @Inject(method = "extractContents", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V", shift = At.Shift.AFTER))
+    public void drawBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float v, CallbackInfo callbackInfo) {
         boolean tabsVisible = false;
         for (InventoryTabRegistryImpl.TabData data : InventoryTabRegistryImpl.INSTANCE.TABS) {
             if (this.menu.getClass().equals(data.clazz())) {
@@ -98,33 +98,31 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         }
         if (!tabsVisible)
             return;
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        ResourceLocation texture = Constant.id("textures/gui/player_inventory_switch_tabs.png");
+        Identifier texture = Constant.id("textures/gui/player_inventory_switch_tabs.png");
         int i = 0;
         for (InventoryTabRegistryImpl.TabData data : InventoryTabRegistryImpl.INSTANCE.TABS) {
             if (this.menu.getClass().equals(data.clazz())) {
                 if (i == 0) {
-                    graphics.blit(texture, this.leftPos, this.topPos - 28, 0.0F, 0.0F, 29, 32, 64, 64);
+                    graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, this.leftPos, this.topPos - 28, 0.0F, 0.0F, 29, 32, 64, 64);
                 } else {
-                    graphics.blit(texture, this.leftPos + (29 * i), this.topPos - 28, 29.0F, 32.0F, 29, 32, 64, 64);
+                    graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, this.leftPos + (29 * i), this.topPos - 28, 29.0F, 32.0F, 29, 32, 64, 64);
                 }
                 i++;
                 continue;
             }
             if (data.visiblePredicate().test(Minecraft.getInstance().player)) {
                 if (i == 0) {
-                    graphics.blit(texture, this.leftPos, this.topPos - 28, 0.0F, 32.0F, 29, 32, 64, 64);
+                    graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, this.leftPos, this.topPos - 28, 0.0F, 32.0F, 29, 32, 64, 64);
                 } else {
-                    graphics.blit(texture, this.leftPos + (29 * i), this.topPos - 28, 29.0F, 0.0F, 29, 32, 64, 64);
+                    graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, this.leftPos + (29 * i), this.topPos - 28, 29.0F, 0.0F, 29, 32, 64, 64);
                 }
                 i++;
             }
         }
     }
 
-    @Inject(method = "render", at = @At("TAIL"))
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float v, CallbackInfo callbackInfo) {
+    @Inject(method = "extractContents", at = @At("TAIL"))
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float v, CallbackInfo callbackInfo) {
         boolean tabsVisible = false;
         for (InventoryTabRegistryImpl.TabData data : InventoryTabRegistryImpl.INSTANCE.TABS) {
             if (this.menu.getClass().equals(data.clazz())) {
@@ -134,15 +132,13 @@ public abstract class AbstractContainerScreenMixin<T extends AbstractContainerMe
         }
         if (!tabsVisible)
             return;
-        Lighting.setupFor3DItems();
         int i = 0;
         for (InventoryTabRegistryImpl.TabData data : InventoryTabRegistryImpl.INSTANCE.TABS) {
             if (data.visiblePredicate().test(Minecraft.getInstance().player)) {
-                graphics.renderItem(data.icon(), (this.leftPos + 6) + (29 * i), this.topPos - 20);
+                graphics.item(data.icon(), (this.leftPos + 6) + (29 * i), this.topPos - 20);
                 i++;
             }
         }
-        Lighting.setupForFlatItems();
     }
 
     @Unique

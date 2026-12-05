@@ -22,10 +22,11 @@
 
 package dev.galacticraft.mod.content.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.mod.content.GCEntityTypes;
 import dev.galacticraft.mod.content.item.GCItems;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -36,7 +37,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -54,7 +55,7 @@ public class ThrowableMeteorChunkEntity extends ThrowableItemProjectile {
     }
 
     public ThrowableMeteorChunkEntity(LivingEntity shooter, Level level, boolean hot) {
-        super(GCEntityTypes.THROWABLE_METEOR_CHUNK, shooter, level);
+        super(GCEntityTypes.THROWABLE_METEOR_CHUNK, shooter, level, new ItemStack(GCItems.THROWABLE_METEOR_CHUNK));
         this.entityData.set(HOT, hot);
     }
 
@@ -65,18 +66,16 @@ public class ThrowableMeteorChunkEntity extends ThrowableItemProjectile {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag compound) {
-        super.readAdditionalSaveData(compound);
+    public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
 
-        if (compound.contains("Hot")) {
-            this.entityData.set(HOT, compound.getBoolean("Hot"));
-        }
+        this.entityData.set(HOT, input.getBooleanOr("Hot", false));
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag compound) {
-        super.addAdditionalSaveData(compound);
-        compound.putBoolean("Hot", this.entityData.get(HOT));
+    public void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean("Hot", this.entityData.get(HOT));
     }
 
     @Override
@@ -97,7 +96,7 @@ public class ThrowableMeteorChunkEntity extends ThrowableItemProjectile {
             this.entityData.set(HOT, false);
             this.playEntityOnFireExtinguishedSound();
             for (int i = 0; i < 4; i++) {
-                level.addParticle(ParticleTypes.WHITE_SMOKE, true, this.getX() + level.random.nextDouble() - 0.5, Mth.ceil(this.getY()), this.getZ() + level.random.nextDouble() - 0.5, 0.0D, 0.0D, 0.0D);
+                level.addParticle(ParticleTypes.WHITE_SMOKE, true, false, this.getX() + level.getRandom().nextDouble() - 0.5, Mth.ceil(this.getY()), this.getZ() + level.getRandom().nextDouble() - 0.5, 0.0D, 0.0D, 0.0D);
             }
         }
     }
@@ -123,7 +122,7 @@ public class ThrowableMeteorChunkEntity extends ThrowableItemProjectile {
     @Override
     protected void onHitBlock(BlockHitResult result) {
         super.onHitBlock(result);
-        if (!this.level().isClientSide && !(this.getOwner() instanceof Player player && player.getAbilities().instabuild)) {
+        if (!this.level().isClientSide() && !(this.getOwner() instanceof Player player && player.getAbilities().instabuild)) {
             this.level().addFreshEntity(new ItemEntity(this.level(), this.getX(), this.getY(), this.getZ(), this.getItem()));
         }
     }
@@ -131,7 +130,7 @@ public class ThrowableMeteorChunkEntity extends ThrowableItemProjectile {
     @Override
     protected void onHit(HitResult result) {
         super.onHit(result);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             this.level().broadcastEntityEvent(this, (byte) 3);
             this.discard();
         }

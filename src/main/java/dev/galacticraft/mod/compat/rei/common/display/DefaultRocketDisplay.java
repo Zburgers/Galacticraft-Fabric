@@ -25,10 +25,13 @@ package dev.galacticraft.mod.compat.rei.common.display;
 import dev.galacticraft.mod.compat.rei.common.GalacticraftREIServerPlugin;
 import dev.galacticraft.mod.recipe.RocketRecipe;
 import me.shedaniel.rei.api.common.category.CategoryIdentifier;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import me.shedaniel.rei.api.common.display.DisplaySerializer;
 import me.shedaniel.rei.api.common.display.basic.BasicDisplay;
 import me.shedaniel.rei.api.common.entry.EntryIngredient;
 import me.shedaniel.rei.api.common.util.EntryIngredients;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 import java.util.ArrayList;
@@ -37,21 +40,25 @@ import java.util.List;
 import java.util.Optional;
 
 public class DefaultRocketDisplay extends BasicDisplay {
-    public static final BasicDisplay.Serializer<DefaultRocketDisplay> SERIALIZER = BasicDisplay.Serializer.of(
-            (inputs, outputs, id, tag) -> {
-                return new DefaultRocketDisplay(inputs, outputs, id, tag.getInt("BodyHeight"), tag.getBoolean("HasBoosters"));
-            },
-            (display, tag) -> {
-                tag.putInt("BodyHeight", display.bodyHeight);
-                tag.putBoolean("HasBoosters", display.hasBoosters);
-            }
-    );
+    public static final DisplaySerializer<DefaultRocketDisplay> SERIALIZER = REIDisplayCodecs.serializer(
+            RecordCodecBuilder.mapCodec(instance -> instance.group(
+                    REIDisplayCodecs.INGREDIENTS.fieldOf("inputs").forGetter(DefaultRocketDisplay::getInputEntries),
+                    REIDisplayCodecs.INGREDIENTS.fieldOf("outputs").forGetter(DefaultRocketDisplay::getOutputEntries),
+                    Identifier.CODEC.optionalFieldOf("recipe").forGetter(DefaultRocketDisplay::getDisplayLocation),
+                    Codec.INT.fieldOf("body_height").forGetter(display -> display.bodyHeight),
+                    Codec.BOOL.fieldOf("has_boosters").forGetter(display -> display.hasBoosters)
+            ).apply(instance, DefaultRocketDisplay::new)));
+
+    @Override
+    public DisplaySerializer<DefaultRocketDisplay> getSerializer() {
+        return SERIALIZER;
+    }
 
     public final int bodyHeight;
     public final boolean hasBoosters;
 
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-    protected DefaultRocketDisplay(List<EntryIngredient> inputs, List<EntryIngredient> outputs, Optional<ResourceLocation> location, int bodyHeight, boolean hasBoosters) {
+    protected DefaultRocketDisplay(List<EntryIngredient> inputs, List<EntryIngredient> outputs, Optional<Identifier> location, int bodyHeight, boolean hasBoosters) {
         super(inputs, outputs, location);
         this.bodyHeight = bodyHeight;
         this.hasBoosters = hasBoosters;
@@ -59,7 +66,7 @@ public class DefaultRocketDisplay extends BasicDisplay {
 
     @SuppressWarnings("UnstableApiUsage")
     public DefaultRocketDisplay(RecipeHolder<RocketRecipe> recipe) {
-        super(getInputs(recipe), Collections.singletonList(EntryIngredients.of(recipe.value().getResultItem(registryAccess()))));
+        super(getInputs(recipe), Collections.singletonList(EntryIngredients.of(recipe.value().getResultItem(registryAccess()))), Optional.of(recipe.id().identifier()));
         this.bodyHeight = recipe.value().bodyHeight();
         this.hasBoosters = !recipe.value().boosters().isEmpty();
     }
@@ -78,14 +85,14 @@ public class DefaultRocketDisplay extends BasicDisplay {
         }
         if (!rocketRecipe.boosters().isEmpty()) {
             for (int i = 0; i < 2; i++) {
-                list.add(EntryIngredients.ofIngredient(rocketRecipe.boosters()));
+                list.add(EntryIngredients.ofIngredient(rocketRecipe.boosters().orElseThrow()));
             }
         }
         for (int i = 0; i < 4; i++) {
             list.add(EntryIngredients.ofIngredient(rocketRecipe.fins()));
         }
         list.add(EntryIngredients.ofIngredient(rocketRecipe.engine()));
-        list.add(EntryIngredients.ofIngredient(rocketRecipe.storage()));
+        list.add(rocketRecipe.storage().map(EntryIngredients::ofIngredient).orElseGet(EntryIngredient::empty));
         return list;
     }
 }

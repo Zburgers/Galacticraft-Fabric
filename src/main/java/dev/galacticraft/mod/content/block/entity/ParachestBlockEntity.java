@@ -22,17 +22,19 @@
 
 package dev.galacticraft.mod.content.block.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.mod.content.GCBlockEntityTypes;
 import dev.galacticraft.mod.content.GCBlocks;
 import dev.galacticraft.mod.content.entity.ScalableFuelLevel;
 import dev.galacticraft.mod.screen.ParachestMenu;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage;
-import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SidedStorageBlockEntity;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
@@ -53,7 +55,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 @SuppressWarnings("UnstableApiUsage")
-public class ParachestBlockEntity extends RandomizableContainerBlockEntity implements SidedStorageBlockEntity, ExtendedScreenHandlerFactory<ParachestMenu.OpeningData>, ScalableFuelLevel {
+public class ParachestBlockEntity extends RandomizableContainerBlockEntity implements SidedStorageBlockEntity, ExtendedMenuProvider<ParachestMenu.OpeningData>, ScalableFuelLevel {
 
     public final SingleFluidStorage tank = SingleFluidStorage.withFixedCapacity(FluidConstants.BUCKET * 5, () -> {
     });
@@ -64,17 +66,22 @@ public class ParachestBlockEntity extends RandomizableContainerBlockEntity imple
     }
 
     @Override
-    protected void loadAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
-        super.loadAdditional(nbt, registryLookup);
-        this.inventory = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
-        this.tank.readNbt(nbt, registryLookup);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.inventory.clear();
+        if (!this.tryLoadLootTable(input)) {
+            ContainerHelper.loadAllItems(input, this.inventory);
+        }
+        this.tank.readValue(input);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
-        super.saveAdditional(nbt, registryLookup);
-        ContainerHelper.saveAllItems(nbt, this.inventory, registryLookup);
-        this.tank.writeNbt(nbt, registryLookup);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        if (this.getLootTable() == null) {
+            ContainerHelper.saveAllItems(output, this.inventory);
+        }
+        this.tank.writeValue(output);
     }
 
     @Override
@@ -125,7 +132,7 @@ public class ParachestBlockEntity extends RandomizableContainerBlockEntity imple
     }
 
     public void tick() {
-        ContainerItemContext context = ContainerItemContext.ofSingleSlot(InventoryStorage.of(this, null).getSlot(this.inventory.size() - 1));
+        ContainerItemContext context = ContainerItemContext.ofSingleSlot(ContainerStorage.of(this, null).getSlot(this.inventory.size() - 1));
         Storage<FluidVariant> fluidStorage = context.find(FluidStorage.ITEM);
         if (fluidStorage != null && !tank.isResourceBlank() && tank.getAmount() > 0) {
             try (Transaction tx = Transaction.openOuter()) {

@@ -22,12 +22,10 @@
 
 package dev.galacticraft.mod.client.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import dev.galacticraft.mod.util.DrawableUtil;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import static dev.galacticraft.mod.Constant.CircuitFabricator.*;
 
@@ -49,36 +47,35 @@ public class CircuitFabricatorProgressAnimation {
             A + B + D + E + 1
     };
 
-    public static void render(GuiGraphics graphics, int x, int y, float progress) {
-        PoseStack matrices = graphics.pose();
-        RenderSystem.setShaderTexture(0, SCREEN_TEXTURE);
+    public static void render(GuiGraphicsExtractor graphics, int x, int y, float progress) {
+
         progress *= SUMS[6];
         if (progress <= SUMS[1]) {
-            DrawableUtil.drawProgressTexture(matrices, x, y, 0, 180, Math.min(A, progress), 3);
+            DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, x, y, 0, 180, Math.min(A, progress), 3);
             if (progress > SUMS[0]) {
-                DrawableUtil.drawProgressTexture(matrices, x + 20, y + 2, 20, 189, 3, Math.min(B, progress - SUMS[0]));
+                DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, x + 20, y + 2, 20, 189, 3, Math.min(B, progress - SUMS[0]));
             }
         } else {
-            DrawableUtil.drawProgressTexture(matrices, x, y, 0, 187, A, B + 2);
-            DrawableUtil.drawProgressTexture(matrices, x + 31, y + 30, 31, 180, Math.min(D, progress - SUMS[1]), 3);
+            DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, x, y, 0, 187, A, B + 2);
+            DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, x + 31, y + 30, 31, 180, Math.min(D, progress - SUMS[1]), 3);
 
             if (progress <= SUMS[2]) {
                 float concurrent = (progress - SUMS[1]) * F;
-                DrawableUtil.drawProgressTexture(matrices, x + 31, y + 48, 31, 235, Math.min(C, concurrent), 3);
+                DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, x + 31, y + 48, 31, 235, Math.min(C, concurrent), 3);
                 if (concurrent > C) {
                     float min = Math.min(E, concurrent - C);
-                    DrawableUtil.drawProgressTexture(matrices, x + 45, y + 48 - min, 45, 220, 3, min);
+                    DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, x + 45, y + 48 - min, 45, 220, 3, min);
                 }
             } else {
-                DrawableUtil.drawProgressTexture(matrices, x + 31, y + 30, 31, 217, C, 21);
+                DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, x + 31, y + 30, 31, 217, C, 21);
                 if (progress > SUMS[3]) {
-                    DrawableUtil.drawProgressTexture(matrices, x + 65, y + 48 - Math.min(E, progress - SUMS[3]), 65, 219, 3, Math.min(E, progress - SUMS[3]));
+                    DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, x + 65, y + 48 - Math.min(E, progress - SUMS[3]), 65, 219, 3, Math.min(E, progress - SUMS[3]));
                 }
                 if (progress > SUMS[4]) {
-                    DrawableUtil.drawProgressTexture(matrices, x + 92, y + 11, 92, 198, 3, Math.min(B, progress - SUMS[4]));
+                    DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, x + 92, y + 11, 92, 198, 3, Math.min(B, progress - SUMS[4]));
                 }
                 if (progress > SUMS[5]) {
-                    DrawableUtil.drawProgressTexture(matrices, x + 110, y + 32, 110, 219, 3, progress - SUMS[5]);
+                    DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, x + 110, y + 32, 110, 219, 3, progress - SUMS[5]);
                 }
             }
         }

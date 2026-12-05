@@ -65,6 +65,6 @@ public abstract class SoundEngineMixin implements SoundSystemAccessor {
     @Override
     public void galacticraft$updateAtmosphericVolumeMultiplier(float multiplier) {
         this.multiplier = multiplier;
-        this.updateCategoryVolume(null, this.listener.getGain());
+        this.updateCategoryVolume(null, 1.0F);
     }
 }

@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.item;
 
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import dev.galacticraft.mod.content.CannedFoodTooltip;
 import dev.galacticraft.mod.content.GCBlocks;
 import dev.galacticraft.mod.content.block.decoration.CannedFoodBlock;
@@ -29,7 +31,7 @@ import dev.galacticraft.mod.content.block.entity.decoration.CannedFoodBlockEntit
 import dev.galacticraft.mod.tag.GCItemTags;
 import dev.galacticraft.mod.util.Translations;
 import net.minecraft.ChatFormatting;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
@@ -42,7 +44,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
@@ -129,7 +130,7 @@ public class CannedFoodItem extends Item {
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand interactionHand) {
+    public InteractionResult use(Level level, Player player, InteractionHand interactionHand) {
         ItemStack itemStack = player.getItemInHand(interactionHand);
 
         if (isCannedFoodItem(itemStack)) {
@@ -137,14 +138,14 @@ public class CannedFoodItem extends Item {
             if (foodProperties != null) {
                 if (player.canEat(foodProperties.canAlwaysEat())) {
                     player.startUsingItem(interactionHand);
-                    return InteractionResultHolder.consume(itemStack);
+                    return InteractionResult.CONSUME;
                 }
 
-                return InteractionResultHolder.fail(itemStack);
+                return InteractionResult.FAIL;
             }
         }
 
-        return InteractionResultHolder.pass(itemStack);
+        return InteractionResult.PASS;
     }
 
     @Override
@@ -189,10 +190,6 @@ public class CannedFoodItem extends Item {
         return itemStack;
     }
 
-    @Override
-    public void onCraftedBy(ItemStack stack, Level world, Player player) {
-        super.onCraftedBy(stack, world, player);
-    }
 
     @Override
     public @NotNull Component getName(ItemStack stack) {
@@ -232,10 +229,12 @@ public class CannedFoodItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag type) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> output, TooltipFlag type) {
+        List<Component> tooltip = new ArrayList<>();
         if (!getContents(stack).isEmpty()) {
             tooltip.add(Component.translatable(Translations.Ui.TOTAL_NUTRITION, getTotalNutrition(stack)).withStyle(ChatFormatting.GRAY));
         }
+        tooltip.forEach(output);
     }
 
     public static List<ItemStack> getContents(ItemStack stack) {
@@ -246,7 +245,7 @@ public class CannedFoodItem extends Item {
             return List.of();
         }
 
-        return contents.stream().toList();
+        return contents.nonEmptyItemCopyStream().toList();
     }
 
     public static ItemStack getFirst(ItemStack stack) {
@@ -269,7 +268,7 @@ public class CannedFoodItem extends Item {
             return;
         }
 
-        List<ItemStack> items = new ArrayList<>(itemContainerContents.stream().toList());
+        List<ItemStack> items = new ArrayList<>(itemContainerContents.nonEmptyItemCopyStream().toList());
         if (items.isEmpty()) {
             return;
         }
@@ -436,7 +435,6 @@ public class CannedFoodItem extends Item {
         int canNutrition = 0;
         float canSaturation = 0.0F;
         boolean alwaysEdible = true;
-        boolean fastFood = true;
         List<ItemStack> contents = getContents(stack);
 
         if (nutritionRequired != 0) {
@@ -452,19 +450,10 @@ public class CannedFoodItem extends Item {
                     canNutrition += foodProperties.nutrition();
                     canSaturation += foodProperties.saturation();
                     alwaysEdible = alwaysEdible && foodProperties.canAlwaysEat();
-                    fastFood = fastFood && foodProperties.eatSeconds() == 0.8F;
-
-                    for (FoodProperties.PossibleEffect entry : foodProperties.effects()) {
-                        builder.effect(entry.effect(), entry.probability());
-                    }
 
                     if (canNutrition >= nutritionRequired) {
                         if (alwaysEdible) {
                             builder.alwaysEdible();
-                        }
-
-                        if (fastFood) {
-                            builder.fast();
                         }
 
                         return builder.nutrition(canNutrition).saturationModifier(canSaturation).build();
@@ -475,10 +464,6 @@ public class CannedFoodItem extends Item {
             if (canNutrition != 0 || alwaysEdible) {
                 if (alwaysEdible) {
                     builder.alwaysEdible();
-                }
-
-                if (fastFood) {
-                    builder.fast();
                 }
 
                 return builder.nutrition(canNutrition).saturationModifier(canSaturation).build();
@@ -492,14 +477,6 @@ public class CannedFoodItem extends Item {
 
                 builder.nutrition(foodProperties.nutrition());
                 builder.saturationModifier(foodProperties.saturation());
-
-                if (foodProperties.eatSeconds() == 0.8F) {
-                    builder.fast();
-                }
-
-                for (FoodProperties.PossibleEffect entry : foodProperties.effects()) {
-                    builder.effect(entry.effect(), entry.probability());
-                }
 
                 return builder.alwaysEdible().build();
             }

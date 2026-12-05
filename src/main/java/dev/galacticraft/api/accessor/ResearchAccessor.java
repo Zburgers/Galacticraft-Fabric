@@ -22,8 +22,8 @@
 
 package dev.galacticraft.api.accessor;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public interface ResearchAccessor {
-    boolean galacticraft$isUnlocked(ResourceLocation id);
+    boolean galacticraft$isUnlocked(Identifier id);
 }

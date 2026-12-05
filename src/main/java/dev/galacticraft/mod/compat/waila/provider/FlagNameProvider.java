@@ -44,7 +44,7 @@ public enum FlagNameProvider implements IBlockComponentProvider {
         if (state.getValue(FlagBlock.SECTION) != FlagBlock.Section.BOTTOM) {
             BlockPos basePos = FlagBlock.getBaseBlockPos(state, accessor.getPosition());
             if (level.getBlockState(basePos).getBlock() instanceof FlagBlock) {
-                BlockHitResult hitResult = new BlockHitResult(basePos.getCenter(), accessor.getSide(), basePos, accessor.getBlockHitResult().isInside());
+                BlockHitResult hitResult = new BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(basePos), accessor.getSide(), basePos, accessor.getBlockHitResult().isInside());
                 return redirect.to(hitResult);
             }
         }

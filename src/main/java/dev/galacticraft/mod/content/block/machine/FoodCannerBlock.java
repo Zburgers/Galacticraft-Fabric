@@ -55,7 +55,7 @@ public class FoodCannerBlock extends SimpleMachineBlock {
 
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, @NotNull TooltipFlag flag) {
-        if (Screen.hasShiftDown()) {
+        if (net.minecraft.client.Minecraft.getInstance().hasShiftDown()) {
             tooltip.addAll(DisplayUtil.wrapText(Component.translatable(this.getDescriptionId() + ".description", CannedFoodItem.MAX_FOOD).withStyle(Constant.Text.GRAY_STYLE), 150));
         } else {
             tooltip.add(PRESS_SHIFT);

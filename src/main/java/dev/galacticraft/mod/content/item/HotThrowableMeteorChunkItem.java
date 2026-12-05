@@ -22,6 +22,11 @@
 
 package dev.galacticraft.mod.content.item;
 
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.server.level.ServerLevel;
+import java.util.function.Consumer;
+import java.util.ArrayList;
+import net.minecraft.world.item.component.TooltipDisplay;
 import dev.galacticraft.api.component.GCDataComponents;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.util.TooltipUtil;
@@ -53,8 +58,9 @@ public class HotThrowableMeteorChunkItem extends ThrowableMeteorChunkItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag type) {
-        super.appendHoverText(stack, context, tooltip, type);
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> output, TooltipFlag type) {
+        List<Component> tooltip = new ArrayList<>();
+        super.appendHoverText(stack, context, display, output, type);
         Integer maybeTicks = stack.get(GCDataComponents.TICKS_UNTIL_COOL);
         if (maybeTicks != null) {
             int ticksUntilCool = maybeTicks;
@@ -63,29 +69,26 @@ public class HotThrowableMeteorChunkItem extends ThrowableMeteorChunkItem {
             Component remaining = Component.translatable(Translations.Tooltip.SECONDS_UNIT, String.format("%.1f", secondsUntilCool)).setStyle(style);
             TooltipUtil.appendLabeledTooltip(Translations.Tooltip.TIME_UNTIL_COOL, remaining, tooltip);
         }
+        tooltip.forEach(output);
     }
 
     @Override
-    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
-        if (level.isClientSide())
-            return;
-
-        Integer i = stack.get(GCDataComponents.TICKS_UNTIL_COOL);
-        int ticks = Objects.requireNonNullElse(i, MAX_TICKS);
-
-        if (ticks == 0) {
-            if (entity instanceof Player player) {
-                stack.remove(GCDataComponents.TICKS_UNTIL_COOL);
-                ItemStack cooledStack = new ItemStack(GCItems.THROWABLE_METEOR_CHUNK, stack.getCount());
-                cooledStack.applyComponents(stack.getComponents());
-
-                Inventory inventory = player.getInventory();
-                inventory.setItem(slotId, new ItemStack(GCItems.THROWABLE_METEOR_CHUNK, stack.getCount()));
-                inventory.setChanged();
-
-                player.playSound(SoundEvents.GENERIC_EXTINGUISH_FIRE, 0.7F, 1.6F + (player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.4F); // Entity::playEntityOnFireExtinguishedSound()
+    public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, EquipmentSlot equipmentSlot) {
+        int ticks = stack.getOrDefault(GCDataComponents.TICKS_UNTIL_COOL, MAX_TICKS);
+        if (ticks > 0) {
+            stack.set(GCDataComponents.TICKS_UNTIL_COOL, ticks - 1);
+        } else if (owner instanceof Player player) {
+            Inventory inventory = player.getInventory();
+            for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+                if (inventory.getItem(slot) == stack) {
+                    stack.remove(GCDataComponents.TICKS_UNTIL_COOL);
+                    inventory.setItem(slot, stack.transmuteCopy(GCItems.THROWABLE_METEOR_CHUNK));
+                    inventory.setChanged();
+                    player.playSound(SoundEvents.GENERIC_EXTINGUISH_FIRE, 0.7F,
+                            1.6F + (player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.4F);
+                    return;
+                }
             }
         }
-        stack.set(GCDataComponents.TICKS_UNTIL_COOL, ticks - 1);
     }
 }

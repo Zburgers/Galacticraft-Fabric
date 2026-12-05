@@ -39,7 +39,7 @@ import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.BlastingRecipe;
@@ -89,15 +89,15 @@ public class JEIElectricArcFurnaceCategory implements IRecipeCategory<BlastingRe
     public void setRecipe(IRecipeLayoutBuilder builder, BlastingRecipe recipe, IFocusGroup focuses) {
         builder.addInputSlot(INPUT_X - JEI_X, INPUT_Y - JEI_Y)
                 .setStandardSlotBackground()
-                .addIngredients(recipe.getIngredients().getFirst());
+                .addIngredients(recipe.input());
         builder.addOutputSlot(OUTPUT_X_1 - JEI_X, OUTPUT_Y_1 - JEI_Y)
                 .setOutputSlotBackground()
-                .addItemStack(recipe.getResultItem(null)); //fixme
+                .addItemStack(recipe.assemble(new net.minecraft.world.item.crafting.SingleRecipeInput(ItemStack.EMPTY))); //fixme
         float bonusChance = Galacticraft.CONFIG.electricArcFurnaceBonusChance();
         var bonusSlot = builder.addOutputSlot(OUTPUT_X_2 - JEI_X, OUTPUT_Y_2 - JEI_Y)
                 .setOutputSlotBackground();
         if (bonusChance > 0.0F) {
-            bonusSlot.addItemStack(recipe.getResultItem(null).copyWithCount(1))
+            bonusSlot.addItemStack(recipe.assemble(new net.minecraft.world.item.crafting.SingleRecipeInput(ItemStack.EMPTY)).copyWithCount(1))
                     .addRichTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable(RecipeCategory.ELECTRIC_ARC_FURNACE_BONUS_CHANCE, Math.round(bonusChance * 100)).setStyle(Constant.Text.GOLD_STYLE)));
         }
     }
@@ -105,7 +105,7 @@ public class JEIElectricArcFurnaceCategory implements IRecipeCategory<BlastingRe
     @Override
     @SuppressWarnings("removal") // Not enough of a difference to warrant swapping yet
     public void createRecipeExtras(IRecipeExtrasBuilder builder, BlastingRecipe recipe, IFocusGroup focuses) {
-        int cookingTime = (int) (recipe.getCookingTime() / 1.5F);
+        int cookingTime = (int) (recipe.cookingTime() / 1.5F);
         if (cookingTime > 0) {
             Component timeString = Component.translatable(RecipeCategory.JEI_TIME, cookingTime / 20);
             builder.addText(timeString, PROGRESS_WIDTH, 10)
@@ -118,7 +118,7 @@ public class JEIElectricArcFurnaceCategory implements IRecipeCategory<BlastingRe
                     .setPosition(PROGRESS_BAR_X, PROGRESS_BAR_Y);
         }
 
-        float experience = recipe.getExperience();
+        float experience = recipe.experience();
         if (experience > 0.0F) {
             Component xpString = Component.translatable(RecipeCategory.JEI_XP, experience);
             builder.addText(xpString, PROGRESS_WIDTH + 14, 10)
@@ -130,7 +130,7 @@ public class JEIElectricArcFurnaceCategory implements IRecipeCategory<BlastingRe
     }
 
     @Override
-    public void draw(BlastingRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
-        graphics.blit(SCREEN_TEXTURE, PROGRESS_BAR_X, PROGRESS_BAR_Y, PROGRESS_BACKGROUND_U, PROGRESS_BACKGROUND_V, PROGRESS_WIDTH, PROGRESS_HEIGHT);
+    public void draw(BlastingRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SCREEN_TEXTURE, PROGRESS_BAR_X, PROGRESS_BAR_Y, PROGRESS_BACKGROUND_U, PROGRESS_BACKGROUND_V, PROGRESS_WIDTH, PROGRESS_HEIGHT, 256, 256);
     }
 }

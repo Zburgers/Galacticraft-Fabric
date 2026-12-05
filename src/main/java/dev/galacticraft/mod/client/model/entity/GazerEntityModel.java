@@ -22,33 +22,18 @@
 
 package dev.galacticraft.mod.client.model.entity;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartNames;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-public class GazerEntityModel<T extends Entity> extends EntityModel<T> {
+public class GazerEntityModel extends EntityModel<LivingEntityRenderState> {
     // This layer location should be baked with EntityRendererProvider.Context in the entity renderer and passed into this model's constructor
-    private final ModelPart root;
-    private final ModelPart body;
-    private final ModelPart leftArm;
-    private final ModelPart rightArm;
-    private final ModelPart leftLeg;
-    private final ModelPart rightLeg;
-    private final ModelPart head;
 
     public GazerEntityModel(ModelPart root) {
-        this.root = root;
-        this.body = root.getChild(PartNames.BODY);
-        this.leftArm = root.getChild(PartNames.LEFT_ARM);
-        this.rightArm = root.getChild(PartNames.RIGHT_ARM);
-        this.leftLeg = root.getChild(PartNames.LEFT_LEG);
-        this.rightLeg = root.getChild(PartNames.RIGHT_LEG);
-        this.head = root.getChild(PartNames.HEAD);
+        super(root);
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -77,13 +62,5 @@ public class GazerEntityModel<T extends Entity> extends EntityModel<T> {
         return LayerDefinition.create(meshDefinition, 128, 128);
     }
 
-    @Override
-    public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 
-    }
-
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer vertices, int light, int overlay, int color) {
-        this.root.render(poseStack, vertices, light, overlay, color);
-    }
 }

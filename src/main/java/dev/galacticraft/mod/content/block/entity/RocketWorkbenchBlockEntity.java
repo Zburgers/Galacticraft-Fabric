@@ -22,16 +22,24 @@
 
 package dev.galacticraft.mod.content.block.entity;
 
+import net.minecraft.world.Containers;
+import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.content.GCBlockEntityTypes;
+import dev.galacticraft.mod.recipe.RocketRecipe;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+import java.util.Optional;
 import dev.galacticraft.mod.machine.storage.VariableSizedContainer;
 import dev.galacticraft.mod.screen.RocketWorkbenchMenu;
 import dev.galacticraft.mod.tag.GCItemTags;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
@@ -46,7 +54,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-public class RocketWorkbenchBlockEntity extends BlockEntity implements ExtendedScreenHandlerFactory<RocketWorkbenchMenu.OpeningData>, VariableSizedContainer.Listener {
+public class RocketWorkbenchBlockEntity extends BlockEntity implements ExtendedMenuProvider<RocketWorkbenchMenu.OpeningData>, VariableSizedContainer.Listener {
+    private static final ResourceKey<Recipe<?>> TIER_ONE_RECIPE = Constant.key(Registries.RECIPE, "rocket/rocket");
+
     public final SimpleContainer output = new SimpleContainer(1) {
         @Override
         public boolean canPlaceItem(int index, ItemStack stack) {
@@ -55,6 +65,11 @@ public class RocketWorkbenchBlockEntity extends BlockEntity implements ExtendedS
     };
 
     public final SimpleContainer chests = new SimpleContainer(1) {
+        @Override
+        public void setChanged() {
+            RocketWorkbenchBlockEntity.this.ingredients.setChanged();
+        }
+
         @Override
         public boolean canPlaceItem(int slot, ItemStack stack) {
             if (stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof TntBlock) {
@@ -76,29 +91,24 @@ public class RocketWorkbenchBlockEntity extends BlockEntity implements ExtendedS
     public RocketWorkbenchBlockEntity(BlockPos pos, BlockState state) {
         super(GCBlockEntityTypes.ROCKET_WORKBENCH, pos, state);
         this.ingredients.addListener(this);
-        this.chests.addListener(sender -> this.setChanged());
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registryLookup) {
-        super.saveAdditional(tag, registryLookup);
-
-        ListTag outputTag = this.output.createTag(registryLookup);
-        if (!outputTag.isEmpty()) tag.put("Output", outputTag.getFirst());
-        tag.put("Inventory", this.ingredients.toTag(registryLookup));
-        tag.put("Chests", this.chests.createTag(registryLookup));
-    }
-
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registryLookup) {
-        super.loadAdditional(tag, registryLookup);
-        if (tag.contains("Output")) {
-            ListTag list = new ListTag();
-            list.add(tag.get("Output"));
-            this.output.fromTag(list, registryLookup);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        if (!this.output.getItem(0).isEmpty()) {
+            output.store("Output", ItemStack.CODEC, this.output.getItem(0));
         }
-        this.ingredients.readTag(tag.getCompound("Inventory"), registryLookup);
-        this.chests.fromTag(tag.getList("Chests", Tag.TAG_COMPOUND), registryLookup);
+        this.ingredients.save(output.child("Inventory"));
+        this.chests.storeAsItemList(output.list("Chests", ItemStack.CODEC));
+    }
+
+    @Override
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.output.setItem(0, input.read("Output", ItemStack.CODEC).orElse(ItemStack.EMPTY));
+        this.ingredients.load(input.childOrEmpty("Inventory"));
+        this.chests.fromItemList(input.listOrEmpty("Chests", ItemStack.CODEC));
     }
 
     public void resizeInventory(int newSize) {
@@ -118,7 +128,10 @@ public class RocketWorkbenchBlockEntity extends BlockEntity implements ExtendedS
     @Nullable
     @Override
     public AbstractContainerMenu createMenu(int i, Inventory inventory, Player player) {
-        return new RocketWorkbenchMenu(i, this, inventory);
+        if (player instanceof ServerPlayer serverPlayer) {
+            return recipe(serverPlayer.level()).map(recipe -> new RocketWorkbenchMenu(i, this, inventory, recipe)).orElse(null);
+        }
+        return null;
     }
 
     @Override
@@ -131,8 +144,22 @@ public class RocketWorkbenchBlockEntity extends BlockEntity implements ExtendedS
         this.setChanged();
     }
 
+    private static Optional<RocketRecipe> recipe(ServerLevel level) {
+        return level.recipeAccess().byKey(TIER_ONE_RECIPE).map(RecipeHolder::value)
+                .filter(RocketRecipe.class::isInstance).map(RocketRecipe.class::cast);
+    }
+
     @Override
     public RocketWorkbenchMenu.OpeningData getScreenOpeningData(ServerPlayer player) {
-        return new RocketWorkbenchMenu.OpeningData(this.getBlockPos());
+        return new RocketWorkbenchMenu.OpeningData(this.getBlockPos(), recipe(player.level()).orElseThrow());
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (this.level instanceof ServerLevel server) {
+            Containers.dropContents(server, pos, this.ingredients);
+            Containers.dropContents(server, pos, this.chests);
+        }
+        super.preRemoveSideEffects(pos, state);
     }
 }

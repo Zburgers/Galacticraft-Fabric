@@ -25,7 +25,7 @@ package dev.galacticraft.mod.content.entity.evolved;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.world.biome.GCBiomes;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.level.Level;
 
 public class EvolvedZombieEntity extends Zombie {
@@ -43,10 +43,6 @@ public class EvolvedZombieEntity extends Zombie {
         return false;
     }
 
-    @Override
-    protected boolean isSunBurnTick() {
-        return super.isSunBurnTick() && this.level().getBiome(this.blockPosition()).is(GCBiomes.Moon.BASALTIC_MARE);
-    }
 
     @Override
     public boolean galacticraft$hasMask() {

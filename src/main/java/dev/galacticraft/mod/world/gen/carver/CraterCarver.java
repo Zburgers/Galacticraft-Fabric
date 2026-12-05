@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.world.gen.carver;
 
+import net.minecraft.world.level.block.Block;
 import com.mojang.serialization.Codec;
 import dev.galacticraft.mod.world.gen.carver.config.CraterCarverConfig;
 import dev.galacticraft.mod.world.gen.structure.GCStructures;
@@ -51,7 +52,7 @@ public class CraterCarver extends WorldCarver<CraterCarverConfig> {
         //pos = center chunk pos
         BlockPos craterCenter = pos.getBlockAt(random.nextInt(16), y, random.nextInt(16));
 
-        if (!chunk.getReferencesForStructure(context.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(GCStructures.Moon.VILLAGE)).isEmpty()) {
+        if (!chunk.getReferencesForStructure(context.registryAccess().lookupOrThrow(Registries.STRUCTURE).getOrThrow(GCStructures.Moon.VILLAGE).value()).isEmpty()) {
             return false;
         }
 
@@ -90,12 +91,12 @@ public class CraterCarver extends WorldCarver<CraterCarverConfig> {
                     for (int dug = 0; dug < toDig; dug++) {
                         mutable.move(Direction.DOWN);
                         if (!chunk.getBlockState(mutable).isAir() || carvingMask.get(innerChunkX, mutable.getY() + 64, innerChunkZ) || dug > 0) {
-                            chunk.setBlockState(mutable, AIR, false);
+                            chunk.setBlockState(mutable, AIR, Block.UPDATE_NONE);
                             if (dug == 0) {
                                 carvingMask.set(innerChunkX, mutable.getY() + 64, innerChunkZ);
                             }
                             if (!fresh && dug + 1 >= toDig && !chunk.getBlockState(copy.set(mutable).move(Direction.DOWN, 2)).isAir()) {
-                                context.topMaterial(posToBiome, chunk, mutable, false).ifPresent(blockStatex -> chunk.setBlockState(mutable.move(Direction.DOWN), blockStatex, false));
+                                context.topMaterial(posToBiome, chunk, mutable, false).ifPresent(blockStatex -> chunk.setBlockState(mutable.move(Direction.DOWN), blockStatex, Block.UPDATE_NONE));
                             }
                         } else {
                             dug--;

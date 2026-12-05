@@ -24,7 +24,13 @@ package dev.galacticraft.mod.world.dimension;
 
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.tag.GCBlockTags;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.attribute.BedRule;
+import net.minecraft.world.attribute.EnvironmentAttributeMap;
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.valueproviders.UniformInt;
@@ -32,7 +38,7 @@ import net.minecraft.world.level.dimension.DimensionType;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.OptionalLong;
+import java.util.Optional;
 
 public class GCDimensionTypes {
     public static final ResourceKey<DimensionType> MOON = key("moon");
@@ -40,58 +46,23 @@ public class GCDimensionTypes {
     public static final ResourceKey<DimensionType> ASTEROID = key("asteroid");
 
     public static void bootstrapRegistries(BootstrapContext<DimensionType> context) {
-        context.register(MOON, new DimensionType(
-                OptionalLong.empty(), // fixedTime
-                true, // hasSkyLight
-                false, // hasCeiling
-                false, // ultraWarm
-                true, // natural
-                1.0, // coordinateScale
-                true, // bedWorks (doesn't explode, we can cancel working later)
-                false, // respawnAnchorWorks (doesn't explode, we can cancel working later)
-                -32, // minY
-                384, // height
-                384, // logicalHeight
-                GCBlockTags.INFINIBURN_MOON, // infiniburn
-                Constant.id("moon"), // fixme: GCDimensionEffects somehow seems to load client classes
-                0.1f, // ambientLight
-                new DimensionType.MonsterSettings(false, false, UniformInt.of(0, 7), 0)
-        ));
+        var blocks = context.lookup(Registries.BLOCK);
+        context.register(MOON, spaceType(blocks.getOrThrow(GCBlockTags.INFINIBURN_MOON), true, -32, 384, 0.1F, BedRule.CAN_SLEEP_WHEN_DARK));
+        context.register(VENUS, spaceType(blocks.getOrThrow(GCBlockTags.INFINIBURN_VENUS), true, -32, 384, 0.1F, BedRule.CAN_SLEEP_WHEN_DARK));
+        context.register(ASTEROID, spaceType(blocks.getOrThrow(GCBlockTags.INFINIBURN_ASTEROID), false, -64, 384, 0.05F, BedRule.EXPLODES));
+    }
 
-        context.register(VENUS, new DimensionType(
-                OptionalLong.empty(), // fixedTime
-                true, // hasSkyLight
-                false, // hasCeiling
-                false, // ultraWarm
-                false, // natural
-                1.0, // coordinateScale
-                true, // bedWorks (doesn't explode, we can cancel working later)
-                false, // respawnAnchorWorks (doesn't explode, we can cancel working later)
-                -32, // minY
-                384, // height
-                384, // logicalHeight
-                GCBlockTags.INFINIBURN_VENUS, // infiniburn
-                Constant.id("venus"), // effectsLocation // fixme
-                0.1F, // ambientLight
-                new DimensionType.MonsterSettings(false, false, UniformInt.of(0, 7), 0)
-        ));
-        context.register(ASTEROID, new DimensionType(
-                OptionalLong.empty(), // fixedTime
-                false, // hasSkyLight
-                false, // hasCeiling
-                false, // ultraWarm
-                false, // natural
-                1.0,  // coordinateScale
-                false, // bedWorks
-                false, // respawnAnchorWorks
-                -64, // minY
-                384, // height
-                384, // logicalHeight
-                GCBlockTags.INFINIBURN_ASTEROID, // infiniburn
-                Constant.id("asteroid"), // effectsLocation // fixme
-                0.05F, // ambientLight
-                new DimensionType.MonsterSettings(false, false, UniformInt.of(0, 7), 0)
-        ));
+    public static DimensionType spaceType(HolderSet<Block> infiniburn, boolean skylight, int minY, int height,
+                                          float ambientLight, BedRule bedRule) {
+        var attributes = EnvironmentAttributeMap.builder()
+                .set(EnvironmentAttributes.BED_RULE, bedRule)
+                .set(EnvironmentAttributes.RESPAWN_ANCHOR_WORKS, false)
+                .set(EnvironmentAttributes.WATER_EVAPORATES, false)
+                .set(EnvironmentAttributes.CAN_START_RAID, false)
+                .build();
+        return new DimensionType(false, skylight, false, false, 1.0, minY, height, height, infiniburn, ambientLight,
+                new DimensionType.MonsterSettings(UniformInt.of(0, 7), 0), DimensionType.Skybox.NONE,
+                CardinalLighting.Type.DEFAULT, attributes, HolderSet.empty(), Optional.empty());
     }
 
     @Contract(value = "_ -> new", pure = true)

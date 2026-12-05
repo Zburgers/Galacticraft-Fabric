@@ -31,7 +31,8 @@ import dev.galacticraft.mod.util.DrawableUtil;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -48,7 +49,7 @@ public class FoodCannerScreen extends MachineScreen<FoodCannerBlockEntity, FoodC
     }
 
     @Override
-    protected void renderMachineBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    protected void renderMachineBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.renderMachineBackground(graphics, mouseX, mouseY, delta);
         int progress = this.menu.getProgress();
         if (progress > 0) {
@@ -57,12 +58,12 @@ public class FoodCannerScreen extends MachineScreen<FoodCannerBlockEntity, FoodC
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (DrawableUtil.mouseIn(mouseX, mouseY, this.leftPos + CURRENT_X - 1, this.topPos + CURRENT_Y - 1, 18, 18)) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (DrawableUtil.mouseIn(event.x(), event.y(), this.leftPos + CURRENT_X - 1, this.topPos + CURRENT_Y - 1, 18, 18)) {
             ClientPlayNetworking.send(new EjectCanPayload());
             this.playButtonSound();
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
 }

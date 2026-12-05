@@ -22,7 +22,9 @@
 
 package dev.galacticraft.mod.content.entity;
 
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -55,13 +57,13 @@ public class BubbleEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        setSize(tag.getFloat(TAG_SIZE));
+    protected void readAdditionalSaveData(ValueInput input) {
+        setSize(input.getFloatOr(TAG_SIZE, 0.0F));
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        tag.putFloat(TAG_SIZE, getSize());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putFloat(TAG_SIZE, getSize());
     }
 
     @Override
@@ -86,7 +88,7 @@ public class BubbleEntity extends Entity {
     }
 
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (damageSources().fellOutOfWorld() == source) {
             this.remove(RemovalReason.DISCARDED);
             return true;

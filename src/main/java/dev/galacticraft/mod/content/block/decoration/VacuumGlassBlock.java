@@ -22,6 +22,9 @@
 
 package dev.galacticraft.mod.content.block.decoration;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import dev.galacticraft.mod.Constant;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -102,11 +105,8 @@ public class VacuumGlassBlock extends Block {
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block sourceBlock, BlockPos sourcePos, boolean notify) {
-        super.neighborChanged(state, level, pos, sourceBlock, sourcePos, notify);
-        Direction direction = Direction.fromDelta(sourcePos.getX() - pos.getX(), sourcePos.getY() - pos.getY(), sourcePos.getZ() - pos.getZ());
-        BlockState neighbor = level.getBlockState(sourcePos);
-        assert direction != null;
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+                                     Direction direction, BlockPos neighborPos, BlockState neighbor, net.minecraft.util.RandomSource random) {
         boolean connect = neighbor.getBlock() == this;
         if (connect && direction.getAxis().isVertical()) {
             connect = (neighbor.getValue(BlockStateProperties.NORTH) == state.getValue(BlockStateProperties.NORTH)
@@ -116,10 +116,10 @@ public class VacuumGlassBlock extends Block {
         }
 
         BlockState state1 = state.setValue(propertyFromDirection(direction), connect);
-        Direction.Axis axis = calculateAxis(state);
+        Direction.Axis axis = calculateAxis(state1);
         if (axis != null) state1 = state1.setValue(BlockStateProperties.HORIZONTAL_AXIS, axis);
 
-        level.setBlockAndUpdate(pos, state1);
+        return state1;
     }
 
     private static @Nullable Direction.Axis calculateAxis(BlockState neighbor) {

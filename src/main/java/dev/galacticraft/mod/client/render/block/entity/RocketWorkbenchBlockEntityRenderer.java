@@ -22,9 +22,7 @@
 
 package dev.galacticraft.mod.client.render.block.entity;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.client.render.entity.model.GCEntityModelLayer;
@@ -35,18 +33,24 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 @Environment(EnvType.CLIENT)
-public class RocketWorkbenchBlockEntityRenderer implements BlockEntityRenderer<RocketWorkbenchBlockEntity> {
-    private static final ResourceLocation TEXTURE = Constant.id("textures/model/rocket_workbench.png");
+public class RocketWorkbenchBlockEntityRenderer implements BlockEntityRenderer<RocketWorkbenchBlockEntity, RocketWorkbenchBlockEntityRenderer.State> {
+    private static final Identifier TEXTURE = Constant.id("textures/model/rocket_workbench.png");
     private final ModelPart top;
     private final ModelPart plierArm, plierSmallArm;
     private final ModelPart drillArm, drillTool;
@@ -87,56 +91,69 @@ public class RocketWorkbenchBlockEntityRenderer implements BlockEntityRenderer<R
     }
 
     @Override
-    public void render(RocketWorkbenchBlockEntity blockEntity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
-        light = LevelRenderer.getLightColor(blockEntity.getLevel(), blockEntity.getBlockPos().relative(Direction.UP, 1));
-        Direction facing = blockEntity.getBlockState().getValue(RocketWorkbench.FACING);
-
-        matrices.pushPose();
-        matrices.translate(0.0F, 1.0F, 0.0F);
-        matrices.rotateAround(Axis.YP.rotationDegrees(90.0F - facing.toYRot()), 0.5F, 0.0F, 0.5F);
-        RenderSystem.setShaderTexture(0, RocketWorkbenchBlockEntityRenderer.TEXTURE);
-        this.render(matrices, vertexConsumers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, overlay);
-        matrices.popPose();
+    public State createRenderState() {
+        return new State();
     }
 
-    public void render(PoseStack matrices, VertexConsumer vertexConsumer, int light, int overlay) {
-        this.top.render(matrices, vertexConsumer, light, overlay);
+    @Override
+    public void extractRenderState(RocketWorkbenchBlockEntity blockEntity, State state, float partialTick, Vec3 camera,
+                                   ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(blockEntity, state, partialTick, camera, breakProgress);
+        if (blockEntity.getLevel() != null) {
+            state.lightCoords = LightCoordsUtil.getLightCoords(blockEntity.getLevel(), state.blockPos.above(1));
+        }
+        state.facing = blockEntity.getBlockState().getValue(RocketWorkbench.FACING);
+    }
+
+    @Override
+    public void submit(State state, PoseStack matrices, SubmitNodeCollector collector, CameraRenderState camera) {
+        int light = state.lightCoords;
+        RenderType renderType = RenderTypes.entityCutout(TEXTURE);
+        matrices.pushPose();
+        matrices.translate(0.0F, 1.0F, 0.0F);
+        matrices.rotateAround(Axis.YP.rotationDegrees(90.0F - state.facing.toYRot()), 0.5F, 0.0F, 0.5F);
+        collector.submitModelPart(this.top, matrices, renderType, light, OverlayTexture.NO_OVERLAY, null);
 
         matrices.pushPose();
         matrices.translate(0.5F, 0.0F, 0.0F);
-        this.plierArm.render(matrices, vertexConsumer, light, overlay);
+        collector.submitModelPart(this.plierArm, matrices, renderType, light, OverlayTexture.NO_OVERLAY, null);
         matrices.popPose();
 
         matrices.pushPose();
         matrices.mulPose(Axis.XP.rotationDegrees(40.0F));
         matrices.translate(0.5F, 0.55F, -0.69F);
-        this.plierSmallArm.render(matrices, vertexConsumer, light, overlay);
+        collector.submitModelPart(this.plierSmallArm, matrices, renderType, light, OverlayTexture.NO_OVERLAY, null);
         matrices.popPose();
 
         matrices.pushPose();
         matrices.translate(0.5F, 0.0F, 0.875F);
-        this.drillArm.render(matrices, vertexConsumer, light, overlay);
+        collector.submitModelPart(this.drillArm, matrices, renderType, light, OverlayTexture.NO_OVERLAY, null);
         matrices.popPose();
 
         matrices.pushPose();
         matrices.translate(0.5F, 0.875F, 1.25F);
-        this.drillTool.render(matrices, vertexConsumer, light, overlay);
+        collector.submitModelPart(this.drillTool, matrices, renderType, light, OverlayTexture.NO_OVERLAY, null);
         matrices.popPose();
 
         matrices.pushPose();
         matrices.translate(0.125F, 0.0F, 0.5F);
-        this.flashlightArm.render(matrices, vertexConsumer, light, overlay);
+        collector.submitModelPart(this.flashlightArm, matrices, renderType, light, OverlayTexture.NO_OVERLAY, null);
         matrices.popPose();
 
         matrices.pushPose();
         matrices.mulPose(Axis.ZP.rotationDegrees(-20.0F));
         matrices.translate(-0.4375F, 0.75F, 0.5F);
-        this.flashlight.render(matrices, vertexConsumer, light, overlay);
+        collector.submitModelPart(this.flashlight, matrices, renderType, light, OverlayTexture.NO_OVERLAY, null);
         matrices.popPose();
 
         matrices.pushPose();
         matrices.translate(1.0F, 0.0F, 0.5F);
-        this.display.render(matrices, vertexConsumer, light, overlay);
+        collector.submitModelPart(this.display, matrices, renderType, light, OverlayTexture.NO_OVERLAY, null);
         matrices.popPose();
+        matrices.popPose();
+    }
+
+    public static final class State extends BlockEntityRenderState {
+        Direction facing;
     }
 }

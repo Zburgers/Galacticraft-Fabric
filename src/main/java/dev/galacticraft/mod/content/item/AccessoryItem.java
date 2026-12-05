@@ -34,7 +34,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
@@ -94,7 +94,7 @@ public class AccessoryItem extends Item implements Accessory {
     }
 
     @Override //should sync with server
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         Container inv = player.galacticraft$getGearInv();
         ItemStack itemStack = player.getItemInHand(hand);
         for (int slot = 0; slot < inv.getContainerSize(); ++slot) {
@@ -107,7 +107,7 @@ public class AccessoryItem extends Item implements Accessory {
                     if (slot == GCAccessorySlots.OXYGEN_TANK_1_SLOT) {
                         continue;
                     }
-                    return InteractionResultHolder.fail(itemStack);
+                    return InteractionResult.FAIL;
                 }
                 if (!level.isClientSide()) {
                     player.awardStat(Stats.ITEM_USED.get(itemStack.getItem()));
@@ -116,7 +116,7 @@ public class AccessoryItem extends Item implements Accessory {
                 ItemStack itemStack3 = itemStack2.isEmpty() ? itemStack : itemStack2.copyAndClear();
                 ItemStack itemStack4 = player.isCreative() ? itemStack.copy() : itemStack.copyAndClear();
                 inv.setItem(slot, itemStack4);
-                return InteractionResultHolder.sidedSuccess(itemStack3, level.isClientSide());
+                return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME).heldItemTransformedTo(itemStack3);
             }
         }
         return super.use(level, player, hand);

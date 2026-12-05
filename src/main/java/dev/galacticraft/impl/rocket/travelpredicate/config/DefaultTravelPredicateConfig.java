@@ -27,7 +27,7 @@ import dev.galacticraft.api.rocket.travelpredicate.TravelPredicateConfig;
 
 public final class DefaultTravelPredicateConfig implements TravelPredicateConfig {
     public static final DefaultTravelPredicateConfig INSTANCE = new DefaultTravelPredicateConfig();
-    public static final Codec<DefaultTravelPredicateConfig> CODEC = Codec.unit(INSTANCE);
+    public static final Codec<DefaultTravelPredicateConfig> CODEC = com.mojang.serialization.MapCodec.unit(INSTANCE).codec();
 
     private DefaultTravelPredicateConfig() {
     }

@@ -31,9 +31,10 @@ import dev.galacticraft.mod.screen.OxygenSealerMenu;
 import dev.galacticraft.mod.util.Translations;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.player.Inventory;
 
 @Environment(EnvType.CLIENT)
@@ -43,16 +44,16 @@ public class OxygenSealerScreen extends MachineScreen<OxygenSealerBlockEntity, O
     }
 
     @Override
-    protected void renderForeground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    protected void renderForeground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.renderForeground(graphics, mouseX, mouseY, delta);
 
         MachineStatus status = this.menu.state.getStatus();
-        graphics.drawString(this.font, Component.translatable(Translations.Ui.MACHINE_STATUS, status != null ? status.getText() : Component.empty()), this.leftPos + 50, this.topPos + 30, ChatFormatting.DARK_GRAY.getColor(), false);
+        graphics.text(this.font, Component.translatable(Translations.Ui.MACHINE_STATUS, status != null ? status.getText() : Component.empty()), this.leftPos + 50, this.topPos + 30, ARGB.opaque(TextColor.DARK_GRAY.getValue()), false);
         if (status != null) {
             if (!status.equals(GCMachineStatuses.BLOCKED)) {
                 int sealCheckTime = this.menu.sealTickTime;
                 //TODO: make this a bar that goes down over time to match gc4's sealer screen?
-                graphics.drawString(this.font, Component.literal("Sealer Recheck: ").append(String.valueOf(sealCheckTime)), this.leftPos + 50, this.topPos + 50, ChatFormatting.YELLOW.getColor(), false);
+                graphics.text(this.font, Component.literal("Sealer Recheck: ").append(String.valueOf(sealCheckTime)), this.leftPos + 50, this.topPos + 50, ARGB.opaque(TextColor.YELLOW.getValue()), false);
             }
         }
     }

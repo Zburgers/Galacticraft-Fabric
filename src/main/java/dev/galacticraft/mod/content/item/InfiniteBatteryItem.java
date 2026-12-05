@@ -22,6 +22,9 @@
 
 package dev.galacticraft.mod.content.item;
 
+import java.util.function.Consumer;
+import java.util.ArrayList;
+import net.minecraft.world.item.component.TooltipDisplay;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.util.TooltipUtil;
 import dev.galacticraft.mod.util.Translations;
@@ -47,10 +50,12 @@ public class InfiniteBatteryItem extends Item implements EnergyStorage {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag type) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> output, TooltipFlag type) {
+        List<Component> tooltip = new ArrayList<>();
         TooltipUtil.appendInfiniteCapacityTooltip(Translations.Tooltip.ENERGY_REMAINING, tooltip);
         TooltipUtil.appendCreativeTooltip(tooltip, Constant.Text.LIGHT_PURPLE_STYLE);
-        super.appendHoverText(stack, context, tooltip, type);
+        tooltip.forEach(output);
+        super.appendHoverText(stack, context, display, output, type);
     }
 
     @Override

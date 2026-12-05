@@ -22,7 +22,7 @@
 
 package dev.galacticraft.mod.client.gui.screen.ingame;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import java.util.Optional;
 import dev.galacticraft.machinelib.api.block.entity.MachineBlockEntity;
 import dev.galacticraft.machinelib.client.api.screen.MachineScreen;
 import dev.galacticraft.machinelib.client.api.util.GraphicsUtil;
@@ -34,9 +34,10 @@ import dev.galacticraft.mod.api.solarpanel.SolarPanelRegistry;
 import dev.galacticraft.mod.screen.SolarPanelMenu;
 import dev.galacticraft.mod.util.DrawableUtil;
 import dev.galacticraft.mod.util.Translations;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 import java.util.ArrayList;
@@ -61,7 +62,7 @@ public class SolarPanelScreen<Machine extends MachineBlockEntity & SolarPanel, M
     private static final Component BLOCKED = Component.translatable(Translations.SolarPanel.BLOCKED).setStyle(Constant.Text.DARK_RED_STYLE);
     private static final Component MISSING_SOURCE = Component.translatable(Translations.SolarPanel.MISSING_SOURCE).setStyle(Constant.Text.RED_STYLE);
 
-    private final Map<SolarPanelSource, ResourceLocation> solarPanelTextures;
+    private final Map<SolarPanelSource, Identifier> solarPanelTextures;
     private final Map<SolarPanelSource, LightSource> lightSources;
 
     public SolarPanelScreen(Menu menu, Inventory inv, Component title) {
@@ -71,48 +72,44 @@ public class SolarPanelScreen<Machine extends MachineBlockEntity & SolarPanel, M
     }
 
     @Override
-    protected void renderMachineBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    protected void renderMachineBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.renderMachineBackground(graphics, mouseX, mouseY, delta);
         for (int y = 0; y < 3; y++) {
             for (int x = 0; x < 3; x++) {
                 drawNormal(graphics, this.solarPanelTextures.get(this.menu.getSource()), x, y);
                 if (DrawableUtil.mouseIn(mouseX, mouseY, this.leftPos + SOLAR_PANEL_X + x * SOLAR_PANEL_WIDTH, this.topPos + SOLAR_PANEL_Y + y * SOLAR_PANEL_HEIGHT, SOLAR_PANEL_WIDTH, SOLAR_PANEL_HEIGHT)) {
-                    RenderSystem.disableDepthTest();
-                    RenderSystem.colorMask(true, true, true, false);
-                    graphics.fillGradient(this.leftPos + SOLAR_PANEL_X + x * SOLAR_PANEL_WIDTH, this.topPos + SOLAR_PANEL_Y + y * SOLAR_PANEL_HEIGHT, this.leftPos + SOLAR_PANEL_X + x * SOLAR_PANEL_WIDTH + SOLAR_PANEL_WIDTH, this.topPos + SOLAR_PANEL_Y + y * SOLAR_PANEL_HEIGHT + SOLAR_PANEL_HEIGHT, 0x80ffffff, 0x80ffffff, 1);
-                    RenderSystem.colorMask(true, true, true, true);
-                    RenderSystem.enableDepthTest();
+                    graphics.fillGradient(this.leftPos + SOLAR_PANEL_X + x * SOLAR_PANEL_WIDTH, this.topPos + SOLAR_PANEL_Y + y * SOLAR_PANEL_HEIGHT, this.leftPos + SOLAR_PANEL_X + x * SOLAR_PANEL_WIDTH + SOLAR_PANEL_WIDTH, this.topPos + SOLAR_PANEL_Y + y * SOLAR_PANEL_HEIGHT + SOLAR_PANEL_HEIGHT, 0x80ffffff, 0x80ffffff);
                 }
             }
         }
-        ResourceLocation location = this.lightSources.get(this.menu.getSource()).location();
+        Identifier location = this.lightSources.get(this.menu.getSource()).location();
         if (location != null) {
-            graphics.blit(location, this.leftPos + LIGHT_SOURCE_X, this.topPos + LIGHT_SOURCE_Y, 0, 0, LIGHT_SOURCE_WIDTH, LIGHT_SOURCE_HEIGHT, 32, 32);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, location, this.leftPos + LIGHT_SOURCE_X, this.topPos + LIGHT_SOURCE_Y, 0, 0, LIGHT_SOURCE_WIDTH, LIGHT_SOURCE_HEIGHT, 32, 32);
         }
     }
 
     @Override
-    protected void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
-        super.renderTooltip(graphics, mouseX, mouseY);
+    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        super.extractTooltip(graphics, mouseX, mouseY);
         for (int y = 0; y < 3; y++) {
             for (int x = 0; x < 3; x++) {
                 if (DrawableUtil.mouseIn(mouseX, mouseY, this.leftPos + SOLAR_PANEL_X + x * SOLAR_PANEL_WIDTH, this.topPos + SOLAR_PANEL_Y + y * SOLAR_PANEL_HEIGHT, SOLAR_PANEL_WIDTH, SOLAR_PANEL_HEIGHT)) {
                     GraphicsUtil.highlightElement(graphics, this.leftPos, this.topPos, SOLAR_PANEL_X + x * SOLAR_PANEL_WIDTH, SOLAR_PANEL_Y + y * SOLAR_PANEL_HEIGHT, SOLAR_PANEL_WIDTH, SOLAR_PANEL_HEIGHT, 0x80ffffff);
 
                     if (this.menu.getBlockage()[y * 3 + x]) {
-                        graphics.renderTooltip(this.font, Component.translatable(Translations.SolarPanel.STATUS).setStyle(Constant.Text.GRAY_STYLE).append(BLOCKED), mouseX, mouseY);
+                        graphics.setTooltipForNextFrame(this.font, Component.translatable(Translations.SolarPanel.STATUS).setStyle(Constant.Text.GRAY_STYLE).append(BLOCKED), mouseX, mouseY);
                     } else {
                         switch (this.menu.getSource()) {
                             case DAY ->
-                                    graphics.renderTooltip(this.font, Component.translatable(Translations.SolarPanel.STATUS).setStyle(Constant.Text.GRAY_STYLE).append(DAY), mouseX, mouseY);
+                                    graphics.setTooltipForNextFrame(this.font, Component.translatable(Translations.SolarPanel.STATUS).setStyle(Constant.Text.GRAY_STYLE).append(DAY), mouseX, mouseY);
                             case OVERCAST ->
-                                    graphics.renderTooltip(this.font, Component.translatable(Translations.SolarPanel.STATUS).setStyle(Constant.Text.GRAY_STYLE).append(OVERCAST), mouseX, mouseY);
+                                    graphics.setTooltipForNextFrame(this.font, Component.translatable(Translations.SolarPanel.STATUS).setStyle(Constant.Text.GRAY_STYLE).append(OVERCAST), mouseX, mouseY);
                             case STORMY ->
-                                    graphics.renderTooltip(this.font, Component.translatable(Translations.SolarPanel.STATUS).setStyle(Constant.Text.GRAY_STYLE).append(STORMY), mouseX, mouseY);
+                                    graphics.setTooltipForNextFrame(this.font, Component.translatable(Translations.SolarPanel.STATUS).setStyle(Constant.Text.GRAY_STYLE).append(STORMY), mouseX, mouseY);
                             case NIGHT ->
-                                    graphics.renderTooltip(this.font, Component.translatable(Translations.SolarPanel.STATUS).setStyle(Constant.Text.GRAY_STYLE).append(NIGHT), mouseX, mouseY);
+                                    graphics.setTooltipForNextFrame(this.font, Component.translatable(Translations.SolarPanel.STATUS).setStyle(Constant.Text.GRAY_STYLE).append(NIGHT), mouseX, mouseY);
                             case NO_LIGHT_SOURCE ->
-                                    graphics.renderTooltip(this.font, Component.translatable(Translations.SolarPanel.STATUS).setStyle(Constant.Text.GRAY_STYLE).append(MISSING_SOURCE), mouseX, mouseY);
+                                    graphics.setTooltipForNextFrame(this.font, Component.translatable(Translations.SolarPanel.STATUS).setStyle(Constant.Text.GRAY_STYLE).append(MISSING_SOURCE), mouseX, mouseY);
                         }
                     }
                     return;
@@ -126,15 +123,15 @@ public class SolarPanelScreen<Machine extends MachineBlockEntity & SolarPanel, M
             tooltip.add(Component.translatable(Translations.SolarPanel.LIGHT_SOURCE).setStyle(Constant.Text.AQUA_STYLE).append(source.name()));
             tooltip.add(Component.translatable(Translations.SolarPanel.STRENGTH, source.strength()).setStyle(Constant.Text.GREEN_STYLE));
             tooltip.add(Component.translatable(Translations.SolarPanel.ATMOSPHERIC_INTERFERENCE, source.atmosphericInterference()).setStyle(Constant.Text.LIGHT_PURPLE_STYLE));
-            graphics.renderComponentTooltip(this.font, tooltip, mouseX, mouseY);
+            graphics.setTooltipForNextFrame(this.font, tooltip, Optional.empty(), mouseX, mouseY);
         }
     }
 
-    private void drawNormal(GuiGraphics graphics, ResourceLocation normal, int x, int y) {
+    private void drawNormal(GuiGraphicsExtractor graphics, Identifier normal, int x, int y) {
         if (this.menu.getBlockage()[y * 3 + x]) {
             normal = this.solarPanelTextures.get(SolarPanelSource.NO_LIGHT_SOURCE);
         }
-        graphics.blit(normal, this.leftPos + SOLAR_PANEL_X + x * SOLAR_PANEL_WIDTH, this.topPos + SOLAR_PANEL_Y + y * SOLAR_PANEL_HEIGHT, 0, 0, 0, SOLAR_PANEL_WIDTH, SOLAR_PANEL_HEIGHT, 16, 16);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, normal, this.leftPos + SOLAR_PANEL_X + x * SOLAR_PANEL_WIDTH, this.topPos + SOLAR_PANEL_Y + y * SOLAR_PANEL_HEIGHT, 0, 0, SOLAR_PANEL_WIDTH, SOLAR_PANEL_HEIGHT, 16, 16);
     }
 
     @Override

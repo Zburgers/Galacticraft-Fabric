@@ -25,6 +25,8 @@ package dev.galacticraft.mod.recipe;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.RecipeBookCategories;
+import net.minecraft.world.item.crafting.RecipeBookCategory;
 
 public interface CompressingRecipe extends Recipe<CraftingInput> {
     @Override
@@ -35,6 +37,16 @@ public interface CompressingRecipe extends Recipe<CraftingInput> {
     @Override
     default boolean isSpecial() {
         return true;
+    }
+
+    @Override
+    default boolean showNotification() {
+        return false;
+    }
+
+    @Override
+    default RecipeBookCategory recipeBookCategory() {
+        return RecipeBookCategories.CRAFTING_MISC;
     }
 
     int getTime();

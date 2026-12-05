@@ -1,7 +1,9 @@
 {
   "variants": {
     "": {
-      "model": "galacticraft:block/aluminum_wire"
+      "fabric:type": "galacticraft:geometry",
+      "shape": "pipe",
+      "texture": "galacticraft:block/aluminum_wire"
     }
   }
 }

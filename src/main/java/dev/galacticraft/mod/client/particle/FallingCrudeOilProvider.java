@@ -26,6 +26,7 @@ import dev.galacticraft.mod.content.GCFluids;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.client.particle.DripParticle;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -37,10 +38,9 @@ import org.jetbrains.annotations.Nullable;
 public record FallingCrudeOilProvider(SpriteSet spriteProvider) implements ParticleProvider<SimpleParticleType> {
     @Override
     @Nullable
-    public Particle createParticle(SimpleParticleType particleOptions, ClientLevel clientLevel, double x, double y, double z, double velocityX, double velocityY, double velocityZ) {
-        var particle = new DripParticle.FallingParticle(clientLevel, x, y, z, GCFluids.CRUDE_OIL);
+    public Particle createParticle(SimpleParticleType particleOptions, ClientLevel clientLevel, double x, double y, double z, double velocityX, double velocityY, double velocityZ, RandomSource random) {
+        var particle = new DripParticle.FallingParticle(clientLevel, x, y, z, GCFluids.CRUDE_OIL, this.spriteProvider.get(random));
         particle.setColor(42f / 255f, 42f / 255f, 42f / 255f);
-        particle.pickSprite(this.spriteProvider);
         return particle;
     }
 }

@@ -22,10 +22,10 @@
 
 package dev.galacticraft.api.accessor;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public interface ServerResearchAccessor extends ResearchAccessor {
-    void galacticraft$unlockRocketPartRecipes(ResourceLocation... id);
+    void galacticraft$unlockRocketPartRecipes(Identifier... id);
 
-    void galacticraft$unlearnRocketPartRecipes(ResourceLocation... id);
+    void galacticraft$unlearnRocketPartRecipes(Identifier... id);
 }

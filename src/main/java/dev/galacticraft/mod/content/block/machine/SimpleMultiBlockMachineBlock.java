@@ -25,7 +25,7 @@ package dev.galacticraft.mod.content.block.machine;
 import dev.galacticraft.mod.api.block.MultiBlockMachineBlock;
 import dev.galacticraft.mod.api.block.MultiBlockPart;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -43,11 +43,11 @@ public class SimpleMultiBlockMachineBlock extends MultiBlockMachineBlock {
     /**
      * Note: BlockEntity of the partBlock must implement {@link MultiBlockPart}
      */
-    public static SimpleMultiBlockMachineBlock create(Properties properties, ResourceLocation type, List<BlockPos> parts, Block partBlock) {
+    public static SimpleMultiBlockMachineBlock create(Properties properties, Identifier type, List<BlockPos> parts, Block partBlock) {
         return new SimpleMultiBlockMachineBlock(properties, type, parts, partBlock);
     }
 
-    protected SimpleMultiBlockMachineBlock(Properties properties, ResourceLocation factory, List<BlockPos> parts, Block partBlock) {
+    protected SimpleMultiBlockMachineBlock(Properties properties, Identifier factory, List<BlockPos> parts, Block partBlock) {
         super(properties, factory);
         this.parts = parts;
         this.partState = partBlock.defaultBlockState();

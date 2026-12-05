@@ -34,7 +34,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.RegistryFileCodec;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.EitherHolder;
+import dev.galacticraft.api.rocket.RocketPartReference;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -43,7 +43,7 @@ public non-sealed interface RocketUpgrade<C extends RocketUpgradeConfig, T exten
     Codec<Holder<RocketUpgrade<?, ?>>> CODEC = RegistryFileCodec.create(RocketRegistries.ROCKET_UPGRADE, DIRECT_CODEC);
     StreamCodec<RegistryFriendlyByteBuf, Holder<RocketUpgrade<?, ?>>> STREAM_CODEC = StreamCodecs.ofHolder(RocketRegistries.ROCKET_UPGRADE);
 
-    Codec<EitherHolder<RocketUpgrade<?, ?>>> EITHER_CODEC = ResourceKey.codec(RocketRegistries.ROCKET_UPGRADE).xmap(EitherHolder::new, EitherHolder::key);
+    Codec<RocketPartReference<RocketUpgrade<?, ?>>> EITHER_CODEC = ResourceKey.codec(RocketRegistries.ROCKET_UPGRADE).xmap(RocketPartReference::new, RocketPartReference::key);
 
     @Contract(pure = true, value = "_, _ -> new")
     static @NotNull <C extends RocketUpgradeConfig, T extends RocketUpgradeType<C>> RocketUpgrade<C, T> create(@NotNull C config, @NotNull T type) {

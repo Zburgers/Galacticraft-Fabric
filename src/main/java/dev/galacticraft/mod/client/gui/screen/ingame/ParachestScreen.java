@@ -22,8 +22,8 @@
 
 package dev.galacticraft.mod.client.gui.screen.ingame;
 
-import com.google.common.collect.Lists;
-import com.mojang.blaze3d.systems.RenderSystem;
+import java.util.Optional;
+import net.minecraft.client.renderer.RenderPipelines;
 import dev.galacticraft.machinelib.client.api.util.DisplayUtil;
 import dev.galacticraft.machinelib.client.api.util.GraphicsUtil;
 import dev.galacticraft.mod.Constant;
@@ -33,17 +33,17 @@ import dev.galacticraft.mod.screen.ParachestMenu;
 import dev.galacticraft.mod.util.DrawableUtil;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class ParachestScreen extends AbstractContainerScreen<ParachestMenu> {
-    private static ResourceLocation[] parachestTexture = new ResourceLocation[4];
+    private static Identifier[] parachestTexture = new Identifier[4];
 
     static {
         for (int i = 0; i < 4; i++) {
@@ -51,12 +51,11 @@ public class ParachestScreen extends AbstractContainerScreen<ParachestMenu> {
         }
     }
 
-    private int inventorySlots = 0;
+    private final int inventorySlots;
 
     public ParachestScreen(ParachestMenu abstractContainerMenu, Inventory inventory, Component component) {
-        super(abstractContainerMenu, inventory, component);
+        super(abstractContainerMenu, inventory, component, 176, 146 + abstractContainerMenu.getContainer().getContainerSize() * 2);
         this.inventorySlots = abstractContainerMenu.getContainer().getContainerSize();
-        this.imageHeight = 146 + this.inventorySlots * 2;
         this.titleLabelX = 8;
         this.titleLabelY = 6;
         this.inventoryLabelX = 8;
@@ -64,12 +63,11 @@ public class ParachestScreen extends AbstractContainerScreen<ParachestMenu> {
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float f, int mouseX, int mouseY) {
-        ResourceLocation texture = parachestTexture[(this.inventorySlots - 3) / 18];
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float f) {
+        Identifier texture = parachestTexture[(this.inventorySlots - 3) / 18];
         int i = (this.width - this.imageWidth) / 2;
         int j = (this.height - this.imageHeight) / 2;
-        graphics.blit(texture, i, j, 0, 0, this.imageWidth, this.imageHeight);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, i, j, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
 
         var container = getMenu().getContainer();
 
@@ -85,25 +83,18 @@ public class ParachestScreen extends AbstractContainerScreen<ParachestMenu> {
 
             boolean primary = true;
             for (int y = Y + height - 3; y > Y; y -= 3) {
-                graphics.hLine(X, X + (primary ? 9 : 7), y, 0xFFB31212);
+                graphics.horizontalLine(X, X + (primary ? 9 : 7), y, 0xFFB31212);
                 primary = !primary;
             }
 
             if (DrawableUtil.mouseIn(mouseX, mouseY, X - 1, Y - 1, width + 2, height + 2)) {
-                RenderSystem.disableDepthTest();
                 graphics.fill(X, Y, X + width, Y + height, 0x80ffffff);
-                RenderSystem.enableDepthTest();
 
                 List<Component> list = new ArrayList<>();
                 DisplayUtil.createFluidTooltip(list, GCFluids.FUEL, null, amount, capacity);
-                this.setTooltipForNextRenderPass(Lists.transform(list, Component::getVisualOrderText));
+                graphics.setTooltipForNextFrame(this.font, list, Optional.empty(), mouseX, mouseY);
             }
         }
     }
 
-    @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        super.render(graphics, mouseX, mouseY, partialTick);
-        renderTooltip(graphics, mouseX, mouseY);
-    }
 }

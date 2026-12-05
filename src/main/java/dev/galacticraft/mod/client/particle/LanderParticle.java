@@ -22,22 +22,20 @@
 
 package dev.galacticraft.mod.client.particle;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 
-public class LanderParticle extends TextureSheetParticle {
+public class LanderParticle extends SingleQuadParticle {
     private float smokeParticleScale;
     private final SpriteSet sprites;
 
     protected LanderParticle(ClientLevel clientLevel, double x, double y, double z, double mX, double mY, double mZ, SpriteSet sprites) {
-        super(clientLevel, x, y, z, mX, mY, mZ);
+        super(clientLevel, x, y, z, mX, mY, mZ, sprites.get(0, 1));
         this.xd *= 0.10000000149011612D;
         this.zd *= 0.10000000149011612D;
         this.xd += mX;
@@ -55,22 +53,13 @@ public class LanderParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+    protected Layer getLayer() {
+        return GCParticleLayers.EXHAUST;
     }
 
     @Override
     public float getQuadSize(float partialTicks) {
         return this.smokeParticleScale * Mth.clamp((this.age + partialTicks) / this.lifetime * 32.0F, 0.0F, 1.0F);
-    }
-
-    @Override
-    public void render(VertexConsumer vertexConsumer, Camera camera, float f) {
-        RenderSystem.depthMask(false);
-        RenderSystem.disableDepthTest();
-        super.render(vertexConsumer, camera, f);
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(true);
     }
 
     @Override
@@ -103,7 +92,7 @@ public class LanderParticle extends TextureSheetParticle {
 
     @Environment(EnvType.CLIENT)
     public record Provider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
-        public Particle createParticle(SimpleParticleType simpleParticleType, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i) {
+        public Particle createParticle(SimpleParticleType simpleParticleType, ClientLevel clientLevel, double d, double e, double f, double g, double h, double i, RandomSource random) {
             return new LanderParticle(clientLevel, d, e, f, g, h, i, this.sprites);
         }
     }

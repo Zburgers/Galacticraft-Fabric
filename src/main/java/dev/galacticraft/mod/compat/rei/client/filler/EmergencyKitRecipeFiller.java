@@ -41,13 +41,13 @@ import java.util.stream.Collectors;
 public class EmergencyKitRecipeFiller implements CraftingRecipeFiller<EmergencyKitRecipe> {
     @Override
     public Collection<Display> apply(RecipeHolder<EmergencyKitRecipe> recipe) {
-        return List.of(new DefaultCustomShapelessDisplay(recipe,
+        return List.of(new DefaultCustomShapelessDisplay(
                 EmergencyKitItem.getContents(DyeColor.RED).stream()
                         .map(itemStack -> itemStack.getItem() instanceof ParachuteItem
                                 ? EntryIngredients.ofItemTag(GCItemTags.PARACHUTES)
                                 : EntryIngredients.of(itemStack))
                         .collect(Collectors.toList()),
-                List.of(EntryIngredients.of(GCItems.EMERGENCY_KIT)))
+                List.of(EntryIngredients.of(GCItems.EMERGENCY_KIT)), java.util.Optional.of(recipe.id().identifier()))
         );
     }
 

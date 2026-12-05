@@ -22,10 +22,12 @@
 
 package dev.galacticraft.mod.world.biome;
 
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.attribute.BackgroundMusic;
+import net.minecraft.world.attribute.AmbientSounds;
 import dev.galacticraft.mod.content.GCEntityTypes;
 import dev.galacticraft.mod.content.GCSounds;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.sounds.Musics;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.*;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
@@ -35,14 +37,14 @@ import java.awt.*;
 
 public class VenusBiomes {
     public static void monsters(MobSpawnSettings.Builder builder, int zombieWeight, int zombieVillagerWeight, int skeletonWeight) {
-        builder.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_SPIDER, 100, 4, 4));
-        builder.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_ZOMBIE, zombieWeight, 4, 4));
-//        builder.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_ZOMBIE_VILLAGER, zombieVillagerWeight, 1, 1));
-        builder.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_SKELETON, skeletonWeight, 4, 4));
-        builder.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_CREEPER, 100, 4, 4));
-//        builder.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_SLIME, 100, 4, 4));
-//        builder.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_ENDERMAN, 10, 1, 4));
-//        builder.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_WITCH, 5, 1, 1));
+        builder.addSpawn(MobCategory.MONSTER, 100, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_SPIDER, 4, 4));
+        builder.addSpawn(MobCategory.MONSTER, zombieWeight, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_ZOMBIE, 4, 4));
+//        builder.addSpawn(MobCategory.MONSTER, zombieVillagerWeight, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_ZOMBIE_VILLAGER, 1, 1));
+        builder.addSpawn(MobCategory.MONSTER, skeletonWeight, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_SKELETON, 4, 4));
+        builder.addSpawn(MobCategory.MONSTER, 100, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_CREEPER, 4, 4));
+//        builder.addSpawn(MobCategory.MONSTER, 100, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_SLIME, 4, 4));
+//        builder.addSpawn(MobCategory.MONSTER, 10, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_ENDERMAN, 1, 4));
+//        builder.addSpawn(MobCategory.MONSTER, 5, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_WITCH, 1, 1));
     }
 
     public static void addDefaultVenusOres(BiomeGenerationSettings.Builder builder) {
@@ -60,18 +62,18 @@ public class VenusBiomes {
         MobSpawnSettings.Builder spawnBuilder = new MobSpawnSettings.Builder();
         BiomeGenerationSettings.Builder generation = new BiomeGenerationSettings.Builder(featureGetter, carverGetter);
         BiomeSpecialEffects.Builder specialEffects = new BiomeSpecialEffects.Builder();
-        specialEffects.waterColor(4159204)
-                .waterFogColor(329011)
-                .fogColor(10518688)
-                .skyColor(new Color(255, 201, 64).getRGB())
-                .ambientMoodSound(AmbientMoodSettings.LEGACY_CAVE_SETTINGS)
-                .backgroundMusic(Musics.createGameMusic(GCSounds.MUSIC_MOON));
+        specialEffects.waterColor(4159204);
 
         VenusBiomes.addDefaultVenusOres(generation);
 //        VenusBiomes.addDefaultSoftDisks(generation);
         VenusBiomes.monsters(spawnBuilder, 95, 5, 100);
 
         return new Biome.BiomeBuilder()
+                .setAttribute(EnvironmentAttributes.FOG_COLOR, 10518688)
+                .setAttribute(EnvironmentAttributes.WATER_FOG_COLOR, 329011)
+                .setAttribute(EnvironmentAttributes.SKY_COLOR, 0xFFC940)
+                .setAttribute(EnvironmentAttributes.AMBIENT_SOUNDS, AmbientSounds.LEGACY_CAVE_SETTINGS)
+                .setAttribute(EnvironmentAttributes.BACKGROUND_MUSIC, new BackgroundMusic(GCSounds.MUSIC_MOON))
                 .mobSpawnSettings(spawnBuilder.build())
                 .hasPrecipitation(true)
                 .temperature(2.0F) // temp is hot to prevent snow

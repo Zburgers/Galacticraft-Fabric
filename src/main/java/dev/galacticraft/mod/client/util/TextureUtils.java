@@ -26,12 +26,12 @@ import dev.galacticraft.mod.mixin.client.SpriteContentAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.resources.Identifier;
+import net.minecraft.data.AtlasIds;
 
 public class TextureUtils {
-    public static int getAverageColor(ResourceLocation textureLocation) {
-        TextureAtlasSprite textureAtlasSprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(textureLocation);
+    public static int getAverageColor(Identifier textureLocation) {
+        TextureAtlasSprite textureAtlasSprite = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS).getSprite(textureLocation);
 
         return calculateAverageColor(textureAtlasSprite);
     }
@@ -47,11 +47,11 @@ public class TextureUtils {
         for (int y = 0; y < contents.height(); y++) {
             for (int x = 0; x < contents.width(); x++) {
 
-                int rgb = ((SpriteContentAccessor) contents).getOriginalImage().getPixelRGBA(x, y);
-                if (rgb != 0) {
-                    int red = rgb & 0xFF;
+                int rgb = ((SpriteContentAccessor) contents).getOriginalImage().getPixel(x, y);
+                if ((rgb >>> 24) != 0) {
+                    int red = (rgb >> 16) & 0xFF;
                     int green = (rgb >> 8) & 0xFF;
-                    int blue = (rgb >> 16) & 0xFF;
+                    int blue = rgb & 0xFF;
 
                     sumRed += red;
                     sumGreen += green;
@@ -59,6 +59,10 @@ public class TextureUtils {
                     pixelCount++;
                 }
             }
+        }
+
+        if (pixelCount == 0) {
+            return 0xFFFFFF;
         }
 
         int avgRed = (int) (sumRed / pixelCount);

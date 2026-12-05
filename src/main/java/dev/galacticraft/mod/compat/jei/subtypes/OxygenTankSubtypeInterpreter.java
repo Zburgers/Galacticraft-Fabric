@@ -39,8 +39,4 @@ public class OxygenTankSubtypeInterpreter implements ISubtypeInterpreter<ItemSta
         return storage.getAmount() + "/" + storage.getCapacity();
     }
 
-    @Override
-    public String getLegacyStringSubtypeInfo(ItemStack itemStack, UidContext context) {
-        return "";
-    }
 }

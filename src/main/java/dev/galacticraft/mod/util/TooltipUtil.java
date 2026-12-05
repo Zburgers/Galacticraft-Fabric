@@ -29,7 +29,6 @@ import dev.galacticraft.mod.content.GCFluids;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 
@@ -62,7 +61,7 @@ public class TooltipUtil {
     }
 
     public static void appendLshiftTooltip(List<Component> list, List<Component> tooltip) {
-        if (Screen.hasShiftDown()) {
+        if (Minecraft.getInstance().hasShiftDown()) {
             tooltip.addAll(list);
         } else {
             tooltip.add(PRESS_SHIFT);
@@ -96,7 +95,7 @@ public class TooltipUtil {
             return Component.translatable(Translations.Tooltip.INFINITE)
                     .setStyle(Style.EMPTY.withColor(ColorUtil.getRainbow()));
         }
-        if (!Screen.hasShiftDown()) {
+        if (!Minecraft.getInstance().hasShiftDown()) {
             amount = (long) ((double) amount / (double) (FluidConstants.BUCKET / 1000));
             capacity = (long) ((double) capacity / (double) (FluidConstants.BUCKET / 1000));
             unit = Component.translatable(Translations.Ui.MILLIBUCKETS);

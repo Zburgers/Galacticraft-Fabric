@@ -32,7 +32,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -45,7 +45,7 @@ public record FootprintPacket(long chunk, List<Footprint> footprints) implements
             p -> p.footprints,
             FootprintPacket::new
     );
-    public static final ResourceLocation ID = Constant.id("footprint");
+    public static final Identifier ID = Constant.id("footprint");
     public static final CustomPacketPayload.Type<FootprintPacket> TYPE = new CustomPacketPayload.Type<>(ID);
 
     @Override

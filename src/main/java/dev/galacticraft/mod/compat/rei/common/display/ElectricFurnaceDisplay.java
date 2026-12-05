@@ -25,10 +25,13 @@ package dev.galacticraft.mod.compat.rei.common.display;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.compat.rei.common.GalacticraftREIServerPlugin;
 import me.shedaniel.rei.api.common.category.CategoryIdentifier;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import me.shedaniel.rei.api.common.display.DisplaySerializer;
 import me.shedaniel.rei.api.common.display.basic.BasicDisplay;
 import me.shedaniel.rei.api.common.entry.EntryIngredient;
 import me.shedaniel.rei.api.common.util.EntryIngredients;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 
@@ -38,21 +41,25 @@ import java.util.List;
 import java.util.Optional;
 
 public class ElectricFurnaceDisplay extends BasicDisplay {
-    public static final BasicDisplay.Serializer<ElectricFurnaceDisplay> SERIALIZER = BasicDisplay.Serializer.of(
-            (inputs, outputs, id, tag) -> {
-                return new ElectricFurnaceDisplay(inputs, outputs, id, tag.getInt(Constant.Nbt.PROCESSING_TIME), tag.getFloat(Constant.Nbt.XP));
-            },
-            (display, tag) -> {
-                tag.putInt(Constant.Nbt.PROCESSING_TIME, display.getProcessingTime());
-                tag.putFloat(Constant.Nbt.XP, display.getXp());
-            }
-    );
+    public static final DisplaySerializer<ElectricFurnaceDisplay> SERIALIZER = REIDisplayCodecs.serializer(
+            RecordCodecBuilder.mapCodec(instance -> instance.group(
+                    REIDisplayCodecs.INGREDIENTS.fieldOf("inputs").forGetter(ElectricFurnaceDisplay::getInputEntries),
+                    REIDisplayCodecs.INGREDIENTS.fieldOf("outputs").forGetter(ElectricFurnaceDisplay::getOutputEntries),
+                    Identifier.CODEC.optionalFieldOf("recipe").forGetter(ElectricFurnaceDisplay::getDisplayLocation),
+                    Codec.INT.fieldOf("processing_time").forGetter(ElectricFurnaceDisplay::getProcessingTime),
+                    Codec.FLOAT.fieldOf("xp").forGetter(ElectricFurnaceDisplay::getXp)
+            ).apply(instance, ElectricFurnaceDisplay::new)));
+
+    @Override
+    public DisplaySerializer<ElectricFurnaceDisplay> getSerializer() {
+        return SERIALIZER;
+    }
 
     private final int processingTime;
     private final float xp;
 
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-    protected ElectricFurnaceDisplay(List<EntryIngredient> inputs, List<EntryIngredient> outputs, Optional<ResourceLocation> location, int processingTime, float xp) {
+    protected ElectricFurnaceDisplay(List<EntryIngredient> inputs, List<EntryIngredient> outputs, Optional<Identifier> location, int processingTime, float xp) {
         super(inputs, outputs, location);
         this.processingTime = processingTime;
         this.xp = xp;
@@ -60,9 +67,9 @@ public class ElectricFurnaceDisplay extends BasicDisplay {
 
     @SuppressWarnings("UnstableApiUsage")
     public ElectricFurnaceDisplay(RecipeHolder<SmeltingRecipe> recipe) {
-        super(getInputs(recipe), Collections.singletonList(EntryIngredients.of(recipe.value().getResultItem(registryAccess()))));
-        this.processingTime = (int) (recipe.value().getCookingTime() / 1.5F);
-        this.xp = recipe.value().getExperience();
+        super(List.of(EntryIngredients.ofIngredient(recipe.value().input())), Collections.singletonList(EntryIngredients.of(recipe.value().assemble(new net.minecraft.world.item.crafting.SingleRecipeInput(net.minecraft.world.item.ItemStack.EMPTY)))), Optional.of(recipe.id().identifier()));
+        this.processingTime = (int) (recipe.value().cookingTime() / 1.5F);
+        this.xp = recipe.value().experience();
     }
 
     public int getProcessingTime() {
@@ -78,12 +85,4 @@ public class ElectricFurnaceDisplay extends BasicDisplay {
         return GalacticraftREIServerPlugin.ELECTRIC_SMELTING;
     }
 
-    private static List<EntryIngredient> getInputs(RecipeHolder<SmeltingRecipe> recipe) {
-        int n = recipe.value().getIngredients().size();
-        List<EntryIngredient> list = new ArrayList<>(n);
-        for (int i = 0; i < n; i++) {
-            list.add(EntryIngredients.ofIngredient(recipe.value().getIngredients().get(i)));
-        }
-        return list;
-    }
 }

@@ -29,14 +29,14 @@ import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
 
 public record OpenRocketPayload() implements C2SPayload {
     public static final OpenRocketPayload INSTANCE = new OpenRocketPayload();
     public static final StreamCodec<ByteBuf, OpenRocketPayload> STREAM_CODEC = StreamCodec.unit(INSTANCE);
-    public static final ResourceLocation ID = Constant.id("open_rocket");
+    public static final Identifier ID = Constant.id("open_rocket");
     public static final Type<OpenRocketPayload> TYPE = new Type<>(ID);
 
     @Override

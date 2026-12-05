@@ -58,9 +58,9 @@ public abstract class SizedPiece extends DirectionalPiece {
     protected void readAdditionalSaveData(CompoundTag nbt) {
         super.readAdditionalSaveData(nbt);
 
-        this.sizeX = nbt.getInt("sizeX");
-        this.sizeY = nbt.getInt("sizeY");
-        this.sizeZ = nbt.getInt("sizeZ");
+        this.sizeX = nbt.getIntOr("sizeX", 0);
+        this.sizeY = nbt.getIntOr("sizeY", 0);
+        this.sizeZ = nbt.getIntOr("sizeZ", 0);
     }
 
     public int getSizeX() {

@@ -22,15 +22,19 @@
 
 package dev.galacticraft.mod.api.block;
 
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import com.google.common.collect.Lists;
 import dev.galacticraft.mod.Constant;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.fabricmc.loader.api.metadata.CustomValue;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -61,7 +65,7 @@ import java.util.TreeSet;
 
 public interface FluidLoggable extends BucketPickup, LiquidBlockContainer {
     FluidState EMPTY_STATE = Fluids.EMPTY.defaultFluidState();
-    ResourceLocation INVALID = ResourceLocation.withDefaultNamespace("invalid");
+    Identifier INVALID = Identifier.withDefaultNamespace("invalid");
     String DOT_REP = "_gc_dot_";
     String DASH_REP = "_gc_dash_"; // yes this is bad.... but who's going to name a mod/fluid something like that
     String COLON_REP = "_gc_colon_";
@@ -71,13 +75,13 @@ public interface FluidLoggable extends BucketPickup, LiquidBlockContainer {
      */
     String FLUIDLOGGABLE_KEY = Constant.MOD_ID + ":fluidloggable";
 
-    Property<ResourceLocation> FLUID = new Property<>("fluid", ResourceLocation.class) {
+    Property<Identifier> FLUID = new Property<>("fluid", Identifier.class) {
         /**
          * The possible values: a fixed list of fluid IDs rather than the contents of the fluid registry,
          * so it doesn't depend on when the fluids are registered, and it is the same on the client and the server.
          */
-        private static final List<ResourceLocation> VALUES = Util.make(Lists.newArrayList(), list -> {
-            Set<ResourceLocation> fluids = new TreeSet<>(List.of(
+        private static final List<Identifier> VALUES = Util.make(Lists.newArrayList(), list -> {
+            Set<Identifier> fluids = new TreeSet<>(List.of(
                     BuiltInRegistries.FLUID.getKey(Fluids.WATER),
                     BuiltInRegistries.FLUID.getKey(Fluids.FLOWING_WATER),
                     BuiltInRegistries.FLUID.getKey(Fluids.LAVA),
@@ -107,7 +111,7 @@ public interface FluidLoggable extends BucketPickup, LiquidBlockContainer {
                         continue;
                     }
 
-                    ResourceLocation id = ResourceLocation.tryParse(entry.getAsString());
+                    Identifier id = Identifier.tryParse(entry.getAsString());
                     if (id == null || toValueName(id) == null) {
                         Constant.LOGGER.warn("Ignoring fluid '{}' in '{}' of mod {}: not a valid fluid ID", entry.getAsString(), FLUIDLOGGABLE_KEY, modId);
                         continue;
@@ -122,18 +126,23 @@ public interface FluidLoggable extends BucketPickup, LiquidBlockContainer {
         });
 
         @Override
-        public @NotNull Collection<ResourceLocation> getPossibleValues() {
+        public @NotNull List<Identifier> getPossibleValues() {
             return VALUES;
         }
 
         @Override
-        public @NotNull Optional<ResourceLocation> getValue(String name) {
+        public int getInternalIndex(Identifier value) {
+            return VALUES.indexOf(value);
+        }
+
+        @Override
+        public @NotNull Optional<Identifier> getValue(String name) {
             // Values that aren't in the list (e.g. from a mod that was removed) are left out, so the block loads without a fluid
             return Optional.ofNullable(fromValueName(name)).filter(VALUES::contains);
         }
 
         @Override
-        public @NotNull String getName(ResourceLocation value) {
+        public @NotNull String getName(Identifier value) {
             String name = toValueName(value);
             if (name == null) {
                 throw new IllegalArgumentException("Fluid ID can't be used as a block state value: " + value);
@@ -146,7 +155,7 @@ public interface FluidLoggable extends BucketPickup, LiquidBlockContainer {
      * {@return the name of the given fluid ID as a value of {@link #FLUID}, or {@code null} if it can't be one}
      * Block state values may only contain {@code [a-z0-9_]}, so the other characters of the ID are replaced.
      */
-    private static @Nullable String toValueName(ResourceLocation id) {
+    private static @Nullable String toValueName(Identifier id) {
         String string = id.toString();
         if (string.contains(DOT_REP) || string.contains(DASH_REP) || string.contains(COLON_REP)) {
             return null;
@@ -159,8 +168,8 @@ public interface FluidLoggable extends BucketPickup, LiquidBlockContainer {
     /**
      * {@return the fluid ID of the given value name of {@link #FLUID}, or {@code null} if it isn't a valid ID}
      */
-    private static @Nullable ResourceLocation fromValueName(String name) {
-        return ResourceLocation.tryParse(name.replace(DOT_REP, ".").replace(DASH_REP, "-").replace(COLON_REP, ":"));
+    private static @Nullable Identifier fromValueName(String name) {
+        return Identifier.tryParse(name.replace(DOT_REP, ".").replace(DASH_REP, "-").replace(COLON_REP, ":"));
     }
 
     /**
@@ -190,15 +199,15 @@ public interface FluidLoggable extends BucketPickup, LiquidBlockContainer {
      * Applies the effects of the block of the fluid in the given state to an entity inside it, e.g. the blindness of crude oil.
      * Effects that come from the fluid itself, like burning in lava, already work through {@link #createFluidState(BlockState)}.
      */
-    static void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    static void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean precise) {
         FluidState fluidState = createFluidState(state);
         if (!fluidState.isEmpty()) {
-            fluidState.createLegacyBlock().entityInside(level, pos, entity);
+            fluidState.createLegacyBlock().entityInside(level, pos, entity, effects, precise);
         }
     }
 
     @Override
-    default boolean canPlaceLiquid(@Nullable Player player, BlockGetter view, BlockPos pos, BlockState state, Fluid fluid) {
+    default boolean canPlaceLiquid(@Nullable LivingEntity player, BlockGetter view, BlockPos pos, BlockState state, Fluid fluid) {
         return canHold(fluid);
     }
 
@@ -220,7 +229,7 @@ public interface FluidLoggable extends BucketPickup, LiquidBlockContainer {
             return true;
         }
         // replace current grating fluid or make it contains source block
-        else if (!BuiltInRegistries.FLUID.get(state.getValue(FLUID)).defaultFluidState().isSource() || !BuiltInRegistries.FLUID.getKey(fluidState.getType()).equals(state.getValue(FLUID))) {
+        else if (!BuiltInRegistries.FLUID.getValue(state.getValue(FLUID)).defaultFluidState().isSource() || !BuiltInRegistries.FLUID.getKey(fluidState.getType()).equals(state.getValue(FLUID))) {
             if (!world.isClientSide()) {
                 world.setBlock(pos, state.setValue(FLUID, BuiltInRegistries.FLUID.getKey(fluidState.getType())).setValue(FlowingFluid.LEVEL, Math.max(fluidState.getAmount(), 1)), Block.UPDATE_ALL);
                 world.scheduleTick(pos, fluidState.getType(), fluidState.getType().getTickDelay(world));
@@ -233,11 +242,11 @@ public interface FluidLoggable extends BucketPickup, LiquidBlockContainer {
     }
 
     @Override
-    default @NotNull ItemStack pickupBlock(@Nullable Player player, LevelAccessor world, BlockPos pos, BlockState state) {
+    default @NotNull ItemStack pickupBlock(@Nullable LivingEntity player, LevelAccessor world, BlockPos pos, BlockState state) {
         if (hasFluid(state)) {
-            if (BuiltInRegistries.FLUID.get(state.getValue(FLUID)).defaultFluidState().isSource()) {
+            if (BuiltInRegistries.FLUID.getValue(state.getValue(FLUID)).defaultFluidState().isSource()) {
                 world.setBlock(pos, state.setValue(FLUID, Constant.Misc.EMPTY).setValue(FlowingFluid.LEVEL, 1), Block.UPDATE_ALL);
-                return new ItemStack(BuiltInRegistries.FLUID.get(state.getValue(FLUID)).getBucket());
+                return new ItemStack(BuiltInRegistries.FLUID.getValue(state.getValue(FLUID)).getBucket());
             }
         }
         return ItemStack.EMPTY;
@@ -257,20 +266,21 @@ public interface FluidLoggable extends BucketPickup, LiquidBlockContainer {
             return EMPTY_STATE;
         }
 
-        FluidState fluidState = BuiltInRegistries.FLUID.get(blockState.getValue(FLUID)).defaultFluidState();
+        FluidState fluidState = BuiltInRegistries.FLUID.getValue(blockState.getValue(FLUID)).defaultFluidState();
 
-        if (fluidState.getValues().containsKey(FlowingFluid.LEVEL)) {
+        if (fluidState.hasProperty(FlowingFluid.LEVEL)) {
             fluidState = fluidState.setValue(FlowingFluid.LEVEL, blockState.getValue(FlowingFluid.LEVEL));
         }
-        if (fluidState.getValues().containsKey(FlowingFluid.FALLING)) {
+        if (fluidState.hasProperty(FlowingFluid.FALLING)) {
             fluidState = fluidState.setValue(FlowingFluid.FALLING, blockState.getValue(FlowingFluid.FALLING));
         }
         return fluidState;
     }
 
-    static void tryScheduleFluidTick(LevelAccessor level, BlockState blockState, BlockPos pos) {
+    static void tryScheduleFluidTick(LevelReader level, ScheduledTickAccess ticks, BlockState blockState, BlockPos pos) {
         if (hasFluid(blockState)) {
-            level.scheduleTick(pos, BuiltInRegistries.FLUID.get(blockState.getValue(FLUID)), BuiltInRegistries.FLUID.get(blockState.getValue(FLUID)).getTickDelay(level));
+            Fluid fluid = BuiltInRegistries.FLUID.getValue(blockState.getValue(FLUID));
+            if (fluid != Fluids.EMPTY) ticks.scheduleTick(pos, fluid, fluid.getTickDelay(level));
         }
     }
 

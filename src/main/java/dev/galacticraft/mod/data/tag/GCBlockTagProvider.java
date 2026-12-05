@@ -28,10 +28,10 @@ import dev.galacticraft.mod.content.GCBlockRegistry;
 import dev.galacticraft.mod.content.GCBlocks;
 import dev.galacticraft.mod.content.GCRegistry;
 import dev.galacticraft.mod.tag.GCBlockTags;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalBlockTags;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -50,8 +50,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
-public class GCBlockTagProvider extends FabricTagProvider.BlockTagProvider {
-    public GCBlockTagProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
+public class GCBlockTagProvider extends FabricTagsProvider.BlockTagsProvider {
+    public GCBlockTagProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
         super(output, registriesFuture);
     }
 
@@ -76,9 +76,9 @@ public class GCBlockTagProvider extends FabricTagProvider.BlockTagProvider {
 
     protected<T extends Block> void addColorSet(GCRegistry.ColorSet<T> set, @Nullable TagKey<Block> blockTag) {
         for (Map.Entry<DyeColor, TagKey<Block>> entry : DYED_BLOCK_TAGS.entrySet()) {
-            this.tag(entry.getValue()).add(set.get(entry.getKey()));
+            this.builder(entry.getValue()).add(set.get(entry.getKey()).builtInRegistryHolder().key());
             if (blockTag != null) {
-                this.tag(blockTag).add(set.get(entry.getKey()));
+                this.builder(blockTag).add(set.get(entry.getKey()).builtInRegistryHolder().key());
             }
         }
     }
@@ -89,204 +89,197 @@ public class GCBlockTagProvider extends FabricTagProvider.BlockTagProvider {
 
     @Override
     protected void addTags(HolderLookup.Provider provider) {
-        this.tag(GCBlockTags.SEALABLE)
-                .add(GCBlocks.AIR_LOCK_SEAL)
-                .add(GCBlocks.ROCKET_WORKBENCH)
-                .add(GCBlocks.CRYOGENIC_CHAMBER)
-                .add(GCBlocks.CRYOGENIC_CHAMBER_PART);
-        this.tag(GCBlockTags.UNSEALABLE)
+        this.builder(GCBlockTags.SEALABLE)
+                .add(GCBlocks.AIR_LOCK_SEAL.builtInRegistryHolder().key())
+                .add(GCBlocks.ROCKET_WORKBENCH.builtInRegistryHolder().key())
+                .add(GCBlocks.CRYOGENIC_CHAMBER.builtInRegistryHolder().key())
+                .add(GCBlocks.CRYOGENIC_CHAMBER_PART.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.UNSEALABLE)
                 .forceAddTag(BlockTags.LEAVES)
-                .add(Blocks.MANGROVE_ROOTS)
-                .add(Blocks.COPPER_GRATE)
-                .add(Blocks.EXPOSED_COPPER_GRATE)
-                .add(Blocks.WEATHERED_COPPER_GRATE)
-                .add(Blocks.OXIDIZED_COPPER_GRATE)
-                .add(Blocks.WAXED_COPPER_GRATE)
-                .add(Blocks.WAXED_EXPOSED_COPPER_GRATE)
-                .add(Blocks.WAXED_WEATHERED_COPPER_GRATE)
-                .add(Blocks.WAXED_OXIDIZED_COPPER_GRATE)
-                .add(Blocks.SPAWNER)
-                .add(Blocks.TRIAL_SPAWNER)
-                .add(Blocks.VAULT)
-                .add(GCBlocks.BOSS_SPAWNER)
-                .add(GCBlocks.MOON_CHEESE_LEAVES);
+                .add(Blocks.MANGROVE_ROOTS.builtInRegistryHolder().key())
+                .addAll(Blocks.COPPER_GRATE.asList().stream().map(block -> block.builtInRegistryHolder().key()))
+                .add(Blocks.SPAWNER.builtInRegistryHolder().key())
+                .add(Blocks.TRIAL_SPAWNER.builtInRegistryHolder().key())
+                .add(Blocks.VAULT.builtInRegistryHolder().key())
+                .add(GCBlocks.BOSS_SPAWNER.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_CHEESE_LEAVES.builtInRegistryHolder().key());
 
-        this.tag(GCBlockTags.FOOTPRINTS)
-                .add(GCBlocks.MOON_TURF);
+        this.builder(GCBlockTags.FOOTPRINTS)
+                .add(GCBlocks.MOON_TURF.builtInRegistryHolder().key());
 
-        this.tag(GCBlockTags.INFINIBURN_MOON)
-                .add(GCBlocks.MOON_BASALT_BRICK);
-        this.tag(GCBlockTags.BASE_STONE_MOON)
-                .add(GCBlocks.MOON_ROCK);
-        this.tag(GCBlockTags.MOON_CARVER_REPLACEABLES)
-                .add(GCBlocks.MOON_ROCK)
-                .add(GCBlocks.MOON_SURFACE_ROCK)
-                .add(GCBlocks.MOON_BASALT)
-                .add(GCBlocks.MOON_DIRT)
-                .add(GCBlocks.MOON_TURF)
-                .add(GCBlocks.LUNASLATE);
-        this.tag(GCBlockTags.OLIVINE_CAVE_REPLACEABLES)
-                .add(GCBlocks.LUNASLATE)
-                .add(GCBlocks.MOON_ROCK);
-        this.tag(GCBlockTags.OLIVINE_CAVE_INTERNALS)
-                .add(GCBlocks.OLIVINE_BLOCK)
-                .add(GCBlocks.OLIVINE_CLUSTER)
-                .add(GCBlocks.BUDDING_OLIVINE);
-        this.tag(GCBlockTags.MOON_CRATER_CARVER_REPLACEABLES)
-                .add(GCBlocks.MOON_ROCK)
-                .add(GCBlocks.MOON_SURFACE_ROCK)
-                .add(GCBlocks.MOON_BASALT)
-                .add(GCBlocks.MOON_DIRT)
-                .add(GCBlocks.MOON_TURF)
-                .add(GCBlocks.DENSE_ICE)
-                .add(GCBlocks.LUNASLATE);
+        this.builder(GCBlockTags.INFINIBURN_MOON)
+                .add(GCBlocks.MOON_BASALT_BRICK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.BASE_STONE_MOON)
+                .add(GCBlocks.MOON_ROCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.MOON_CARVER_REPLACEABLES)
+                .add(GCBlocks.MOON_ROCK.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_SURFACE_ROCK.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_BASALT.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_DIRT.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_TURF.builtInRegistryHolder().key())
+                .add(GCBlocks.LUNASLATE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.OLIVINE_CAVE_REPLACEABLES)
+                .add(GCBlocks.LUNASLATE.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_ROCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.OLIVINE_CAVE_INTERNALS)
+                .add(GCBlocks.OLIVINE_BLOCK.builtInRegistryHolder().key())
+                .add(GCBlocks.OLIVINE_CLUSTER.builtInRegistryHolder().key())
+                .add(GCBlocks.BUDDING_OLIVINE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.MOON_CRATER_CARVER_REPLACEABLES)
+                .add(GCBlocks.MOON_ROCK.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_SURFACE_ROCK.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_BASALT.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_DIRT.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_TURF.builtInRegistryHolder().key())
+                .add(GCBlocks.DENSE_ICE.builtInRegistryHolder().key())
+                .add(GCBlocks.LUNASLATE.builtInRegistryHolder().key());
 
-        this.tag(GCBlockTags.MOON_ROCK_ORE_REPLACEABLES)
-                .add(GCBlocks.MOON_ROCK);
-        this.tag(GCBlockTags.LUNASLATE_ORE_REPLACEABLES)
-                .add(GCBlocks.LUNASLATE);
-        this.tag(GCBlockTags.MOON_BASALT_ORE_REPLACEABLES)
-                .add(GCBlocks.MOON_BASALT);
-        this.tag(GCBlockTags.MARS_STONE_ORE_REPLACEABLES)
-                .add(GCBlocks.MARS_STONE);
-        this.tag(GCBlockTags.ASTEROID_ROCK_ORE_REPLACEABLES)
-                .add(GCBlocks.ASTEROID_ROCK)
-                .add(GCBlocks.ASTEROID_ROCK_1)
-                .add(GCBlocks.ASTEROID_ROCK_2);
-        this.tag(GCBlockTags.SOFT_VENUS_ROCK_ORE_REPLACEABLES)
-                .add(GCBlocks.SOFT_VENUS_ROCK);
-        this.tag(GCBlockTags.HARD_VENUS_ROCK_ORE_REPLACEABLES)
-                .add(GCBlocks.HARD_VENUS_ROCK);
+        this.builder(GCBlockTags.MOON_ROCK_ORE_REPLACEABLES)
+                .add(GCBlocks.MOON_ROCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.LUNASLATE_ORE_REPLACEABLES)
+                .add(GCBlocks.LUNASLATE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.MOON_BASALT_ORE_REPLACEABLES)
+                .add(GCBlocks.MOON_BASALT.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.MARS_STONE_ORE_REPLACEABLES)
+                .add(GCBlocks.MARS_STONE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.ASTEROID_ROCK_ORE_REPLACEABLES)
+                .add(GCBlocks.ASTEROID_ROCK.builtInRegistryHolder().key())
+                .add(GCBlocks.ASTEROID_ROCK_1.builtInRegistryHolder().key())
+                .add(GCBlocks.ASTEROID_ROCK_2.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.SOFT_VENUS_ROCK_ORE_REPLACEABLES)
+                .add(GCBlocks.SOFT_VENUS_ROCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.HARD_VENUS_ROCK_ORE_REPLACEABLES)
+                .add(GCBlocks.HARD_VENUS_ROCK.builtInRegistryHolder().key());
 
-        this.tag(GCBlockTags.ORE_BEARING_GROUND_MOON_ROCK)
-                .add(GCBlocks.MOON_ROCK);
-        this.tag(GCBlockTags.ORE_BEARING_GROUND_LUNASLATE)
-                .add(GCBlocks.LUNASLATE);
-        this.tag(GCBlockTags.ORE_BEARING_GROUND_MOON_BASALT)
-                .add(GCBlocks.MOON_BASALT);
-        this.tag(GCBlockTags.ORE_BEARING_GROUND_MARS_STONE)
-                .add(GCBlocks.MARS_STONE);
-        this.tag(GCBlockTags.ORE_BEARING_GROUND_ASTEROID_ROCK)
-                .add(GCBlocks.ASTEROID_ROCK);
-        this.tag(GCBlockTags.ORE_BEARING_GROUND_SOFT_VENUS_ROCK)
-                .add(GCBlocks.SOFT_VENUS_ROCK);
-        this.tag(GCBlockTags.ORE_BEARING_GROUND_HARD_VENUS_ROCK)
-                .add(GCBlocks.HARD_VENUS_ROCK);
+        this.builder(GCBlockTags.ORE_BEARING_GROUND_MOON_ROCK)
+                .add(GCBlocks.MOON_ROCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.ORE_BEARING_GROUND_LUNASLATE)
+                .add(GCBlocks.LUNASLATE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.ORE_BEARING_GROUND_MOON_BASALT)
+                .add(GCBlocks.MOON_BASALT.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.ORE_BEARING_GROUND_MARS_STONE)
+                .add(GCBlocks.MARS_STONE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.ORE_BEARING_GROUND_ASTEROID_ROCK)
+                .add(GCBlocks.ASTEROID_ROCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.ORE_BEARING_GROUND_SOFT_VENUS_ROCK)
+                .add(GCBlocks.SOFT_VENUS_ROCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.ORE_BEARING_GROUND_HARD_VENUS_ROCK)
+                .add(GCBlocks.HARD_VENUS_ROCK.builtInRegistryHolder().key());
 
-        this.tag(ConventionalBlockTags.ORES_IN_GROUND_STONE)
-                .add(GCBlocks.SILICON_ORE)
-                .add(GCBlocks.TIN_ORE)
-                .add(GCBlocks.ALUMINUM_ORE);
-        this.tag(ConventionalBlockTags.ORES_IN_GROUND_DEEPSLATE)
-                .add(GCBlocks.DEEPSLATE_SILICON_ORE)
-                .add(GCBlocks.DEEPSLATE_TIN_ORE)
-                .add(GCBlocks.DEEPSLATE_ALUMINUM_ORE);
-        this.tag(GCBlockTags.ORES_IN_GROUND_MOON_ROCK)
-                .add(GCBlocks.MOON_COPPER_ORE)
-                .add(GCBlocks.MOON_TIN_ORE)
-                .add(GCBlocks.MOON_CHEESE_ORE)
-                .add(GCBlocks.LUNAR_SAPPHIRE_ORE);
-        this.tag(GCBlockTags.ORES_IN_GROUND_LUNASLATE)
-                .add(GCBlocks.LUNASLATE_COPPER_ORE)
-                .add(GCBlocks.LUNASLATE_TIN_ORE);
-        this.tag(GCBlockTags.ORES_IN_GROUND_MOON_BASALT)
-                .add(GCBlocks.OLIVINE_BASALT)
-                .add(GCBlocks.RICH_OLIVINE_BASALT);
-        this.tag(GCBlockTags.ORES_IN_GROUND_MARS_STONE)
-                .add(GCBlocks.MARS_IRON_ORE)
-                .add(GCBlocks.MARS_COPPER_ORE)
-                .add(GCBlocks.MARS_TIN_ORE)
-                .add(GCBlocks.DESH_ORE);
-        this.tag(GCBlockTags.ORES_IN_GROUND_ASTEROID_ROCK)
-                .add(GCBlocks.ASTEROID_IRON_ORE)
-                .add(GCBlocks.ASTEROID_SILICON_ORE)
-                .add(GCBlocks.ASTEROID_ALUMINUM_ORE)
-                .add(GCBlocks.ILMENITE_ORE);
-        this.tag(GCBlockTags.ORES_IN_GROUND_SOFT_VENUS_ROCK)
-                .add(GCBlocks.VENUS_COPPER_ORE)
-                .add(GCBlocks.VENUS_TIN_ORE)
-                .add(GCBlocks.VENUS_ALUMINUM_ORE)
-                .add(GCBlocks.SOLAR_ORE);
-        this.tag(GCBlockTags.ORES_IN_GROUND_HARD_VENUS_ROCK)
-                .add(GCBlocks.GALENA_ORE);
+        this.builder(ConventionalBlockTags.ORES_IN_GROUND_STONE)
+                .add(GCBlocks.SILICON_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.TIN_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.ALUMINUM_ORE.builtInRegistryHolder().key());
+        this.builder(ConventionalBlockTags.ORES_IN_GROUND_DEEPSLATE)
+                .add(GCBlocks.DEEPSLATE_SILICON_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.DEEPSLATE_TIN_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.DEEPSLATE_ALUMINUM_ORE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.ORES_IN_GROUND_MOON_ROCK)
+                .add(GCBlocks.MOON_COPPER_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_TIN_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_CHEESE_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.LUNAR_SAPPHIRE_ORE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.ORES_IN_GROUND_LUNASLATE)
+                .add(GCBlocks.LUNASLATE_COPPER_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.LUNASLATE_TIN_ORE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.ORES_IN_GROUND_MOON_BASALT)
+                .add(GCBlocks.OLIVINE_BASALT.builtInRegistryHolder().key())
+                .add(GCBlocks.RICH_OLIVINE_BASALT.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.ORES_IN_GROUND_MARS_STONE)
+                .add(GCBlocks.MARS_IRON_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.MARS_COPPER_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.MARS_TIN_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.DESH_ORE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.ORES_IN_GROUND_ASTEROID_ROCK)
+                .add(GCBlocks.ASTEROID_IRON_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.ASTEROID_SILICON_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.ASTEROID_ALUMINUM_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.ILMENITE_ORE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.ORES_IN_GROUND_SOFT_VENUS_ROCK)
+                .add(GCBlocks.VENUS_COPPER_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.VENUS_TIN_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.VENUS_ALUMINUM_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.SOLAR_ORE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.ORES_IN_GROUND_HARD_VENUS_ROCK)
+                .add(GCBlocks.GALENA_ORE.builtInRegistryHolder().key());
 
         // Ores that drop more than one item on average without fortune
-        this.tag(ConventionalBlockTags.ORE_RATES_DENSE)
-                .add(GCBlocks.MOON_COPPER_ORE)
-                .add(GCBlocks.LUNASLATE_COPPER_ORE)
-                .add(GCBlocks.MARS_COPPER_ORE)
-                .add(GCBlocks.VENUS_COPPER_ORE)
-                .add(GCBlocks.SILICON_ORE)
-                .add(GCBlocks.DEEPSLATE_SILICON_ORE)
-                .add(GCBlocks.ASTEROID_SILICON_ORE)
-                .add(GCBlocks.TIN_ORE)
-                .add(GCBlocks.DEEPSLATE_TIN_ORE)
-                .add(GCBlocks.MOON_TIN_ORE)
-                .add(GCBlocks.LUNASLATE_TIN_ORE)
-                .add(GCBlocks.MARS_TIN_ORE)
-                .add(GCBlocks.VENUS_TIN_ORE)
-                .add(GCBlocks.MOON_CHEESE_ORE)
-                .add(GCBlocks.OLIVINE_BASALT);
+        this.builder(ConventionalBlockTags.ORE_RATES_DENSE)
+                .add(GCBlocks.MOON_COPPER_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.LUNASLATE_COPPER_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.MARS_COPPER_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.VENUS_COPPER_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.SILICON_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.DEEPSLATE_SILICON_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.ASTEROID_SILICON_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.TIN_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.DEEPSLATE_TIN_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_TIN_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.LUNASLATE_TIN_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.MARS_TIN_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.VENUS_TIN_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_CHEESE_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.OLIVINE_BASALT.builtInRegistryHolder().key());
 
         // Ores that drop one item on average without fortune
-        this.tag(ConventionalBlockTags.ORE_RATES_SINGULAR)
-                .add(GCBlocks.MARS_IRON_ORE)
-                .add(GCBlocks.ASTEROID_IRON_ORE)
-                .add(GCBlocks.ALUMINUM_ORE)
-                .add(GCBlocks.DEEPSLATE_ALUMINUM_ORE)
-                .add(GCBlocks.ASTEROID_ALUMINUM_ORE)
-                .add(GCBlocks.VENUS_ALUMINUM_ORE)
-                .add(GCBlocks.LUNAR_SAPPHIRE_ORE)
-                .add(GCBlocks.RICH_OLIVINE_BASALT)
-                .add(GCBlocks.FALLEN_METEOR)
-                .add(GCBlocks.DESH_ORE)
-                .add(GCBlocks.ILMENITE_ORE)
-                .add(GCBlocks.GALENA_ORE)
-                .add(GCBlocks.SOLAR_ORE);
+        this.builder(ConventionalBlockTags.ORE_RATES_SINGULAR)
+                .add(GCBlocks.MARS_IRON_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.ASTEROID_IRON_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.ALUMINUM_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.DEEPSLATE_ALUMINUM_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.ASTEROID_ALUMINUM_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.VENUS_ALUMINUM_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.LUNAR_SAPPHIRE_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.RICH_OLIVINE_BASALT.builtInRegistryHolder().key())
+                .add(GCBlocks.FALLEN_METEOR.builtInRegistryHolder().key())
+                .add(GCBlocks.DESH_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.ILMENITE_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.GALENA_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.SOLAR_ORE.builtInRegistryHolder().key());
 
         // ORE TAGS
-        this.tag(BlockTags.IRON_ORES)
-                .add(GCBlocks.MARS_IRON_ORE)
-                .add(GCBlocks.ASTEROID_IRON_ORE);
-        this.tag(BlockTags.COPPER_ORES)
-                .add(GCBlocks.MOON_COPPER_ORE)
-                .add(GCBlocks.LUNASLATE_COPPER_ORE)
-                .add(GCBlocks.MARS_COPPER_ORE)
-                .add(GCBlocks.VENUS_COPPER_ORE);
-        this.tag(GCBlockTags.SILICON_ORES)
-                .add(GCBlocks.SILICON_ORE)
-                .add(GCBlocks.DEEPSLATE_SILICON_ORE)
-                .add(GCBlocks.ASTEROID_SILICON_ORE);
-        this.tag(GCBlockTags.TIN_ORES)
-                .add(GCBlocks.TIN_ORE)
-                .add(GCBlocks.DEEPSLATE_TIN_ORE)
-                .add(GCBlocks.MOON_TIN_ORE)
-                .add(GCBlocks.LUNASLATE_TIN_ORE)
-                .add(GCBlocks.MARS_TIN_ORE)
-                .add(GCBlocks.VENUS_TIN_ORE);
-        this.tag(GCBlockTags.ALUMINUM_ORES)
-                .add(GCBlocks.ALUMINUM_ORE)
-                .add(GCBlocks.DEEPSLATE_ALUMINUM_ORE)
-                .add(GCBlocks.ASTEROID_ALUMINUM_ORE)
-                .add(GCBlocks.VENUS_ALUMINUM_ORE);
-        this.tag(GCBlockTags.CHEESE_ORES)
-                .add(GCBlocks.MOON_CHEESE_ORE);
-        this.tag(GCBlockTags.LUNAR_SAPPHIRE_ORES)
-                .add(GCBlocks.LUNAR_SAPPHIRE_ORE);
-        this.tag(GCBlockTags.OLIVINE_ORES)
-                .add(GCBlocks.OLIVINE_BASALT)
-                .add(GCBlocks.RICH_OLIVINE_BASALT);
-        this.tag(GCBlockTags.METEORIC_IRON_ORES)
-                .add(GCBlocks.FALLEN_METEOR);
-        this.tag(GCBlockTags.DESH_ORES)
-                .add(GCBlocks.DESH_ORE);
-        this.tag(GCBlockTags.TITANIUM_ORES)
-                .add(GCBlocks.ILMENITE_ORE);
-        this.tag(GCBlockTags.LEAD_ORES)
-                .add(GCBlocks.GALENA_ORE);
-        this.tag(GCBlockTags.SOLAR_ORES)
-                .add(GCBlocks.SOLAR_ORE);
-        this.tag(ConventionalBlockTags.ORES)
+        this.builder(BlockTags.IRON_ORES)
+                .add(GCBlocks.MARS_IRON_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.ASTEROID_IRON_ORE.builtInRegistryHolder().key());
+        this.builder(BlockTags.COPPER_ORES)
+                .add(GCBlocks.MOON_COPPER_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.LUNASLATE_COPPER_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.MARS_COPPER_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.VENUS_COPPER_ORE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.SILICON_ORES)
+                .add(GCBlocks.SILICON_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.DEEPSLATE_SILICON_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.ASTEROID_SILICON_ORE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.TIN_ORES)
+                .add(GCBlocks.TIN_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.DEEPSLATE_TIN_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_TIN_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.LUNASLATE_TIN_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.MARS_TIN_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.VENUS_TIN_ORE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.ALUMINUM_ORES)
+                .add(GCBlocks.ALUMINUM_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.DEEPSLATE_ALUMINUM_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.ASTEROID_ALUMINUM_ORE.builtInRegistryHolder().key())
+                .add(GCBlocks.VENUS_ALUMINUM_ORE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.CHEESE_ORES)
+                .add(GCBlocks.MOON_CHEESE_ORE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.LUNAR_SAPPHIRE_ORES)
+                .add(GCBlocks.LUNAR_SAPPHIRE_ORE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.OLIVINE_ORES)
+                .add(GCBlocks.OLIVINE_BASALT.builtInRegistryHolder().key())
+                .add(GCBlocks.RICH_OLIVINE_BASALT.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.METEORIC_IRON_ORES)
+                .add(GCBlocks.FALLEN_METEOR.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.DESH_ORES)
+                .add(GCBlocks.DESH_ORE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.TITANIUM_ORES)
+                .add(GCBlocks.ILMENITE_ORE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.LEAD_ORES)
+                .add(GCBlocks.GALENA_ORE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.SOLAR_ORES)
+                .add(GCBlocks.SOLAR_ORE.builtInRegistryHolder().key());
+        this.builder(ConventionalBlockTags.ORES)
                 .addTag(GCBlockTags.SILICON_ORES)
                 .addTag(GCBlockTags.TIN_ORES)
                 .addTag(GCBlockTags.ALUMINUM_ORES)
@@ -300,43 +293,43 @@ public class GCBlockTagProvider extends FabricTagProvider.BlockTagProvider {
                 .addTag(GCBlockTags.SOLAR_ORES);
 
         // STORAGE BLOCK TAGS
-        this.tag(GCBlockTags.TIN_BLOCKS)
-                .add(GCBlocks.TIN_BLOCK);
-        this.tag(GCBlockTags.ALUMINUM_BLOCKS)
-                .add(GCBlocks.ALUMINUM_BLOCK);
-        this.tag(GCBlockTags.METEORIC_IRON_BLOCKS)
-                .add(GCBlocks.METEORIC_IRON_BLOCK);
-        this.tag(GCBlockTags.DESH_BLOCKS)
-                .add(GCBlocks.DESH_BLOCK);
-        this.tag(GCBlockTags.TITANIUM_BLOCKS)
-                .add(GCBlocks.TITANIUM_BLOCK);
-        this.tag(GCBlockTags.LEAD_BLOCKS)
-                .add(GCBlocks.LEAD_BLOCK);
+        this.builder(GCBlockTags.TIN_BLOCKS)
+                .add(GCBlocks.TIN_BLOCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.ALUMINUM_BLOCKS)
+                .add(GCBlocks.ALUMINUM_BLOCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.METEORIC_IRON_BLOCKS)
+                .add(GCBlocks.METEORIC_IRON_BLOCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.DESH_BLOCKS)
+                .add(GCBlocks.DESH_BLOCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.TITANIUM_BLOCKS)
+                .add(GCBlocks.TITANIUM_BLOCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.LEAD_BLOCKS)
+                .add(GCBlocks.LEAD_BLOCK.builtInRegistryHolder().key());
 
-        this.tag(GCBlockTags.SILICON_BLOCKS)
-                .add(GCBlocks.SILICON_BLOCK);
-        this.tag(GCBlockTags.CHEESE_BLOCKS)
-                .add(GCBlocks.MOON_CHEESE_BLOCK);
-        this.tag(GCBlockTags.LUNAR_SAPPHIRE_BLOCKS)
-                .add(GCBlocks.LUNAR_SAPPHIRE_BLOCK);
-        this.tag(GCBlockTags.OLIVINE_BLOCKS)
-                .add(GCBlocks.OLIVINE_BLOCK)
-                .add(GCBlocks.BUDDING_OLIVINE);
+        this.builder(GCBlockTags.SILICON_BLOCKS)
+                .add(GCBlocks.SILICON_BLOCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.CHEESE_BLOCKS)
+                .add(GCBlocks.MOON_CHEESE_BLOCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.LUNAR_SAPPHIRE_BLOCKS)
+                .add(GCBlocks.LUNAR_SAPPHIRE_BLOCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.OLIVINE_BLOCKS)
+                .add(GCBlocks.OLIVINE_BLOCK.builtInRegistryHolder().key())
+                .add(GCBlocks.BUDDING_OLIVINE.builtInRegistryHolder().key());
 
-        this.tag(GCBlockTags.RAW_TIN_BLOCKS)
-                .add(GCBlocks.RAW_TIN_BLOCK);
-        this.tag(GCBlockTags.RAW_ALUMINUM_BLOCKS)
-                .add(GCBlocks.RAW_ALUMINUM_BLOCK);
-        this.tag(GCBlockTags.RAW_METEORIC_IRON_BLOCKS)
-                .add(GCBlocks.RAW_METEORIC_IRON_BLOCK);
-        this.tag(GCBlockTags.RAW_DESH_BLOCKS)
-                .add(GCBlocks.RAW_DESH_BLOCK);
-        this.tag(GCBlockTags.RAW_TITANIUM_BLOCKS)
-                .add(GCBlocks.RAW_TITANIUM_BLOCK);
-        this.tag(GCBlockTags.RAW_LEAD_BLOCKS)
-                .add(GCBlocks.RAW_LEAD_BLOCK);
+        this.builder(GCBlockTags.RAW_TIN_BLOCKS)
+                .add(GCBlocks.RAW_TIN_BLOCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.RAW_ALUMINUM_BLOCKS)
+                .add(GCBlocks.RAW_ALUMINUM_BLOCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.RAW_METEORIC_IRON_BLOCKS)
+                .add(GCBlocks.RAW_METEORIC_IRON_BLOCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.RAW_DESH_BLOCKS)
+                .add(GCBlocks.RAW_DESH_BLOCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.RAW_TITANIUM_BLOCKS)
+                .add(GCBlocks.RAW_TITANIUM_BLOCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.RAW_LEAD_BLOCKS)
+                .add(GCBlocks.RAW_LEAD_BLOCK.builtInRegistryHolder().key());
 
-        this.tag(ConventionalBlockTags.STORAGE_BLOCKS)
+        this.builder(ConventionalBlockTags.STORAGE_BLOCKS)
                 .addTag(GCBlockTags.TIN_BLOCKS)
                 .addTag(GCBlockTags.ALUMINUM_BLOCKS)
                 .addTag(GCBlockTags.METEORIC_IRON_BLOCKS)
@@ -354,168 +347,168 @@ public class GCBlockTagProvider extends FabricTagProvider.BlockTagProvider {
                 .addTag(GCBlockTags.RAW_TITANIUM_BLOCKS)
                 .addTag(GCBlockTags.RAW_LEAD_BLOCKS);
 
-        this.tag(ConventionalBlockTags.STONES)
-                .add(GCBlocks.MOON_SURFACE_ROCK)
-                .add(GCBlocks.MOON_ROCK)
-                .add(GCBlocks.LUNASLATE)
-                .add(GCBlocks.MARS_SURFACE_ROCK)
-                .add(GCBlocks.MARS_SUB_SURFACE_ROCK)
-                .add(GCBlocks.MARS_STONE)
-                .add(GCBlocks.SOFT_VENUS_ROCK)
-                .add(GCBlocks.HARD_VENUS_ROCK);
+        this.builder(ConventionalBlockTags.STONES)
+                .add(GCBlocks.MOON_SURFACE_ROCK.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_ROCK.builtInRegistryHolder().key())
+                .add(GCBlocks.LUNASLATE.builtInRegistryHolder().key())
+                .add(GCBlocks.MARS_SURFACE_ROCK.builtInRegistryHolder().key())
+                .add(GCBlocks.MARS_SUB_SURFACE_ROCK.builtInRegistryHolder().key())
+                .add(GCBlocks.MARS_STONE.builtInRegistryHolder().key())
+                .add(GCBlocks.SOFT_VENUS_ROCK.builtInRegistryHolder().key())
+                .add(GCBlocks.HARD_VENUS_ROCK.builtInRegistryHolder().key());
 
-        this.tag(GCBlockTags.MOON_COBBLESTONES)
-                .add(GCBlocks.COBBLED_MOON_ROCK);
-        this.tag(GCBlockTags.LUNASLATE_COBBLESTONES)
-                .add(GCBlocks.COBBLED_LUNASLATE);
-        this.tag(GCBlockTags.MARS_COBBLESTONES)
-                .add(GCBlocks.MARS_COBBLESTONE);
-        this.tag(ConventionalBlockTags.COBBLESTONES)
+        this.builder(GCBlockTags.MOON_COBBLESTONES)
+                .add(GCBlocks.COBBLED_MOON_ROCK.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.LUNASLATE_COBBLESTONES)
+                .add(GCBlocks.COBBLED_LUNASLATE.builtInRegistryHolder().key());
+        this.builder(GCBlockTags.MARS_COBBLESTONES)
+                .add(GCBlocks.MARS_COBBLESTONE.builtInRegistryHolder().key());
+        this.builder(ConventionalBlockTags.COBBLESTONES)
                 .addTag(GCBlockTags.MOON_COBBLESTONES)
                 .addTag(GCBlockTags.LUNASLATE_COBBLESTONES)
                 .addTag(GCBlockTags.MARS_COBBLESTONES);
 
-        this.tag(GCBlockTags.ASTEROID_ROCKS)
-                .add(GCBlocks.ASTEROID_ROCK)
-                .add(GCBlocks.ASTEROID_ROCK_1)
-                .add(GCBlocks.ASTEROID_ROCK_2);
+        this.builder(GCBlockTags.ASTEROID_ROCKS)
+                .add(GCBlocks.ASTEROID_ROCK.builtInRegistryHolder().key())
+                .add(GCBlocks.ASTEROID_ROCK_1.builtInRegistryHolder().key())
+                .add(GCBlocks.ASTEROID_ROCK_2.builtInRegistryHolder().key());
 
-        this.tag(BlockTags.ICE)
-                .add(GCBlocks.DENSE_ICE);
+        this.builder(BlockTags.ICE)
+                .add(GCBlocks.DENSE_ICE.builtInRegistryHolder().key());
 
-        this.tag(ConventionalBlockTags.CLUSTERS)
-                .add(GCBlocks.OLIVINE_CLUSTER);
+        this.builder(ConventionalBlockTags.CLUSTERS)
+                .add(GCBlocks.OLIVINE_CLUSTER.builtInRegistryHolder().key());
 
-        this.tag(ConventionalBlockTags.PLAYER_WORKSTATIONS_CRAFTING_TABLES)
-                .add(GCBlocks.MAGNETIC_CRAFTING_TABLE);
+        this.builder(ConventionalBlockTags.PLAYER_WORKSTATIONS_CRAFTING_TABLES)
+                .add(GCBlocks.MAGNETIC_CRAFTING_TABLE.builtInRegistryHolder().key());
 
-        this.tag(ConventionalBlockTags.VILLAGER_JOB_SITES)
-                .add(GCBlocks.LUNAR_CARTOGRAPHY_TABLE);
+        this.builder(ConventionalBlockTags.VILLAGER_JOB_SITES)
+                .add(GCBlocks.LUNAR_CARTOGRAPHY_TABLE.builtInRegistryHolder().key());
 
-        this.tag(GCBlockTags.MACHINES).add(
-                GCBlocks.CIRCUIT_FABRICATOR,
-                GCBlocks.COMPRESSOR,
-                GCBlocks.ELECTRIC_COMPRESSOR,
-                GCBlocks.COAL_GENERATOR,
-                GCBlocks.BASIC_SOLAR_PANEL,
-                GCBlocks.ADVANCED_SOLAR_PANEL,
-                GCBlocks.ENERGY_STORAGE_MODULE,
-                GCBlocks.ELECTRIC_FURNACE,
-                GCBlocks.ELECTRIC_ARC_FURNACE,
-                GCBlocks.REFINERY,
-                GCBlocks.FUEL_LOADER,
-                GCBlocks.OXYGEN_COLLECTOR,
-                GCBlocks.OXYGEN_SEALER,
-                GCBlocks.OXYGEN_BUBBLE_DISTRIBUTOR,
-                GCBlocks.OXYGEN_DECOMPRESSOR,
-                GCBlocks.OXYGEN_DETECTOR,
-                GCBlocks.OXYGEN_COMPRESSOR,
-                GCBlocks.OXYGEN_STORAGE_MODULE,
-                GCBlocks.FOOD_CANNER,
-                GCBlocks.ROCKET_WORKBENCH
+        this.builder(GCBlockTags.MACHINES).add(
+                GCBlocks.CIRCUIT_FABRICATOR.builtInRegistryHolder().key(),
+                GCBlocks.COMPRESSOR.builtInRegistryHolder().key(),
+                GCBlocks.ELECTRIC_COMPRESSOR.builtInRegistryHolder().key(),
+                GCBlocks.COAL_GENERATOR.builtInRegistryHolder().key(),
+                GCBlocks.BASIC_SOLAR_PANEL.builtInRegistryHolder().key(),
+                GCBlocks.ADVANCED_SOLAR_PANEL.builtInRegistryHolder().key(),
+                GCBlocks.ENERGY_STORAGE_MODULE.builtInRegistryHolder().key(),
+                GCBlocks.ELECTRIC_FURNACE.builtInRegistryHolder().key(),
+                GCBlocks.ELECTRIC_ARC_FURNACE.builtInRegistryHolder().key(),
+                GCBlocks.REFINERY.builtInRegistryHolder().key(),
+                GCBlocks.FUEL_LOADER.builtInRegistryHolder().key(),
+                GCBlocks.OXYGEN_COLLECTOR.builtInRegistryHolder().key(),
+                GCBlocks.OXYGEN_SEALER.builtInRegistryHolder().key(),
+                GCBlocks.OXYGEN_BUBBLE_DISTRIBUTOR.builtInRegistryHolder().key(),
+                GCBlocks.OXYGEN_DECOMPRESSOR.builtInRegistryHolder().key(),
+                GCBlocks.OXYGEN_DETECTOR.builtInRegistryHolder().key(),
+                GCBlocks.OXYGEN_COMPRESSOR.builtInRegistryHolder().key(),
+                GCBlocks.OXYGEN_STORAGE_MODULE.builtInRegistryHolder().key(),
+                GCBlocks.FOOD_CANNER.builtInRegistryHolder().key(),
+                GCBlocks.ROCKET_WORKBENCH.builtInRegistryHolder().key()
         );
 
-        this.tag(GCBlockTags.GLASS_FLUID_PIPES).add(GCBlocks.GLASS_FLUID_PIPE).addTag(GCBlockTags.STAINED_GLASS_FLUID_PIPES);
-        this.tag(GCBlockTags.SEALABLE_FLUID_PIPES).add(GCBlocks.SEALABLE_FLUID_PIPE).addTag(GCBlockTags.STAINED_SEALABLE_FLUID_PIPES);
+        this.builder(GCBlockTags.GLASS_FLUID_PIPES).add(GCBlocks.GLASS_FLUID_PIPE.builtInRegistryHolder().key()).addTag(GCBlockTags.STAINED_GLASS_FLUID_PIPES);
+        this.builder(GCBlockTags.SEALABLE_FLUID_PIPES).add(GCBlocks.SEALABLE_FLUID_PIPE.builtInRegistryHolder().key()).addTag(GCBlockTags.STAINED_SEALABLE_FLUID_PIPES);
         for (Map.Entry<DyeColor, TagKey<Block>> entry : DYED_BLOCK_TAGS.entrySet()) {
             PipeColor color = PipeColor.fromDye(entry.getKey());
             Block glassPipe = GCBlocks.GLASS_FLUID_PIPES.get(color);
             Block sealablePipe = GCBlocks.SEALABLE_FLUID_PIPES.get(color);
-            this.tag(entry.getValue()).add(glassPipe, sealablePipe);
-            this.tag(GCBlockTags.STAINED_GLASS_FLUID_PIPES).add(glassPipe);
-            this.tag(GCBlockTags.STAINED_SEALABLE_FLUID_PIPES).add(sealablePipe);
+            this.builder(entry.getValue()).add(glassPipe.builtInRegistryHolder().key(), sealablePipe.builtInRegistryHolder().key());
+            this.builder(GCBlockTags.STAINED_GLASS_FLUID_PIPES).add(glassPipe.builtInRegistryHolder().key());
+            this.builder(GCBlockTags.STAINED_SEALABLE_FLUID_PIPES).add(sealablePipe.builtInRegistryHolder().key());
         }
 
         this.addColorSet(GCBlocks.FLAGS, GCBlockTags.FLAGS);
 
-        this.tag(BlockTags.CLIMBABLE)
-                .add(GCBlocks.TIN_LADDER)
-                .add(GCBlocks.CAVERNOUS_VINES)
-                .add(GCBlocks.CAVERNOUS_VINES_PLANT);
+        this.builder(BlockTags.CLIMBABLE)
+                .add(GCBlocks.TIN_LADDER.builtInRegistryHolder().key())
+                .add(GCBlocks.CAVERNOUS_VINES.builtInRegistryHolder().key())
+                .add(GCBlocks.CAVERNOUS_VINES_PLANT.builtInRegistryHolder().key());
 
-        this.tag(BlockTags.WALL_POST_OVERRIDE)
-                .add(GCBlocks.GLOWSTONE_TORCH)
-                .add(GCBlocks.UNLIT_TORCH)
-                .add(GCBlocks.UNLIT_SOUL_TORCH);
+        this.builder(BlockTags.WALL_POST_OVERRIDE)
+                .add(GCBlocks.GLOWSTONE_TORCH.builtInRegistryHolder().key())
+                .add(GCBlocks.UNLIT_TORCH.builtInRegistryHolder().key())
+                .add(GCBlocks.UNLIT_SOUL_TORCH.builtInRegistryHolder().key());
 
-        this.tag(BlockTags.DRAGON_IMMUNE)
-                .add(GCBlocks.AIR_LOCK_SEAL);
+        this.builder(BlockTags.DRAGON_IMMUNE)
+                .add(GCBlocks.AIR_LOCK_SEAL.builtInRegistryHolder().key());
 
-        this.tag(BlockTags.WITHER_IMMUNE)
-                .add(GCBlocks.AIR_LOCK_SEAL);
+        this.builder(BlockTags.WITHER_IMMUNE)
+                .add(GCBlocks.AIR_LOCK_SEAL.builtInRegistryHolder().key());
 
-        this.tag(BlockTags.ENDERMAN_HOLDABLE)
-                .add(GCBlocks.MOON_TURF)
-                .add(GCBlocks.FALLEN_METEOR);
+        this.builder(BlockTags.ENDERMAN_HOLDABLE)
+                .add(GCBlocks.MOON_TURF.builtInRegistryHolder().key())
+                .add(GCBlocks.FALLEN_METEOR.builtInRegistryHolder().key());
 
         // Cheese Candle Tags
-        this.tag(BlockTags.CANDLE_CAKES).add(
-                GCBlocks.CANDLE_MOON_CHEESE_WHEEL,
-                GCBlocks.WHITE_CANDLE_MOON_CHEESE_WHEEL,
-                GCBlocks.ORANGE_CANDLE_MOON_CHEESE_WHEEL,
-                GCBlocks.MAGENTA_CANDLE_MOON_CHEESE_WHEEL,
-                GCBlocks.LIGHT_BLUE_CANDLE_MOON_CHEESE_WHEEL,
-                GCBlocks.YELLOW_CANDLE_MOON_CHEESE_WHEEL,
-                GCBlocks.LIME_CANDLE_MOON_CHEESE_WHEEL,
-                GCBlocks.PINK_CANDLE_MOON_CHEESE_WHEEL,
-                GCBlocks.GRAY_CANDLE_MOON_CHEESE_WHEEL,
-                GCBlocks.LIGHT_GRAY_CANDLE_MOON_CHEESE_WHEEL,
-                GCBlocks.CYAN_CANDLE_MOON_CHEESE_WHEEL,
-                GCBlocks.PURPLE_CANDLE_MOON_CHEESE_WHEEL,
-                GCBlocks.BLUE_CANDLE_MOON_CHEESE_WHEEL,
-                GCBlocks.BROWN_CANDLE_MOON_CHEESE_WHEEL,
-                GCBlocks.GREEN_CANDLE_MOON_CHEESE_WHEEL,
-                GCBlocks.RED_CANDLE_MOON_CHEESE_WHEEL,
-                GCBlocks.BLACK_CANDLE_MOON_CHEESE_WHEEL
+        this.builder(BlockTags.CANDLE_CAKES).add(
+                GCBlocks.CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key(),
+                GCBlocks.WHITE_CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key(),
+                GCBlocks.ORANGE_CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key(),
+                GCBlocks.MAGENTA_CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key(),
+                GCBlocks.LIGHT_BLUE_CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key(),
+                GCBlocks.YELLOW_CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key(),
+                GCBlocks.LIME_CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key(),
+                GCBlocks.PINK_CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key(),
+                GCBlocks.GRAY_CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key(),
+                GCBlocks.LIGHT_GRAY_CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key(),
+                GCBlocks.CYAN_CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key(),
+                GCBlocks.PURPLE_CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key(),
+                GCBlocks.BLUE_CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key(),
+                GCBlocks.BROWN_CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key(),
+                GCBlocks.GREEN_CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key(),
+                GCBlocks.RED_CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key(),
+                GCBlocks.BLACK_CANDLE_MOON_CHEESE_WHEEL.builtInRegistryHolder().key()
         );
 
-        var stairs = new Block[] {
-                GCBlocks.MOON_SURFACE_ROCK_STAIRS,
-                GCBlocks.MOON_ROCK_STAIRS,
-                GCBlocks.MOON_ROCK_BRICK_STAIRS,
-                GCBlocks.CRACKED_MOON_ROCK_BRICK_STAIRS,
-                GCBlocks.POLISHED_MOON_ROCK_STAIRS,
-                GCBlocks.LUNASLATE_STAIRS,
-                GCBlocks.COBBLED_MOON_ROCK_STAIRS,
-                GCBlocks.COBBLED_LUNASLATE_STAIRS,
-                GCBlocks.MOON_BASALT_STAIRS,
-                GCBlocks.MOON_BASALT_BRICK_STAIRS,
-                GCBlocks.CRACKED_MOON_BASALT_BRICK_STAIRS,
-                GCBlocks.MARS_STONE_STAIRS,
-                GCBlocks.MARS_COBBLESTONE_STAIRS
-        };
+        var stairs = List.of(
+                GCBlocks.MOON_SURFACE_ROCK_STAIRS.builtInRegistryHolder().key(),
+                GCBlocks.MOON_ROCK_STAIRS.builtInRegistryHolder().key(),
+                GCBlocks.MOON_ROCK_BRICK_STAIRS.builtInRegistryHolder().key(),
+                GCBlocks.CRACKED_MOON_ROCK_BRICK_STAIRS.builtInRegistryHolder().key(),
+                GCBlocks.POLISHED_MOON_ROCK_STAIRS.builtInRegistryHolder().key(),
+                GCBlocks.LUNASLATE_STAIRS.builtInRegistryHolder().key(),
+                GCBlocks.COBBLED_MOON_ROCK_STAIRS.builtInRegistryHolder().key(),
+                GCBlocks.COBBLED_LUNASLATE_STAIRS.builtInRegistryHolder().key(),
+                GCBlocks.MOON_BASALT_STAIRS.builtInRegistryHolder().key(),
+                GCBlocks.MOON_BASALT_BRICK_STAIRS.builtInRegistryHolder().key(),
+                GCBlocks.CRACKED_MOON_BASALT_BRICK_STAIRS.builtInRegistryHolder().key(),
+                GCBlocks.MARS_STONE_STAIRS.builtInRegistryHolder().key(),
+                GCBlocks.MARS_COBBLESTONE_STAIRS.builtInRegistryHolder().key()
+        );
 
-        var slabs = new Block[] {
-                GCBlocks.MOON_SURFACE_ROCK_SLAB,
-                GCBlocks.MOON_ROCK_SLAB,
-                GCBlocks.MOON_ROCK_BRICK_SLAB,
-                GCBlocks.CRACKED_MOON_ROCK_BRICK_SLAB,
-                GCBlocks.POLISHED_MOON_ROCK_SLAB,
-                GCBlocks.LUNASLATE_SLAB,
-                GCBlocks.COBBLED_MOON_ROCK_SLAB,
-                GCBlocks.COBBLED_LUNASLATE_SLAB,
-                GCBlocks.MOON_BASALT_SLAB,
-                GCBlocks.MOON_BASALT_BRICK_SLAB,
-                GCBlocks.CRACKED_MOON_BASALT_BRICK_SLAB,
-                GCBlocks.MARS_STONE_SLAB,
-                GCBlocks.MARS_COBBLESTONE_SLAB
-        };
+        var slabs = List.of(
+                GCBlocks.MOON_SURFACE_ROCK_SLAB.builtInRegistryHolder().key(),
+                GCBlocks.MOON_ROCK_SLAB.builtInRegistryHolder().key(),
+                GCBlocks.MOON_ROCK_BRICK_SLAB.builtInRegistryHolder().key(),
+                GCBlocks.CRACKED_MOON_ROCK_BRICK_SLAB.builtInRegistryHolder().key(),
+                GCBlocks.POLISHED_MOON_ROCK_SLAB.builtInRegistryHolder().key(),
+                GCBlocks.LUNASLATE_SLAB.builtInRegistryHolder().key(),
+                GCBlocks.COBBLED_MOON_ROCK_SLAB.builtInRegistryHolder().key(),
+                GCBlocks.COBBLED_LUNASLATE_SLAB.builtInRegistryHolder().key(),
+                GCBlocks.MOON_BASALT_SLAB.builtInRegistryHolder().key(),
+                GCBlocks.MOON_BASALT_BRICK_SLAB.builtInRegistryHolder().key(),
+                GCBlocks.CRACKED_MOON_BASALT_BRICK_SLAB.builtInRegistryHolder().key(),
+                GCBlocks.MARS_STONE_SLAB.builtInRegistryHolder().key(),
+                GCBlocks.MARS_COBBLESTONE_SLAB.builtInRegistryHolder().key()
+        );
 
-        var walls = new Block[] {
-                GCBlocks.MOON_SURFACE_ROCK_WALL,
-                GCBlocks.MOON_ROCK_WALL,
-                GCBlocks.MOON_ROCK_BRICK_WALL,
-                GCBlocks.CRACKED_MOON_ROCK_BRICK_WALL,
-                GCBlocks.POLISHED_MOON_ROCK_WALL,
-                GCBlocks.LUNASLATE_WALL,
-                GCBlocks.COBBLED_MOON_ROCK_WALL,
-                GCBlocks.COBBLED_LUNASLATE_WALL,
-                GCBlocks.MOON_BASALT_WALL,
-                GCBlocks.MOON_BASALT_BRICK_WALL,
-                GCBlocks.CRACKED_MOON_BASALT_BRICK_WALL,
-                GCBlocks.MARS_STONE_WALL,
-                GCBlocks.MARS_COBBLESTONE_WALL
-        };
+        var walls = List.of(
+                GCBlocks.MOON_SURFACE_ROCK_WALL.builtInRegistryHolder().key(),
+                GCBlocks.MOON_ROCK_WALL.builtInRegistryHolder().key(),
+                GCBlocks.MOON_ROCK_BRICK_WALL.builtInRegistryHolder().key(),
+                GCBlocks.CRACKED_MOON_ROCK_BRICK_WALL.builtInRegistryHolder().key(),
+                GCBlocks.POLISHED_MOON_ROCK_WALL.builtInRegistryHolder().key(),
+                GCBlocks.LUNASLATE_WALL.builtInRegistryHolder().key(),
+                GCBlocks.COBBLED_MOON_ROCK_WALL.builtInRegistryHolder().key(),
+                GCBlocks.COBBLED_LUNASLATE_WALL.builtInRegistryHolder().key(),
+                GCBlocks.MOON_BASALT_WALL.builtInRegistryHolder().key(),
+                GCBlocks.MOON_BASALT_BRICK_WALL.builtInRegistryHolder().key(),
+                GCBlocks.CRACKED_MOON_BASALT_BRICK_WALL.builtInRegistryHolder().key(),
+                GCBlocks.MARS_STONE_WALL.builtInRegistryHolder().key(),
+                GCBlocks.MARS_COBBLESTONE_WALL.builtInRegistryHolder().key()
+        );
 
         List<GCBlockRegistry.DecorationSet> decorations = GCBlocks.BLOCKS.getDecorations();
 
@@ -531,28 +524,28 @@ public class GCBlockTagProvider extends FabricTagProvider.BlockTagProvider {
         decoTags.put("titanium_decoration", GCBlockTags.TITANIUM_DECORATION_BLOCKS);
         decoTags.put("dark_decoration", GCBlockTags.DARK_DECORATION_BLOCKS);
 
-        var stairsBuilder = this.tag(GCBlockTags.STAIRS).add(stairs);
-        var slabBuilder = this.tag(GCBlockTags.SLABS).add(slabs);
-        var wallBuilder = this.tag(GCBlockTags.WALLS).add(walls);
+        var stairsBuilder = this.builder(GCBlockTags.STAIRS).addAll(stairs.stream());
+        var slabBuilder = this.builder(GCBlockTags.SLABS).addAll(slabs.stream());
+        var wallBuilder = this.builder(GCBlockTags.WALLS).addAll(walls.stream());
 
         String decoSetId;
         for (GCBlockRegistry.DecorationSet decorationSet : decorations) {
-            stairsBuilder.add(decorationSet.stairs(), decorationSet.detailedStairs());
-            slabBuilder.add(decorationSet.slab(), decorationSet.detailedSlab());
-            wallBuilder.add(decorationSet.wall(), decorationSet.detailedWall());
+            stairsBuilder.add(decorationSet.stairs().builtInRegistryHolder().key(), decorationSet.detailedStairs().builtInRegistryHolder().key());
+            slabBuilder.add(decorationSet.slab().builtInRegistryHolder().key(), decorationSet.detailedSlab().builtInRegistryHolder().key());
+            wallBuilder.add(decorationSet.wall().builtInRegistryHolder().key(), decorationSet.detailedWall().builtInRegistryHolder().key());
 
             decoSetId = decorationSet.block().getDescriptionId();
             decoSetId = decoSetId.substring(decoSetId.lastIndexOf(".") + 1);
-            this.tag(decoTags.get(decoSetId))
-                    .add(decorationSet.block(), decorationSet.stairs(), decorationSet.slab(), decorationSet.wall())
-                    .add(decorationSet.detailedBlock(), decorationSet.detailedStairs(), decorationSet.detailedSlab(), decorationSet.detailedWall());
+            this.builder(decoTags.get(decoSetId))
+                    .add(decorationSet.block().builtInRegistryHolder().key(), decorationSet.stairs().builtInRegistryHolder().key(), decorationSet.slab().builtInRegistryHolder().key(), decorationSet.wall().builtInRegistryHolder().key())
+                    .add(decorationSet.detailedBlock().builtInRegistryHolder().key(), decorationSet.detailedStairs().builtInRegistryHolder().key(), decorationSet.detailedSlab().builtInRegistryHolder().key(), decorationSet.detailedWall().builtInRegistryHolder().key());
         }
 
-        this.tag(BlockTags.STAIRS).addTag(GCBlockTags.STAIRS);
-        this.tag(BlockTags.SLABS).addTag(GCBlockTags.SLABS);
-        this.tag(BlockTags.WALLS).addTag(GCBlockTags.WALLS);
+        this.builder(BlockTags.STAIRS).addTag(GCBlockTags.STAIRS);
+        this.builder(BlockTags.SLABS).addTag(GCBlockTags.SLABS);
+        this.builder(BlockTags.WALLS).addTag(GCBlockTags.WALLS);
 
-        this.tag(GCBlockTags.DECORATION_BLOCKS)
+        this.builder(GCBlockTags.DECORATION_BLOCKS)
                 .addTag(GCBlockTags.ALUMINUM_DECORATION_BLOCKS)
                 .addTag(GCBlockTags.BRONZE_DECORATION_BLOCKS)
                 .addTag(GCBlockTags.COPPER_DECORATION_BLOCKS)
@@ -563,221 +556,218 @@ public class GCBlockTagProvider extends FabricTagProvider.BlockTagProvider {
                 .addTag(GCBlockTags.TITANIUM_DECORATION_BLOCKS)
                 .addTag(GCBlockTags.DARK_DECORATION_BLOCKS);
 
-        this.tag(GCBlockTags.METEORIC_IRON_DECORATION_BLOCKS)
-                .add(GCBlocks.METEORIC_IRON_DOOR);
+        this.builder(GCBlockTags.METEORIC_IRON_DECORATION_BLOCKS)
+                .add(GCBlocks.METEORIC_IRON_DOOR.builtInRegistryHolder().key());
 
-        this.tag(BlockTags.MINEABLE_WITH_PICKAXE)
+        this.builder(BlockTags.MINEABLE_WITH_PICKAXE)
                 .forceAddTag(GCBlockTags.MACHINES)
-                .add(stairs)
-                .add(slabs)
-                .add(walls)
-                .add(Arrays.stream(PipeColor.byRainbowOrder()).map(GCBlocks.GLASS_FLUID_PIPES::get).toArray(Block[]::new))
-                .add(Arrays.stream(PipeColor.byRainbowOrder()).map(GCBlocks.SEALABLE_FLUID_PIPES::get).toArray(Block[]::new))
-                .add(GCBlocks.FLAGS.colorMap().values().toArray(Block[]::new))
+                .addAll(stairs.stream())
+                .addAll(slabs.stream())
+                .addAll(walls.stream())
+                .addAll(Arrays.stream(PipeColor.byRainbowOrder()).map(GCBlocks.GLASS_FLUID_PIPES::get).map(block -> block.builtInRegistryHolder().key()))
+                .addAll(Arrays.stream(PipeColor.byRainbowOrder()).map(GCBlocks.SEALABLE_FLUID_PIPES::get).map(block -> block.builtInRegistryHolder().key()))
+                .addAll(GCBlocks.FLAGS.colorMap().values().stream().map(block -> block.builtInRegistryHolder().key()))
                 .add(
-                        GCBlocks.MARS_IRON_ORE,
-                        GCBlocks.ASTEROID_IRON_ORE,
-                        GCBlocks.MOON_COPPER_ORE,
-                        GCBlocks.LUNASLATE_COPPER_ORE,
-                        GCBlocks.MARS_COPPER_ORE,
-                        GCBlocks.VENUS_COPPER_ORE,
-                        GCBlocks.SILICON_ORE,
-                        GCBlocks.DEEPSLATE_SILICON_ORE,
-                        GCBlocks.ASTEROID_SILICON_ORE,
-                        GCBlocks.TIN_ORE,
-                        GCBlocks.DEEPSLATE_TIN_ORE,
-                        GCBlocks.MOON_TIN_ORE,
-                        GCBlocks.LUNASLATE_TIN_ORE,
-                        GCBlocks.MARS_TIN_ORE, GCBlocks.VENUS_TIN_ORE,
-                        GCBlocks.ALUMINUM_ORE,
-                        GCBlocks.DEEPSLATE_ALUMINUM_ORE,
-                        GCBlocks.ASTEROID_ALUMINUM_ORE,
-                        GCBlocks.VENUS_ALUMINUM_ORE,
-                        GCBlocks.MOON_CHEESE_ORE,
-                        GCBlocks.LUNAR_SAPPHIRE_ORE,
-                        GCBlocks.OLIVINE_BASALT,
-                        GCBlocks.RICH_OLIVINE_BASALT,
-                        GCBlocks.FALLEN_METEOR,
-                        GCBlocks.DESH_ORE,
-                        GCBlocks.ILMENITE_ORE,
-                        GCBlocks.GALENA_ORE,
-                        GCBlocks.SOLAR_ORE,
+                        GCBlocks.MARS_IRON_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.ASTEROID_IRON_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.MOON_COPPER_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.LUNASLATE_COPPER_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.MARS_COPPER_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.VENUS_COPPER_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.SILICON_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.DEEPSLATE_SILICON_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.ASTEROID_SILICON_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.TIN_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.DEEPSLATE_TIN_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.MOON_TIN_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.LUNASLATE_TIN_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.MARS_TIN_ORE.builtInRegistryHolder().key(), GCBlocks.VENUS_TIN_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.ALUMINUM_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.DEEPSLATE_ALUMINUM_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.ASTEROID_ALUMINUM_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.VENUS_ALUMINUM_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.MOON_CHEESE_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.LUNAR_SAPPHIRE_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.OLIVINE_BASALT.builtInRegistryHolder().key(),
+                        GCBlocks.RICH_OLIVINE_BASALT.builtInRegistryHolder().key(),
+                        GCBlocks.FALLEN_METEOR.builtInRegistryHolder().key(),
+                        GCBlocks.DESH_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.ILMENITE_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.GALENA_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.SOLAR_ORE.builtInRegistryHolder().key(),
 
-                        GCBlocks.OLIVINE_CLUSTER,
-                        GCBlocks.TIN_LADDER,
-                        GCBlocks.FUELING_PAD,
-                        GCBlocks.ROCKET_LAUNCH_PAD,
-                        GCBlocks.MAGNETIC_CRAFTING_TABLE,
-                        GCBlocks.GLOWSTONE_LANTERN,
-                        GCBlocks.UNLIT_LANTERN,
-                        GCBlocks.UNLIT_SOUL_LANTERN,
-                        GCBlocks.IRON_GRATING,
-                        GCBlocks.WALKWAY,
-                        GCBlocks.WIRE_WALKWAY,
-                        GCBlocks.HEAVY_WIRE_WALKWAY,
-                        GCBlocks.FLUID_PIPE_WALKWAY,
-                        GCBlocks.CRYOGENIC_CHAMBER,
-                        GCBlocks.CRYOGENIC_CHAMBER_PART,
-                        GCBlocks.SOLAR_PANEL_PART,
-                        GCBlocks.AIR_LOCK_FRAME,
-                        GCBlocks.AIR_LOCK_CONTROLLER,
-                        GCBlocks.ALUMINUM_WIRE,
-                        GCBlocks.HEAVY_ALUMINUM_WIRE,
-                        GCBlocks.SEALABLE_ALUMINUM_WIRE,
-                        GCBlocks.HEAVY_SEALABLE_ALUMINUM_WIRE,
+                        GCBlocks.OLIVINE_CLUSTER.builtInRegistryHolder().key(),
+                        GCBlocks.TIN_LADDER.builtInRegistryHolder().key(),
+                        GCBlocks.FUELING_PAD.builtInRegistryHolder().key(),
+                        GCBlocks.ROCKET_LAUNCH_PAD.builtInRegistryHolder().key(),
+                        GCBlocks.MAGNETIC_CRAFTING_TABLE.builtInRegistryHolder().key(),
+                        GCBlocks.GLOWSTONE_LANTERN.builtInRegistryHolder().key(),
+                        GCBlocks.UNLIT_LANTERN.builtInRegistryHolder().key(),
+                        GCBlocks.UNLIT_SOUL_LANTERN.builtInRegistryHolder().key(),
+                        GCBlocks.IRON_GRATING.builtInRegistryHolder().key(),
+                        GCBlocks.WALKWAY.builtInRegistryHolder().key(),
+                        GCBlocks.WIRE_WALKWAY.builtInRegistryHolder().key(),
+                        GCBlocks.HEAVY_WIRE_WALKWAY.builtInRegistryHolder().key(),
+                        GCBlocks.FLUID_PIPE_WALKWAY.builtInRegistryHolder().key(),
+                        GCBlocks.CRYOGENIC_CHAMBER.builtInRegistryHolder().key(),
+                        GCBlocks.CRYOGENIC_CHAMBER_PART.builtInRegistryHolder().key(),
+                        GCBlocks.SOLAR_PANEL_PART.builtInRegistryHolder().key(),
+                        GCBlocks.AIR_LOCK_FRAME.builtInRegistryHolder().key(),
+                        GCBlocks.AIR_LOCK_CONTROLLER.builtInRegistryHolder().key(),
+                        GCBlocks.ALUMINUM_WIRE.builtInRegistryHolder().key(),
+                        GCBlocks.HEAVY_ALUMINUM_WIRE.builtInRegistryHolder().key(),
+                        GCBlocks.SEALABLE_ALUMINUM_WIRE.builtInRegistryHolder().key(),
+                        GCBlocks.HEAVY_SEALABLE_ALUMINUM_WIRE.builtInRegistryHolder().key(),
 
-                        GCBlocks.SILICON_BLOCK,
-                        GCBlocks.METEORIC_IRON_BLOCK,
-                        GCBlocks.DESH_BLOCK,
-                        GCBlocks.ALUMINUM_BLOCK,
-                        GCBlocks.TIN_BLOCK,
-                        GCBlocks.TITANIUM_BLOCK,
-                        GCBlocks.LEAD_BLOCK,
-                        GCBlocks.LUNAR_SAPPHIRE_BLOCK,
-                        GCBlocks.OLIVINE_BLOCK,
-                        GCBlocks.BUDDING_OLIVINE,
-                        GCBlocks.RAW_METEORIC_IRON_BLOCK,
-                        GCBlocks.RAW_DESH_BLOCK,
-                        GCBlocks.RAW_ALUMINUM_BLOCK,
-                        GCBlocks.RAW_TIN_BLOCK,
-                        GCBlocks.RAW_TITANIUM_BLOCK,
-                        GCBlocks.RAW_LEAD_BLOCK,
+                        GCBlocks.SILICON_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.METEORIC_IRON_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.DESH_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.ALUMINUM_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.TIN_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.TITANIUM_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.LEAD_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.LUNAR_SAPPHIRE_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.OLIVINE_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.BUDDING_OLIVINE.builtInRegistryHolder().key(),
+                        GCBlocks.RAW_METEORIC_IRON_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.RAW_DESH_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.RAW_ALUMINUM_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.RAW_TIN_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.RAW_TITANIUM_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.RAW_LEAD_BLOCK.builtInRegistryHolder().key(),
 
-                        GCBlocks.MOON_TURF,
-                        GCBlocks.MOON_DIRT,
-                        GCBlocks.MOON_DIRT_PATH,
-                        GCBlocks.MOON_SURFACE_ROCK,
-                        GCBlocks.MOON_DUNGEON_BRICK,
-                        GCBlocks.MARS_SURFACE_ROCK,
-                        GCBlocks.MARS_SUB_SURFACE_ROCK,
-                        GCBlocks.SOFT_VENUS_ROCK,
-                        GCBlocks.HARD_VENUS_ROCK,
-                        GCBlocks.SCORCHED_VENUS_ROCK,
-                        GCBlocks.VOLCANIC_ROCK,
-                        GCBlocks.PUMICE,
-                        GCBlocks.VAPOR_SPOUT,
-                        GCBlocks.ASTEROID_ROCK,
-                        GCBlocks.ASTEROID_ROCK_1,
-                        GCBlocks.ASTEROID_ROCK_2,
-                        GCBlocks.DENSE_ICE,
+                        GCBlocks.MOON_TURF.builtInRegistryHolder().key(),
+                        GCBlocks.MOON_DIRT.builtInRegistryHolder().key(),
+                        GCBlocks.MOON_DIRT_PATH.builtInRegistryHolder().key(),
+                        GCBlocks.MOON_SURFACE_ROCK.builtInRegistryHolder().key(),
+                        GCBlocks.MOON_DUNGEON_BRICK.builtInRegistryHolder().key(),
+                        GCBlocks.MARS_SURFACE_ROCK.builtInRegistryHolder().key(),
+                        GCBlocks.MARS_SUB_SURFACE_ROCK.builtInRegistryHolder().key(),
+                        GCBlocks.SOFT_VENUS_ROCK.builtInRegistryHolder().key(),
+                        GCBlocks.HARD_VENUS_ROCK.builtInRegistryHolder().key(),
+                        GCBlocks.SCORCHED_VENUS_ROCK.builtInRegistryHolder().key(),
+                        GCBlocks.VOLCANIC_ROCK.builtInRegistryHolder().key(),
+                        GCBlocks.PUMICE.builtInRegistryHolder().key(),
+                        GCBlocks.VAPOR_SPOUT.builtInRegistryHolder().key(),
+                        GCBlocks.ASTEROID_ROCK.builtInRegistryHolder().key(),
+                        GCBlocks.ASTEROID_ROCK_1.builtInRegistryHolder().key(),
+                        GCBlocks.ASTEROID_ROCK_2.builtInRegistryHolder().key(),
+                        GCBlocks.DENSE_ICE.builtInRegistryHolder().key(),
 
-                        GCBlocks.TIN_DECORATION.block(),
-                        GCBlocks.COPPER_DECORATION.block(),
-                        GCBlocks.BRONZE_DECORATION.block(),
-                        GCBlocks.STEEL_DECORATION.block(),
-                        GCBlocks.TITANIUM_DECORATION.block(),
-                        GCBlocks.IRON_DECORATION.block(),
-                        GCBlocks.ALUMINUM_DECORATION.block(),
-                        GCBlocks.DARK_DECORATION.block(),
-                        GCBlocks.METEORIC_IRON_DECORATION.block(),
-                        GCBlocks.TIN_DECORATION.detailedBlock(),
-                        GCBlocks.COPPER_DECORATION.detailedBlock(),
-                        GCBlocks.BRONZE_DECORATION.detailedBlock(),
-                        GCBlocks.STEEL_DECORATION.detailedBlock(),
-                        GCBlocks.TITANIUM_DECORATION.detailedBlock(),
-                        GCBlocks.IRON_DECORATION.detailedBlock(),
-                        GCBlocks.ALUMINUM_DECORATION.detailedBlock(),
-                        GCBlocks.METEORIC_IRON_DECORATION.detailedBlock(),
-                        GCBlocks.DARK_DECORATION.detailedBlock(),
-                        GCBlocks.MOON_ROCK,
-                        GCBlocks.MOON_ROCK_BRICK,
-                        GCBlocks.CRACKED_MOON_ROCK_BRICK,
-                        GCBlocks.POLISHED_MOON_ROCK,
-                        GCBlocks.CHISELED_MOON_ROCK_BRICK,
-                        GCBlocks.MOON_ROCK_PILLAR,
-                        GCBlocks.LUNASLATE,
-                        GCBlocks.COBBLED_MOON_ROCK,
-                        GCBlocks.COBBLED_LUNASLATE,
-                        GCBlocks.MOON_BASALT,
-                        GCBlocks.MOON_BASALT_BRICK,
-                        GCBlocks.CRACKED_MOON_BASALT_BRICK,
-                        GCBlocks.MARS_STONE,
-                        GCBlocks.MARS_COBBLESTONE
+                        GCBlocks.TIN_DECORATION.block().builtInRegistryHolder().key(),
+                        GCBlocks.COPPER_DECORATION.block().builtInRegistryHolder().key(),
+                        GCBlocks.BRONZE_DECORATION.block().builtInRegistryHolder().key(),
+                        GCBlocks.STEEL_DECORATION.block().builtInRegistryHolder().key(),
+                        GCBlocks.TITANIUM_DECORATION.block().builtInRegistryHolder().key(),
+                        GCBlocks.IRON_DECORATION.block().builtInRegistryHolder().key(),
+                        GCBlocks.ALUMINUM_DECORATION.block().builtInRegistryHolder().key(),
+                        GCBlocks.DARK_DECORATION.block().builtInRegistryHolder().key(),
+                        GCBlocks.METEORIC_IRON_DECORATION.block().builtInRegistryHolder().key(),
+                        GCBlocks.TIN_DECORATION.detailedBlock().builtInRegistryHolder().key(),
+                        GCBlocks.COPPER_DECORATION.detailedBlock().builtInRegistryHolder().key(),
+                        GCBlocks.BRONZE_DECORATION.detailedBlock().builtInRegistryHolder().key(),
+                        GCBlocks.STEEL_DECORATION.detailedBlock().builtInRegistryHolder().key(),
+                        GCBlocks.TITANIUM_DECORATION.detailedBlock().builtInRegistryHolder().key(),
+                        GCBlocks.IRON_DECORATION.detailedBlock().builtInRegistryHolder().key(),
+                        GCBlocks.ALUMINUM_DECORATION.detailedBlock().builtInRegistryHolder().key(),
+                        GCBlocks.METEORIC_IRON_DECORATION.detailedBlock().builtInRegistryHolder().key(),
+                        GCBlocks.DARK_DECORATION.detailedBlock().builtInRegistryHolder().key(),
+                        GCBlocks.MOON_ROCK.builtInRegistryHolder().key(),
+                        GCBlocks.MOON_ROCK_BRICK.builtInRegistryHolder().key(),
+                        GCBlocks.CRACKED_MOON_ROCK_BRICK.builtInRegistryHolder().key(),
+                        GCBlocks.POLISHED_MOON_ROCK.builtInRegistryHolder().key(),
+                        GCBlocks.CHISELED_MOON_ROCK_BRICK.builtInRegistryHolder().key(),
+                        GCBlocks.MOON_ROCK_PILLAR.builtInRegistryHolder().key(),
+                        GCBlocks.LUNASLATE.builtInRegistryHolder().key(),
+                        GCBlocks.COBBLED_MOON_ROCK.builtInRegistryHolder().key(),
+                        GCBlocks.COBBLED_LUNASLATE.builtInRegistryHolder().key(),
+                        GCBlocks.MOON_BASALT.builtInRegistryHolder().key(),
+                        GCBlocks.MOON_BASALT_BRICK.builtInRegistryHolder().key(),
+                        GCBlocks.CRACKED_MOON_BASALT_BRICK.builtInRegistryHolder().key(),
+                        GCBlocks.MARS_STONE.builtInRegistryHolder().key(),
+                        GCBlocks.MARS_COBBLESTONE.builtInRegistryHolder().key()
                 );
 
-        this.tag(BlockTags.MINEABLE_WITH_AXE)
-                .add(GCBlocks.MOON_CHEESE_BLOCK)
-                .add(GCBlocks.MOON_CHEESE_LOG)
-                .add(GCBlocks.LUNAR_CARTOGRAPHY_TABLE)
-                .add(GCBlocks.PARACHEST);
+        this.builder(BlockTags.MINEABLE_WITH_AXE)
+                .add(GCBlocks.MOON_CHEESE_BLOCK.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_CHEESE_LOG.builtInRegistryHolder().key())
+                .add(GCBlocks.LUNAR_CARTOGRAPHY_TABLE.builtInRegistryHolder().key())
+                .add(GCBlocks.PARACHEST.builtInRegistryHolder().key());
 
-        this.tag(BlockTags.MINEABLE_WITH_SHOVEL)
-                .add(GCBlocks.MOON_TURF)
-                .add(GCBlocks.MOON_DIRT)
-                .add(GCBlocks.MOON_DIRT_PATH);
+        this.builder(BlockTags.MINEABLE_WITH_SHOVEL)
+                .add(GCBlocks.MOON_TURF.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_DIRT.builtInRegistryHolder().key())
+                .add(GCBlocks.MOON_DIRT_PATH.builtInRegistryHolder().key());
 
-        this.tag(BlockTags.MINEABLE_WITH_HOE)
-                .add(GCBlocks.MOON_CHEESE_LEAVES)
-                .add(GCBlocks.CAVERNOUS_VINES)
-                .add(GCBlocks.CAVERNOUS_VINES_PLANT);
+        this.builder(BlockTags.MINEABLE_WITH_HOE)
+                .add(GCBlocks.MOON_CHEESE_LEAVES.builtInRegistryHolder().key())
+                .add(GCBlocks.CAVERNOUS_VINES.builtInRegistryHolder().key())
+                .add(GCBlocks.CAVERNOUS_VINES_PLANT.builtInRegistryHolder().key());
 
-        this.tag(BlockTags.SWORD_EFFICIENT)
-                .add(GCBlocks.CAVERNOUS_VINES)
-                .add(GCBlocks.CAVERNOUS_VINES_PLANT);
+        this.builder(BlockTags.SWORD_EFFICIENT)
+                .add(GCBlocks.CAVERNOUS_VINES.builtInRegistryHolder().key())
+                .add(GCBlocks.CAVERNOUS_VINES_PLANT.builtInRegistryHolder().key());
 
-        this.tag(BlockTags.NEEDS_STONE_TOOL)
+        this.builder(BlockTags.NEEDS_STONE_TOOL)
                 .forceAddTag(GCBlockTags.MACHINES)
                 .add(
-                        GCBlocks.IRON_GRATING,
-                        GCBlocks.WALKWAY,
-                        GCBlocks.WIRE_WALKWAY,
-                        GCBlocks.HEAVY_WIRE_WALKWAY,
-                        GCBlocks.FLUID_PIPE_WALKWAY,
-                        GCBlocks.MARS_IRON_ORE,
-                        GCBlocks.ASTEROID_IRON_ORE,
-                        GCBlocks.MOON_COPPER_ORE,
-                        GCBlocks.LUNASLATE_COPPER_ORE,
-                        GCBlocks.MARS_COPPER_ORE,
-                        GCBlocks.VENUS_COPPER_ORE,
-                        GCBlocks.TIN_ORE,
-                        GCBlocks.DEEPSLATE_TIN_ORE,
-                        GCBlocks.MOON_TIN_ORE,
-                        GCBlocks.LUNASLATE_TIN_ORE,
-                        GCBlocks.MARS_TIN_ORE,
-                        GCBlocks.VENUS_TIN_ORE,
-                        GCBlocks.ALUMINUM_ORE,
-                        GCBlocks.DEEPSLATE_ALUMINUM_ORE,
-                        GCBlocks.ASTEROID_ALUMINUM_ORE,
-                        GCBlocks.VENUS_ALUMINUM_ORE,
-                        GCBlocks.MOON_CHEESE_ORE,
-                        GCBlocks.GALENA_ORE,
-                        GCBlocks.SOLAR_ORE,
-                        GCBlocks.RAW_TIN_BLOCK,
-                        GCBlocks.TIN_BLOCK,
-                        GCBlocks.RAW_ALUMINUM_BLOCK,
-                        GCBlocks.ALUMINUM_BLOCK,
-                        GCBlocks.RAW_LEAD_BLOCK,
-                        GCBlocks.LEAD_BLOCK,
-                        GCBlocks.RAW_METEORIC_IRON_BLOCK,
-                        GCBlocks.METEORIC_IRON_BLOCK
+                        GCBlocks.IRON_GRATING.builtInRegistryHolder().key(),
+                        GCBlocks.WALKWAY.builtInRegistryHolder().key(),
+                        GCBlocks.WIRE_WALKWAY.builtInRegistryHolder().key(),
+                        GCBlocks.HEAVY_WIRE_WALKWAY.builtInRegistryHolder().key(),
+                        GCBlocks.FLUID_PIPE_WALKWAY.builtInRegistryHolder().key(),
+                        GCBlocks.MARS_IRON_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.ASTEROID_IRON_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.MOON_COPPER_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.LUNASLATE_COPPER_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.MARS_COPPER_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.VENUS_COPPER_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.TIN_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.DEEPSLATE_TIN_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.MOON_TIN_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.LUNASLATE_TIN_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.MARS_TIN_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.VENUS_TIN_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.ALUMINUM_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.DEEPSLATE_ALUMINUM_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.ASTEROID_ALUMINUM_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.VENUS_ALUMINUM_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.MOON_CHEESE_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.GALENA_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.SOLAR_ORE.builtInRegistryHolder().key(),
+                        GCBlocks.RAW_TIN_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.TIN_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.RAW_ALUMINUM_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.ALUMINUM_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.RAW_LEAD_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.LEAD_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.RAW_METEORIC_IRON_BLOCK.builtInRegistryHolder().key(),
+                        GCBlocks.METEORIC_IRON_BLOCK.builtInRegistryHolder().key()
                 );
 
-        this.tag(BlockTags.NEEDS_IRON_TOOL).add(
-                GCBlocks.SILICON_ORE,
-                GCBlocks.DEEPSLATE_SILICON_ORE,
-                GCBlocks.ASTEROID_SILICON_ORE,
-                GCBlocks.FALLEN_METEOR,
-                GCBlocks.LUNAR_SAPPHIRE_ORE,
-                GCBlocks.SILICON_BLOCK
+        this.builder(BlockTags.NEEDS_IRON_TOOL).add(
+                GCBlocks.SILICON_ORE.builtInRegistryHolder().key(),
+                GCBlocks.DEEPSLATE_SILICON_ORE.builtInRegistryHolder().key(),
+                GCBlocks.ASTEROID_SILICON_ORE.builtInRegistryHolder().key(),
+                GCBlocks.FALLEN_METEOR.builtInRegistryHolder().key(),
+                GCBlocks.LUNAR_SAPPHIRE_ORE.builtInRegistryHolder().key(),
+                GCBlocks.SILICON_BLOCK.builtInRegistryHolder().key()
         );
 
-        this.tag(BlockTags.NEEDS_DIAMOND_TOOL).add(
-                GCBlocks.DESH_ORE,
-                GCBlocks.ILMENITE_ORE,
-                GCBlocks.RAW_DESH_BLOCK,
-                GCBlocks.DESH_BLOCK,
-                GCBlocks.RAW_TITANIUM_BLOCK,
-                GCBlocks.TITANIUM_BLOCK
+        this.builder(BlockTags.NEEDS_DIAMOND_TOOL).add(
+                GCBlocks.DESH_ORE.builtInRegistryHolder().key(),
+                GCBlocks.ILMENITE_ORE.builtInRegistryHolder().key(),
+                GCBlocks.RAW_DESH_BLOCK.builtInRegistryHolder().key(),
+                GCBlocks.DESH_BLOCK.builtInRegistryHolder().key(),
+                GCBlocks.RAW_TITANIUM_BLOCK.builtInRegistryHolder().key(),
+                GCBlocks.TITANIUM_BLOCK.builtInRegistryHolder().key()
         );
 
-        var replaceableTagAppender = this.tag(BlockTags.REPLACEABLE);
+        var replaceableTagAppender = this.builder(BlockTags.REPLACEABLE);
         provider.lookupOrThrow(Registries.BLOCK)
                 .filterElements(block -> BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(Constant.MOD_ID) && block.defaultBlockState().canBeReplaced())
                 .listElementIds()
                 .forEach(replaceableTagAppender::add);
     }
 
-    protected FabricTagProvider<Block>.@NotNull FabricTagBuilder tag(TagKey<Block> tag) {
-        return this.getOrCreateTagBuilder(tag);
-    }
 }

@@ -1,10 +1,9 @@
 {
   "required": true,
   "package": "dev.galacticraft.impl.internal.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_25",
   "mixins": [
     "LevelCelestialBodyMixin",
-    "LevelTimeAccessMixin",
     "MinecraftServerMixin",
     "gear.LivingEntityMixin",
     "gear.PlayerListMixin",
@@ -19,17 +18,15 @@
     "oxygen.LevelChunkSectionMixin",
     "oxygen.LevelMixin",
     "oxygen.ProtoChunkMixin",
+    "oxygen.ServerChunkCacheMixin",
     "research.AdvancementRewardsMixin",
     "research.ServerPlayerMixin"
   ],
   "client": [
     "client.AbstractClientPlayerEntityMixin",
     "client.AbstractContainerScreenMixin",
-    "client.ClientLevelMixin",
     "client.ClientPlayNetworkHandlerMixin",
-    "client.FogRendererMixin",
     "client.InventoryScreenMixin",
-    "client.LevelRendererMixin",
     "client.MinecraftClientMixin",
     "client.ParticleAccessor",
     "client.ParticleManagerMixin",

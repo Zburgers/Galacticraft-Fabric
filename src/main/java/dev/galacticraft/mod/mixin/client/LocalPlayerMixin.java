@@ -38,7 +38,7 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.player.Input;
+import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -60,7 +60,7 @@ public abstract class LocalPlayerMixin extends AbstractClientPlayer {
     @Final
     protected Minecraft minecraft;
     @Shadow
-    public Input input;
+    public ClientInput input;
 
     public LocalPlayerMixin(ClientLevel clientLevel, GameProfile gameProfile) {
         super(clientLevel, gameProfile);
@@ -70,8 +70,10 @@ public abstract class LocalPlayerMixin extends AbstractClientPlayer {
     private void gcRocketJumpCheck(CallbackInfo ci) {
         if (this.isPassenger() && this.getVehicle() instanceof ControllableEntity controllable) {
             boolean invertControls = this.minecraft.options.getCameraType().isFirstPerson();
-            controllable.inputTick(input.leftImpulse, input.forwardImpulse, input.up, input.down, input.left, input.right, input.jumping, input.shiftKeyDown, invertControls);
-            ClientPlayNetworking.send(new ControlEntityPayload(input.leftImpulse, input.forwardImpulse, input.up, input.down, input.left, input.right, input.jumping, input.shiftKeyDown, invertControls));
+            var direction = this.input.getMoveVector();
+            var keys = this.input.keyPresses;
+            controllable.inputTick(direction.x, direction.y, keys.forward(), keys.backward(), keys.left(), keys.right(), keys.jump(), keys.shift(), invertControls);
+            ClientPlayNetworking.send(new ControlEntityPayload(direction.x, direction.y, keys.forward(), keys.backward(), keys.left(), keys.right(), keys.jump(), keys.shift(), invertControls));
         }
     }
 
@@ -102,7 +104,8 @@ public abstract class LocalPlayerMixin extends AbstractClientPlayer {
     }
 
     @Inject(method = "startRiding", at = @At("TAIL"), cancellable = true)
-    private void gc$enterAdvancedVehicle(Entity vehicle, boolean bl, CallbackInfoReturnable<Boolean> cir) {
+    private void gc$enterAdvancedVehicle(Entity vehicle, boolean force, boolean sendEventAndTriggers, CallbackInfoReturnable<Boolean> cir) {
+        if (!cir.getReturnValue()) return;
         if (vehicle instanceof RocketEntity) {
             this.minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         } else if (vehicle instanceof AbstractLanderEntity) {

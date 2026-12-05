@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.block.entity.networked;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.api.block.entity.Pullable;
 import dev.galacticraft.mod.content.GCBlockEntityTypes;
@@ -29,7 +31,7 @@ import dev.galacticraft.mod.content.GCBlocks;
 import dev.galacticraft.mod.content.block.special.fluidpipe.PipeBlockEntity;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -56,28 +58,25 @@ public class GlassFluidPipeBlockEntity extends PipeBlockEntity implements Pullab
     }
 
     @Override
-    protected void loadAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
-        super.loadAdditional(nbt, registryLookup);
-        this.readPullNbt(nbt);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.readPullNbt(input);
 
         // Only sent to the client, never saved
-        this.displayedFluid = nbt.contains(Constant.Nbt.DISPLAYED_FLUID)
-                ? FluidVariant.CODEC.parse(registryLookup.createSerializationContext(NbtOps.INSTANCE), nbt.get(Constant.Nbt.DISPLAYED_FLUID)).result().orElse(FluidVariant.blank())
-                : FluidVariant.blank();
+        this.displayedFluid = input.read(Constant.Nbt.DISPLAYED_FLUID, FluidVariant.CODEC).orElse(FluidVariant.blank());
     }
 
     @Override
-    protected void saveAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
-        super.saveAdditional(nbt, registryLookup);
-        this.writePullNbt(nbt);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        this.writePullNbt(output);
     }
 
     @Override
     public @NotNull CompoundTag getUpdateTag(HolderLookup.Provider registryLookup) {
         CompoundTag nbt = super.getUpdateTag(registryLookup);
         if (!this.displayedFluid.isBlank()) {
-            FluidVariant.CODEC.encodeStart(registryLookup.createSerializationContext(NbtOps.INSTANCE), this.displayedFluid).result()
-                    .ifPresent(tag -> nbt.put(Constant.Nbt.DISPLAYED_FLUID, tag));
+            nbt.store(Constant.Nbt.DISPLAYED_FLUID, FluidVariant.CODEC, registryLookup.createSerializationContext(NbtOps.INSTANCE), this.displayedFluid);
         }
         return nbt;
     }
@@ -107,7 +106,7 @@ public class GlassFluidPipeBlockEntity extends PipeBlockEntity implements Pullab
     public void setDisplayedFluid(@NotNull FluidVariant fluid) {
         if (this.displayedFluid.equals(fluid)) return;
         this.displayedFluid = fluid;
-        if (this.level != null && !this.level.isClientSide) {
+        if (this.level != null && !this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.getBlockPos(), this.getBlockState(), this.getBlockState(), Block.UPDATE_CLIENTS);
         }
     }

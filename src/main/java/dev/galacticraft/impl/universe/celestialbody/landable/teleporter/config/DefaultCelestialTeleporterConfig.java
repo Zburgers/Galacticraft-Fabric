@@ -27,7 +27,7 @@ import dev.galacticraft.api.universe.celestialbody.landable.teleporter.config.Ce
 
 public class DefaultCelestialTeleporterConfig implements CelestialTeleporterConfig {
     public static final DefaultCelestialTeleporterConfig INSTANCE = new DefaultCelestialTeleporterConfig();
-    public static final Codec<DefaultCelestialTeleporterConfig> CODEC = Codec.unit(INSTANCE);
+    public static final Codec<DefaultCelestialTeleporterConfig> CODEC = com.mojang.serialization.MapCodec.unit(INSTANCE).codec();
 
     private DefaultCelestialTeleporterConfig() {
     }

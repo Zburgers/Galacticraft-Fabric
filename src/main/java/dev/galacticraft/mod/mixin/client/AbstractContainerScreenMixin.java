@@ -30,7 +30,7 @@ import dev.galacticraft.mod.accessor.GCCreativeGuiSlots;
 import dev.galacticraft.mod.util.DrawableUtil;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
@@ -47,8 +47,8 @@ public abstract class AbstractContainerScreenMixin extends Screen {
         super(null);
     }
 
-    @WrapOperation(method = "renderSlot", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;renderItem(Lnet/minecraft/world/item/ItemStack;III)V"))
-    private void renderItemMirrored(GuiGraphics graphics, ItemStack itemStack, int x, int y, int z, Operation<Void> original, @Local Slot slot) {
+    @WrapOperation(method = "extractSlot", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;item(Lnet/minecraft/world/item/ItemStack;III)V"))
+    private void renderItemMirrored(GuiGraphicsExtractor graphics, ItemStack itemStack, int x, int y, int z, Operation<Void> original, @Local Slot slot) {
         if (slot instanceof MirroredSlot) {
             DrawableUtil.renderItemMirrored(graphics, itemStack, x, y, z);
         } else {
@@ -57,15 +57,15 @@ public abstract class AbstractContainerScreenMixin extends Screen {
     }
 
     @Inject(
-            method = "render(Lnet/minecraft/client/gui/GuiGraphics;IIF)V",
+            method = "extractContents",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;renderLabels(Lnet/minecraft/client/gui/GuiGraphics;II)V",
+                    target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;extractSlotHighlightFront(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
                     shift = At.Shift.BEFORE,
                     ordinal = 0
             )
     )
-    private void gc$beforeCarried(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    private void gc$beforeCarried(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if ((Object)this instanceof GCCreativeGuiSlots gc) {
             gc.gc$renderGcSlots(graphics, mouseX, mouseY);
         }

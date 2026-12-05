@@ -24,25 +24,19 @@ package dev.galacticraft.mod.content.advancements.critereon;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import dev.galacticraft.machinelib.api.component.MLDataComponents;
 import dev.galacticraft.mod.content.item.OxygenTankItem;
-import net.minecraft.advancements.critereon.MinMaxBounds;
-import net.minecraft.advancements.critereon.SingleComponentItemPredicate;
-import net.minecraft.core.component.DataComponentType;
+import net.minecraft.advancements.predicates.MinMaxBounds;
+import net.minecraft.core.component.DataComponentGetter;
+import net.minecraft.core.component.predicates.DataComponentPredicate;
 import net.minecraft.world.item.ItemStack;
 
 
-public record ItemFullTankPredicate(MinMaxBounds.Ints amount) implements SingleComponentItemPredicate<Long> {
+public record ItemFullTankPredicate(MinMaxBounds.Ints amount) implements DataComponentPredicate {
     public static final Codec<ItemFullTankPredicate> CODEC = RecordCodecBuilder.create(instance -> instance.group(MinMaxBounds.Ints.CODEC.optionalFieldOf("machinelib:amount", MinMaxBounds.Ints.ANY).forGetter(ItemFullTankPredicate::amount)).apply(instance, ItemFullTankPredicate::new));
 
     @Override
-    public DataComponentType<Long> componentType() {
-        return MLDataComponents.AMOUNT;
-    }
-
-    @Override
-    public boolean matches(ItemStack itemStack, Long amount) {
-        if (itemStack.getItem() instanceof OxygenTankItem) {
+    public boolean matches(DataComponentGetter components) {
+        if (components instanceof ItemStack itemStack && itemStack.getItem() instanceof OxygenTankItem) {
             var storage = OxygenTankItem.getStorage(itemStack);
             return storage.getAmount() == storage.getCapacity();
         }

@@ -71,7 +71,7 @@ public class SealerManager {
     }
 
     public void updateSealedBlocks() {
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
 
         // If the level is breathable oxygen sealers don't change anything
         if (level.getDefaultBreathable()) return;
@@ -150,13 +150,13 @@ public class SealerManager {
 
     public void addSealer(OxygenSealerBlockEntity sealer) {
         BlockPos pos = sealer.getBlockPos();
-        Constant.LOGGER.info("Adding sealer at {} in dimension {}", pos, level.dimension().location());
+        Constant.LOGGER.info("Adding sealer at {} in dimension {}", pos, level.dimension().identifier());
         this.sealers.put(pos, sealer);
     }
 
     public void removeSealer(OxygenSealerBlockEntity sealer) {
         BlockPos pos = sealer.getBlockPos();
-        Constant.LOGGER.info("Removing sealer at {} in dimension {}", pos, level.dimension().location());
+        Constant.LOGGER.info("Removing sealer at {} in dimension {}", pos, level.dimension().identifier());
         this.sealers.remove(pos);
     }
 

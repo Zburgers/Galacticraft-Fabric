@@ -55,51 +55,23 @@ public interface DefaultCompressingDisplay extends SimpleGridMenuDisplay {
 
     boolean isShapeless();
 
-    enum Serializer implements DisplaySerializer<DefaultCompressingDisplay> {
-        INSTANCE;
+    @Override
+    default java.util.Optional<net.minecraft.resources.Identifier> getDisplayLocation() {
+        return java.util.Optional.empty();
+    }
 
-        @Override
-        public CompoundTag save(CompoundTag tag, DefaultCompressingDisplay display) {
-            tag.putBoolean(Constant.Nbt.SHAPELESS, display.isShapeless());
-            tag.putInt(Constant.Nbt.PROCESSING_TIME, display.getProcessingTime());
+    DisplaySerializer<DefaultCompressingDisplay> SERIALIZER = REIDisplayCodecs.serializer(
+            com.mojang.serialization.codecs.RecordCodecBuilder.mapCodec(instance -> instance.group(
+                    REIDisplayCodecs.INGREDIENTS.fieldOf("inputs").forGetter(DefaultCompressingDisplay::getInputEntries),
+                    REIDisplayCodecs.INGREDIENTS.fieldOf("outputs").forGetter(DefaultCompressingDisplay::getOutputEntries),
+                    com.mojang.serialization.Codec.INT.fieldOf("processing_time").forGetter(DefaultCompressingDisplay::getProcessingTime),
+                    com.mojang.serialization.Codec.BOOL.fieldOf("shapeless").forGetter(DefaultCompressingDisplay::isShapeless)
+            ).apply(instance, (inputs, outputs, time, shapeless) -> shapeless
+                    ? new DefaultShapelessCompressingDisplay(inputs, outputs, time)
+                    : new DefaultShapedCompressingDisplay(inputs, outputs, time))));
 
-            ListTag list = new ListTag();
-            for (EntryIngredient inputEntry : display.getInputEntries()) {
-                list.add(inputEntry.saveIngredient());
-            }
-            tag.put(Constant.Nbt.INPUTS, list);
-
-            list = new ListTag();
-            for (EntryIngredient outputEntry : display.getOutputEntries()) {
-                list.add(outputEntry.saveIngredient());
-            }
-            tag.put(Constant.Nbt.OUTPUTS, list);
-
-            return tag;
-        }
-
-        @Override
-        public DefaultCompressingDisplay read(CompoundTag tag) {
-            List<EntryIngredient> inputs = new ArrayList<>();
-            List<EntryIngredient> outputs = new ArrayList<>();
-
-            ListTag list = tag.getList(Constant.Nbt.INPUTS, Tag.TAG_LIST);
-            for (Tag element : list) {
-                inputs.add(EntryIngredient.read((ListTag) element));
-            }
-
-            list = tag.getList(Constant.Nbt.OUTPUTS, Tag.TAG_LIST);
-            for (Tag element : list) {
-                outputs.add(EntryIngredient.read((ListTag) element));
-            }
-
-            int processingTime = tag.getInt(Constant.Nbt.PROCESSING_TIME);
-
-            if (tag.getBoolean(Constant.Nbt.SHAPELESS)) {
-                return new DefaultShapelessCompressingDisplay(inputs, outputs, processingTime);
-            } else {
-                return new DefaultShapedCompressingDisplay(inputs, outputs, processingTime);
-            }
-        }
+    @Override
+    default DisplaySerializer<DefaultCompressingDisplay> getSerializer() {
+        return SERIALIZER;
     }
 }

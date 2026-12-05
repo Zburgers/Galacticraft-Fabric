@@ -22,111 +22,136 @@
 
 package dev.galacticraft.mod.client.render.item;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.serialization.MapCodec;
 import dev.galacticraft.api.component.GCDataComponents;
-import dev.galacticraft.api.entity.rocket.render.RocketPartRendererRegistry;
 import dev.galacticraft.api.rocket.RocketData;
 import dev.galacticraft.api.rocket.RocketPrefabs;
-import dev.galacticraft.mod.content.GCEntityTypes;
-import dev.galacticraft.mod.content.entity.vehicle.RocketEntity;
-import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
-import net.minecraft.client.Minecraft;
+import dev.galacticraft.mod.client.render.rocket.GalacticraftRocketPartRenderers;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.client.resources.model.ResolvableModel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
 
-public class RocketItemRenderer implements BuiltinItemRendererRegistry.DynamicItemRenderer {
-    private final RocketEntity rocket = new RocketEntity(GCEntityTypes.ROCKET, null); // Fake rocket entity for rendering
+import java.util.function.Consumer;
+
+public final class RocketItemRenderer implements ItemModel, SpecialModelRenderer<RocketData> {
+    private static final Vector3fc[] EXTENTS = {
+            new Vector3f(-1.25F, 0.0F, -1.25F), new Vector3f(-1.25F, 0.0F, 1.25F),
+            new Vector3f(1.25F, 0.0F, -1.25F), new Vector3f(1.25F, 0.0F, 1.25F),
+            new Vector3f(-1.25F, 4.6F, -1.25F), new Vector3f(-1.25F, 4.6F, 1.25F),
+            new Vector3f(1.25F, 4.6F, -1.25F), new Vector3f(1.25F, 4.6F, 1.25F)
+    };
+    private final Matrix4fc transformation;
+
+    private RocketItemRenderer(Matrix4fc transformation) {
+        this.transformation = new Matrix4f(transformation);
+    }
 
     @Override
-    public void render(ItemStack stack, ItemDisplayContext mode, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
-        RocketData data = stack.has(GCDataComponents.ROCKET_DATA) ? stack.get(GCDataComponents.ROCKET_DATA) : RocketPrefabs.MISSING;
-        ClientLevel level = Minecraft.getInstance().level;
-        rocket.setLevel(level);
-        rocket.setData(data);
-        rocket.setOldPosAndRot();
-        matrices.pushPose();
+    public void update(ItemStackRenderState output, ItemStack item, ItemModelResolver resolver, ItemDisplayContext mode,
+                       @Nullable ClientLevel level, @Nullable ItemOwner owner, int seed) {
+        RocketData data = this.extractArgument(item);
+        output.appendModelIdentityElement(this);
+        output.appendModelIdentityElement(data);
+        if (level != null && mode == ItemDisplayContext.GUI) output.setAnimated();
+        var layer = output.newLayer();
+        layer.setExtents(() -> EXTENTS);
+        layer.setUsesBlockLight(true);
+        layer.setLocalTransform(this.transform(mode, level != null ? level.getGameTime() : 0L));
+        layer.setupSpecialModel(this, data);
+    }
 
+    private Matrix4fc transform(ItemDisplayContext mode, long gameTime) {
+        PoseStack matrices = new PoseStack();
+        matrices.translate(0.5F, 0.5F, 0.5F);
+        matrices.mulPose(this.transformation);
         switch (mode) {
-            case ItemDisplayContext.THIRD_PERSON_LEFT_HAND:
+            case THIRD_PERSON_LEFT_HAND:
                 matrices.mulPose(Axis.XP.rotation(Mth.HALF_PI - 0.2F));
                 matrices.mulPose(Axis.ZN.rotation(Mth.HALF_PI - 0.4F));
                 matrices.mulPose(Axis.YP.rotation(Mth.PI));
                 matrices.translate(-0.4F, 0.0F, 0.5F);
                 break;
-            case ItemDisplayContext.THIRD_PERSON_RIGHT_HAND:
+            case THIRD_PERSON_RIGHT_HAND:
                 matrices.mulPose(Axis.XP.rotation(Mth.HALF_PI - 0.2F));
                 matrices.mulPose(Axis.ZN.rotation(Mth.HALF_PI + 0.2F));
                 matrices.mulPose(Axis.YP.rotation(Mth.PI));
                 matrices.translate(0.1F, -1.6F, 0.5F);
                 break;
-            case ItemDisplayContext.FIRST_PERSON_LEFT_HAND:
-            case ItemDisplayContext.FIRST_PERSON_RIGHT_HAND:
+            case FIRST_PERSON_LEFT_HAND:
+            case FIRST_PERSON_RIGHT_HAND:
                 matrices.scale(2.0F, 2.0F, 2.0F);
                 matrices.mulPose(Axis.YP.rotationDegrees(45));
                 matrices.mulPose(Axis.XP.rotation(Mth.HALF_PI + 0.2F));
                 matrices.mulPose(Axis.ZN.rotation(0.65F));
                 matrices.translate(0.5F, -2.0F, -2.0F);
                 break;
-            case ItemDisplayContext.GUI:
+            case GUI:
                 matrices.translate(0.7F, 0.35F, 0.0F);
                 matrices.scale(0.25F, 0.25F, 0.25F);
                 matrices.mulPose(Axis.ZP.rotationDegrees(55));
                 matrices.mulPose(Axis.XP.rotationDegrees(45));
-                matrices.mulPose(Axis.YP.rotation((float) (level.getGameTime() * 66.666666666666 / 1000.0F)));
+                matrices.mulPose(Axis.YP.rotation(gameTime / 15.0F));
                 break;
-            case ItemDisplayContext.FIXED:
+            case FIXED:
                 matrices.translate(0.5F, 0.0F, 0.4F);
                 matrices.scale(0.25F, 0.25F, 0.25F);
                 break;
-            case ItemDisplayContext.GROUND:
+            case GROUND:
             default:
                 matrices.translate(0.5F, 0.5F, 0.5F);
                 matrices.scale(0.2F, 0.2F, 0.2F);
         }
-        RenderSystem.setShaderTexture(0, InventoryMenu.BLOCK_ATLAS);
+        return new Matrix4f(matrices.last().pose());
+    }
 
-        data.engine().ifPresent(part -> {
-            matrices.pushPose();
-            RocketPartRendererRegistry.INSTANCE.getRenderer(part.key()).render(level, matrices, rocket, vertexConsumers, 0, light, overlay);
-            matrices.popPose();
-        });
+    @Override
+    public void submit(@Nullable RocketData data, PoseStack pose, SubmitNodeCollector collector, int light, int overlay,
+                       boolean foil, int outlineColor) {
+        GalacticraftRocketPartRenderers.submit(pose, data == null ? RocketPrefabs.MISSING : data, collector, light, overlay);
+    }
 
-        matrices.translate(0.0F, 0.5F, 0.0F);
+    @Override
+    public void getExtents(Consumer<Vector3fc> output) {
+        for (Vector3fc corner : EXTENTS) output.accept(corner);
+    }
 
-        data.booster().ifPresent(part -> {
-            matrices.pushPose();
-            RocketPartRendererRegistry.INSTANCE.getRenderer(part.key()).render(level, matrices, rocket, vertexConsumers, 0, light, overlay);
-            matrices.popPose();
-        });
+    @Override
+    public RocketData extractArgument(ItemStack stack) {
+        return stack.getOrDefault(GCDataComponents.ROCKET_DATA, RocketPrefabs.MISSING);
+    }
 
-        data.fin().ifPresent(part -> {
-            matrices.pushPose();
-            RocketPartRendererRegistry.INSTANCE.getRenderer(part.key()).render(level, matrices, rocket, vertexConsumers, 0, light, overlay);
-            matrices.popPose();
-        });
+    public enum Unbaked implements ItemModel.Unbaked {
+        INSTANCE;
 
-        matrices.translate(0.0F, 1.0F, 0.0F);
+        public static final MapCodec<Unbaked> CODEC = MapCodec.unit(INSTANCE);
 
-        data.body().ifPresent(part -> {
-            matrices.pushPose();
-            RocketPartRendererRegistry.INSTANCE.getRenderer(part.key()).render(level, matrices, rocket, vertexConsumers, 0, light, overlay);
-            matrices.popPose();
-        });
+        @Override
+        public MapCodec<Unbaked> type() {
+            return CODEC;
+        }
 
-        matrices.translate(0.0F, 1.75F, 0.0F);
+        @Override
+        public void resolveDependencies(ResolvableModel.Resolver resolver) {
+        }
 
-        data.cone().ifPresent(part -> {
-            matrices.pushPose();
-            RocketPartRendererRegistry.INSTANCE.getRenderer(part.key()).render(level, matrices, rocket, vertexConsumers, 0, light, overlay);
-            matrices.popPose();
-        });
-
-        matrices.popPose();
+        @Override
+        public ItemModel bake(ItemModel.BakingContext context, Matrix4fc transformation) {
+            return new RocketItemRenderer(transformation);
+        }
     }
 }

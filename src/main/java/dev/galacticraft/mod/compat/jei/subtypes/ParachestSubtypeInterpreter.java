@@ -38,8 +38,4 @@ public class ParachestSubtypeInterpreter implements ISubtypeInterpreter<ItemStac
         return color != null ? color.getName() : "";
     }
 
-    @Override
-    public String getLegacyStringSubtypeInfo(ItemStack itemStack, UidContext context) {
-        return "";
-    }
 }

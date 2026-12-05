@@ -28,30 +28,30 @@ import dev.galacticraft.mod.api.data.recipe.GCShapedRecipeBuilder;
 import dev.galacticraft.mod.api.data.recipe.GCShapelessRecipeBuilder;
 import dev.galacticraft.mod.content.GCBlocks;
 import dev.galacticraft.mod.content.item.GCItems;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
 /**
  * Ingot and raw ore recipes
  */
-public class GCOreRecipeProvider extends FabricRecipeProvider {
+public class GCOreRecipeProvider extends RecipeProvider {
 
-    public GCOreRecipeProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> lookup) {
-        super(output, lookup);
+    public GCOreRecipeProvider(HolderLookup.Provider lookup, RecipeOutput output) {
+        super(lookup, output);
     }
 
     @Override
-    public void buildRecipes(RecipeOutput output) {
+    public void buildRecipes() {
+        RecipeOutput output = this.output;
         // Ore Smelting and Blasting
         oreSmeltingAndBlasting(output, List.of(GCBlocks.MARS_IRON_ORE, GCBlocks.ASTEROID_IRON_ORE), Items.IRON_INGOT, 0.7f, 100);
         oreSmeltingAndBlasting(output, List.of(GCBlocks.MOON_COPPER_ORE, GCBlocks.LUNASLATE_COPPER_ORE, GCBlocks.MARS_COPPER_ORE, GCBlocks.VENUS_COPPER_ORE), Items.COPPER_INGOT, 0.7f, 100);
@@ -94,10 +94,6 @@ public class GCOreRecipeProvider extends FabricRecipeProvider {
         crystalBlockStorageRecipe(output, GCItems.OLIVINE_SHARD, RecipeCategory.MISC, GCBlocks.OLIVINE_BLOCK, "olivine_block_from_shards", null, true);
     }
 
-    @Override
-    public String getName() {
-        return "Ore Recipes";
-    }
 
     private static void oreSmeltingAndBlasting(RecipeOutput output, List<ItemLike> inputs, ItemLike result, float experience, int time) {
         String groupName = getItemName(result);
@@ -107,7 +103,7 @@ public class GCOreRecipeProvider extends FabricRecipeProvider {
         for (ItemLike input : inputs) {
             Ingredient ingredient = Ingredient.of(input);
             String hasName = getHasName(input);
-            var criterion = has(input);
+            var criterion = InventoryChangeTrigger.TriggerInstance.hasItems(input);
             String itemName = getItemName(input);
 
             GCCookingRecipeBuilder.smelting(ingredient, RecipeCategory.MISC, result, experience, time * 2)
@@ -137,7 +133,7 @@ public class GCOreRecipeProvider extends FabricRecipeProvider {
                 .pattern("###")
                 .pattern("###")
                 .group(compactingGroup)
-                .unlockedBy(getHasName(baseItem), has(baseItem))
+                .unlockedBy(getHasName(baseItem), InventoryChangeTrigger.TriggerInstance.hasItems(baseItem))
                 .emiDefaultRecipe(compactingGroup == null)
                 .save(output, Constant.id(compactingId));
 
@@ -145,7 +141,7 @@ public class GCOreRecipeProvider extends FabricRecipeProvider {
         GCShapelessRecipeBuilder.crafting(reverseCategory, baseItem, 9)
                 .requires(compactItem)
                 .group(reverseGroup)
-                .unlockedBy(getHasName(compactItem), has(compactItem))
+                .unlockedBy(getHasName(compactItem), InventoryChangeTrigger.TriggerInstance.hasItems(compactItem))
                 .emiDefaultRecipe(reverseGroup == null)
                 .save(output, Constant.id(reverseId));
     }
@@ -156,7 +152,7 @@ public class GCOreRecipeProvider extends FabricRecipeProvider {
                 .pattern("##")
                 .pattern("##")
                 .group(compactingGroup)
-                .unlockedBy(getHasName(baseItem), has(baseItem))
+                .unlockedBy(getHasName(baseItem), InventoryChangeTrigger.TriggerInstance.hasItems(baseItem))
                 .emiDefaultRecipe(emiDefaultRecipe)
                 .save(output, Constant.id(compactingId));
     }

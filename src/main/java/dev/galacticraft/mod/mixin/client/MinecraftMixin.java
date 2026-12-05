@@ -44,6 +44,6 @@ public class MinecraftMixin {
     @ModifyExpressionValue(method = "getSituationalMusic", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;dimension()Lnet/minecraft/resources/ResourceKey;", ordinal = 1))
     private ResourceKey<Level> galacticraft$preventCreativeMusic(ResourceKey<Level> original) {
         // Return Level.NETHER to prevent the creative music from playing
-        return original.location().getNamespace().equals(Constant.MOD_ID) ? Level.NETHER : original;
+        return original.identifier().getNamespace().equals(Constant.MOD_ID) ? Level.NETHER : original;
     }
 }

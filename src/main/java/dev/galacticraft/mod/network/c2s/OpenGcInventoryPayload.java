@@ -30,14 +30,14 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.SimpleMenuProvider;
 import org.jetbrains.annotations.NotNull;
 
 public record OpenGcInventoryPayload() implements C2SPayload {
     public static final OpenGcInventoryPayload INSTANCE = new OpenGcInventoryPayload();
     public static final StreamCodec<ByteBuf, OpenGcInventoryPayload> STREAM_CODEC = StreamCodec.unit(INSTANCE);
-    public static final ResourceLocation ID = Constant.id("open_gc_inventory");
+    public static final Identifier ID = Constant.id("open_gc_inventory");
     public static final Type<OpenGcInventoryPayload> TYPE = new Type<>(ID);
 
     @Override

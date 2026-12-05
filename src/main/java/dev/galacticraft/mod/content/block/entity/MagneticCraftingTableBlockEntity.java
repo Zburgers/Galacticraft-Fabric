@@ -24,21 +24,21 @@ package dev.galacticraft.mod.content.block.entity;
 
 import dev.galacticraft.mod.content.GCBlockEntityTypes;
 import dev.galacticraft.mod.screen.MagneticCraftingMenu;
-import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.base.SidedStorageBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.ContainerHelper;
-import net.minecraft.world.ContainerListener;
+import net.minecraft.world.Container;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.StackedContents;
+import net.minecraft.world.entity.player.StackedItemContents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
@@ -49,6 +49,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 public class MagneticCraftingTableBlockEntity extends BaseContainerBlockEntity implements CraftingContainer, WorldlyContainer, SidedStorageBlockEntity {
@@ -57,7 +58,7 @@ public class MagneticCraftingTableBlockEntity extends BaseContainerBlockEntity i
     public static final int CONTAINER_SIZE = CONTAINER_WIDTH * CONTAINER_HEIGHT;
     private static final int[] SLOTS = IntStream.range(0, CONTAINER_SIZE).toArray();
 
-    private final List<ContainerListener> listeners = new ArrayList<>();
+    private final List<Consumer<Container>> listeners = new ArrayList<>();
     private NonNullList<ItemStack> items = NonNullList.withSize(CONTAINER_SIZE, ItemStack.EMPTY);
 
     public MagneticCraftingTableBlockEntity(BlockPos pos, BlockState state) {
@@ -65,16 +66,16 @@ public class MagneticCraftingTableBlockEntity extends BaseContainerBlockEntity i
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registryLookup) {
-        super.loadAdditional(tag, registryLookup);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
         this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
-        ContainerHelper.loadAllItems(tag, this.items, registryLookup);
+        ContainerHelper.loadAllItems(input, this.items);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registryLookup) {
-        super.saveAdditional(tag, registryLookup);
-        ContainerHelper.saveAllItems(tag, this.items, registryLookup);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        ContainerHelper.saveAllItems(output, this.items);
     }
 
     @Override
@@ -113,9 +114,9 @@ public class MagneticCraftingTableBlockEntity extends BaseContainerBlockEntity i
     }
 
     @Override
-    public void fillStackedContents(StackedContents stackedContents) {
+    public void fillStackedContents(StackedItemContents stackedContents) {
         for (ItemStack stack : this.items) {
-            stackedContents.accountSimpleStack(stack);
+            stackedContents.accountStack(stack);
         }
     }
 
@@ -126,7 +127,7 @@ public class MagneticCraftingTableBlockEntity extends BaseContainerBlockEntity i
 
     @Override
     public @NotNull Storage<ItemVariant> getItemStorage(@Nullable Direction side) {
-        return InventoryStorage.of(this, side);
+        return ContainerStorage.of(this, side);
     }
 
     @Override
@@ -148,16 +149,16 @@ public class MagneticCraftingTableBlockEntity extends BaseContainerBlockEntity i
     @Override
     public void setChanged() {
         super.setChanged();
-        for (ContainerListener listener : List.copyOf(this.listeners)) {
-            listener.containerChanged(this);
+        for (Consumer<Container> listener : List.copyOf(this.listeners)) {
+            listener.accept(this);
         }
     }
 
-    public void addListener(ContainerListener listener) {
+    public void addListener(Consumer<Container> listener) {
         this.listeners.add(listener);
     }
 
-    public void removeListener(ContainerListener listener) {
+    public void removeListener(Consumer<Container> listener) {
         this.listeners.remove(listener);
     }
 }

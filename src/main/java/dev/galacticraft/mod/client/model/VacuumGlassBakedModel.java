@@ -22,32 +22,25 @@
 
 package dev.galacticraft.mod.client.model;
 
-import dev.galacticraft.mod.Constant;
-import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView;
-import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
-import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.Material;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadTransform;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.Collections;
 import java.util.List;
-import java.util.function.Function;
-import java.util.function.Supplier;
 
-public class VacuumGlassBakedModel implements BakedModel {
+public class VacuumGlassBakedModel implements BlockStateModel {
 
     private static final float PANE_INSET = 6.0f / 16.0f;
     private static final float INNER_FRAME_INSET = 5.0f / 16.0f;
@@ -55,62 +48,30 @@ public class VacuumGlassBakedModel implements BakedModel {
     private static final float FRAME_INSET = 4.0f / 16.0f;
     private static final float FRAME_THICKNESS = 2.0f / 16.0f;
 
-    private final TextureAtlasSprite glass;
-    private final TextureAtlasSprite frame;
+    private final Material.Baked glass;
+    private final Material.Baked frame;
 
-    public VacuumGlassBakedModel(Function<Material, TextureAtlasSprite> textureGetter) {
-        this.glass = textureGetter.apply(new Material(InventoryMenu.BLOCK_ATLAS, Constant.id("block/vacuum_glass_vanilla")));
-        this.frame = textureGetter.apply(new Material(InventoryMenu.BLOCK_ATLAS, Constant.id("block/aluminum_decoration")));
+    public VacuumGlassBakedModel(Material.Baked glass, Material.Baked frame) {
+        this.glass = glass;
+        this.frame = frame;
     }
 
     @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction face, RandomSource random) {
-        return Collections.emptyList();
+    public void collectParts(RandomSource random, List<BlockStateModelPart> output) {
     }
 
     @Override
-    public boolean useAmbientOcclusion() {
-        return true;
-    }
-
-    @Override
-    public boolean isGui3d() {
-        return true;
-    }
-
-    @Override
-    public boolean usesBlockLight() {
-        return true;
-    }
-
-    @Override
-    public boolean isCustomRenderer() {
-        return false;
-    }
-
-    @Override
-    public TextureAtlasSprite getParticleIcon() {
+    public Material.Baked particleMaterial() {
         return this.glass;
     }
 
     @Override
-    public ItemTransforms getTransforms() {
-        return ItemTransforms.NO_TRANSFORMS;
+    public int materialFlags() {
+        return BakedQuad.FLAG_TRANSLUCENT;
     }
 
     @Override
-    public ItemOverrides getOverrides() {
-        return ItemOverrides.EMPTY;
-    }
-
-    @Override
-    public boolean isVanillaAdapter() {
-        return false;
-    }
-
-    @Override
-    public void emitBlockQuads(BlockAndTintGetter blockView, BlockState state, BlockPos pos, Supplier<RandomSource> randomSupplier, RenderContext context) {
-        QuadEmitter emitter = context.getEmitter();
+    public void emitQuads(QuadEmitter emitter, BlockAndTintGetter blockView, BlockPos pos, BlockState state, RandomSource random, Predicate<Direction> cull) {
         boolean up = state.getValue(BlockStateProperties.UP);
         boolean down = state.getValue(BlockStateProperties.DOWN);
         boolean north = state.getValue(BlockStateProperties.NORTH);
@@ -118,15 +79,15 @@ public class VacuumGlassBakedModel implements BakedModel {
         boolean south = state.getValue(BlockStateProperties.SOUTH);
         boolean west = state.getValue(BlockStateProperties.WEST);
         int horizontal = (north ? 1 : 0) + (east ? 1 : 0) + (south ? 1 : 0) + (west ? 1 : 0);
-        RenderContext.QuadTransform glassTransform = quad -> {
-            quad.spriteBake(this.glass, MutableQuadView.BAKE_LOCK_UV); //todo glass UVs
+        QuadTransform glassTransform = quad -> {
+            quad.materialBake(this.glass, MutableQuadView.BAKE_LOCK_UV).chunkLayer(ChunkSectionLayer.TRANSLUCENT);
             return true;
         };
-        RenderContext.QuadTransform aluminumTransform = quad -> {
-            quad.spriteBake(this.frame, MutableQuadView.BAKE_LOCK_UV);
+        QuadTransform aluminumTransform = quad -> {
+            quad.materialBake(this.frame, MutableQuadView.BAKE_LOCK_UV);
             return true;
         };
-        context.pushTransform(quad -> {
+        emitter.pushTransform(quad -> {
             quad.color(-1, -1, -1, -1);
             return true;
         });
@@ -135,135 +96,135 @@ public class VacuumGlassBakedModel implements BakedModel {
                 Direction.Axis axis = state.getValue(BlockStateProperties.HORIZONTAL_AXIS);
                 switch (axis) {
                     case X -> {
-                        context.pushTransform(glassTransform);
+                        emitter.pushTransform(glassTransform);
                         emitPane(emitter, Direction.NORTH, false, false, down, up);
                         emitPane(emitter, Direction.SOUTH, false, false, down, up);
-                        context.popTransform();
-                        context.pushTransform(aluminumTransform);
+                        emitter.popTransform();
+                        emitter.pushTransform(aluminumTransform);
                         emitBasePlate(emitter, Direction.NORTH, down, up);
                         emitSides(emitter, Direction.NORTH, false, false);
-                        context.popTransform();
+                        emitter.popTransform();
                     }
                     case Z -> {
-                        context.pushTransform(glassTransform);
+                        emitter.pushTransform(glassTransform);
                         emitPane(emitter, Direction.EAST, false, false, down, up);
                         emitPane(emitter, Direction.WEST, false, false, down, up);
-                        context.popTransform();
-                        context.pushTransform(aluminumTransform);
+                        emitter.popTransform();
+                        emitter.pushTransform(aluminumTransform);
                         emitBasePlate(emitter, Direction.EAST, down, up);
                         emitSides(emitter, Direction.EAST, false, false);
-                        context.popTransform();
+                        emitter.popTransform();
                     }
                 }
             }
             case 1 -> {
                 if (east || west) {
-                    context.pushTransform(glassTransform);
+                    emitter.pushTransform(glassTransform);
                     emitPane(emitter, Direction.NORTH, east, west, down, up);
                     emitPane(emitter, Direction.SOUTH, west, east, down, up);
-                    context.popTransform();
-                    context.pushTransform(aluminumTransform);
+                    emitter.popTransform();
+                    emitter.pushTransform(aluminumTransform);
                     emitBasePlate(emitter, Direction.NORTH, down, up);
                     emitSides(emitter, Direction.NORTH, east, west);
-                    context.popTransform();
+                    emitter.popTransform();
                 } else {
-                    context.pushTransform(glassTransform);
+                    emitter.pushTransform(glassTransform);
                     emitPane(emitter, Direction.EAST, south, north, down, up);
                     emitPane(emitter, Direction.WEST, north, south, down, up);
-                    context.popTransform();
-                    context.pushTransform(aluminumTransform);
+                    emitter.popTransform();
+                    emitter.pushTransform(aluminumTransform);
                     emitBasePlate(emitter, Direction.EAST, down, up);
                     emitSides(emitter, Direction.EAST, south, north);
-                    context.popTransform();
+                    emitter.popTransform();
                 }
             }
             case 2 -> {
                 if (east && west) {
-                    context.pushTransform(glassTransform);
+                    emitter.pushTransform(glassTransform);
                     emitPane(emitter, Direction.NORTH, true, true, down, up);
                     emitPane(emitter, Direction.SOUTH, true, true, down, up);
-                    context.popTransform();
-                    context.pushTransform(aluminumTransform);
+                    emitter.popTransform();
+                    emitter.pushTransform(aluminumTransform);
                     emitBasePlate(emitter, Direction.NORTH, down, up);
-                    context.popTransform();
+                    emitter.popTransform();
                 } else if (north && south) {
-                    context.pushTransform(glassTransform);
+                    emitter.pushTransform(glassTransform);
                     emitPane(emitter, Direction.EAST, true, true, down, up);
                     emitPane(emitter, Direction.WEST, true, true, down, up);
-                    context.popTransform();
-                    context.pushTransform(aluminumTransform);
+                    emitter.popTransform();
+                    emitter.pushTransform(aluminumTransform);
                     emitBasePlate(emitter, Direction.EAST, down, up);
-                    context.popTransform();
+                    emitter.popTransform();
                 } else {
-                    context.pushTransform(quad -> {
-                        quad.spriteBake(this.glass, MutableQuadView.BAKE_ROTATE_NONE);
+                    emitter.pushTransform(quad -> {
+                        quad.materialBake(this.glass, MutableQuadView.BAKE_ROTATE_NONE);
                         return true;
                     });
                     emitCornerPane(emitter, east, down, north, up);
-                    context.popTransform();
-                    context.pushTransform(quad -> {
-                        quad.spriteBake(this.frame, MutableQuadView.BAKE_LOCK_UV);
+                    emitter.popTransform();
+                    emitter.pushTransform(quad -> {
+                        quad.materialBake(this.frame, MutableQuadView.BAKE_LOCK_UV);
                         return true;
                     });
                     emitCornerBasePlate(emitter, east, north, down, up);
-                    context.popTransform();
+                    emitter.popTransform();
                 }
             }
             case 3 -> {
                 if (east && west) {
                     if (north) {
-                        context.pushTransform(glassTransform);
+                        emitter.pushTransform(glassTransform);
                         emitBrokenPane(emitter, Direction.NORTH, down, up);
                         emitPane(emitter, Direction.SOUTH, true, true, down, up);
                         emitCenterPane(emitter, Direction.NORTH, down, up);
-                        context.popTransform();
-                        context.pushTransform(aluminumTransform);
+                        emitter.popTransform();
+                        emitter.pushTransform(aluminumTransform);
                         emitBasePlate(emitter, Direction.NORTH, down, up);
                         emitCenterBasePlate(emitter, Direction.NORTH, down, up);
-                        context.popTransform();
+                        emitter.popTransform();
                     } else {
-                        context.pushTransform(glassTransform);
+                        emitter.pushTransform(glassTransform);
                         emitBrokenPane(emitter, Direction.SOUTH, down, up);
                         emitPane(emitter, Direction.NORTH, true, true, down, up);
                         emitCenterPane(emitter, Direction.SOUTH, down, up);
-                        context.popTransform();
-                        context.pushTransform(aluminumTransform);
+                        emitter.popTransform();
+                        emitter.pushTransform(aluminumTransform);
                         emitBasePlate(emitter, Direction.SOUTH, down, up);
                         emitCenterBasePlate(emitter, Direction.SOUTH, down, up);
-                        context.popTransform();
+                        emitter.popTransform();
                     }
                 } else {
                     if (east) {
-                        context.pushTransform(glassTransform);
+                        emitter.pushTransform(glassTransform);
                         emitBrokenPane(emitter, Direction.EAST, down, up);
                         emitPane(emitter, Direction.WEST, true, true, down, up);
                         emitCenterPane(emitter, Direction.EAST, down, up);
-                        context.popTransform();
-                        context.pushTransform(aluminumTransform);
+                        emitter.popTransform();
+                        emitter.pushTransform(aluminumTransform);
                         emitBasePlate(emitter, Direction.EAST, down, up);
                         emitCenterBasePlate(emitter, Direction.EAST, down, up);
-                        context.popTransform();
+                        emitter.popTransform();
                     } else {
-                        context.pushTransform(glassTransform);
+                        emitter.pushTransform(glassTransform);
                         emitBrokenPane(emitter, Direction.WEST, down, up);
                         emitPane(emitter, Direction.EAST, true, true, down, up);
                         emitCenterPane(emitter, Direction.WEST, down, up);
-                        context.popTransform();
-                        context.pushTransform(aluminumTransform);
+                        emitter.popTransform();
+                        emitter.pushTransform(aluminumTransform);
                         emitBasePlate(emitter, Direction.WEST, down, up);
                         emitCenterBasePlate(emitter, Direction.WEST, down, up);
-                        context.popTransform();
+                        emitter.popTransform();
                     }
                 }
             }
             case 4 -> {
-                context.pushTransform(glassTransform);
+                emitter.pushTransform(glassTransform);
                 emitCenterPane(emitter, Direction.NORTH, down, up);
                 emitCenterPane(emitter, Direction.EAST, down, up);
                 emitCenterPane(emitter, Direction.SOUTH, down, up);
                 emitCenterPane(emitter, Direction.WEST, down, up);
-                context.popTransform();
-                context.pushTransform(aluminumTransform);
+                emitter.popTransform();
+                emitter.pushTransform(aluminumTransform);
 
                 emitCenterBasePlate(emitter, Direction.NORTH, down, up);
                 emitCenterBasePlate(emitter, Direction.EAST, down, up);
@@ -276,12 +237,11 @@ public class VacuumGlassBakedModel implements BakedModel {
                 if (!up) {
                     emitter.square(Direction.UP, FRAME_INSET, FRAME_INSET, 1.0f - FRAME_INSET, 1.0f - FRAME_INSET, 0.0f).emit();
                 }
-                context.popTransform();
+                emitter.popTransform();
             }
         }
-        context.popTransform();
+        emitter.popTransform();
 
-        BakedModel.super.emitBlockQuads(blockView, state, pos, randomSupplier, context);
     }
 
     private static void emitSides(QuadEmitter emitter, Direction direction, boolean left, boolean right) {
@@ -658,10 +618,5 @@ public class VacuumGlassBakedModel implements BakedModel {
 
         emitter.square(direction.getOpposite(), 0.0f, down ? 0.0f : INNER_FRAME_THICKNESS, PANE_INSET, up ? 1.0f : (1.0f - INNER_FRAME_THICKNESS), 1.0f - PANE_INSET).emit();
         emitter.square(direction.getOpposite(), 1.0f - PANE_INSET, down ? 0.0f : INNER_FRAME_THICKNESS, 1.0f, up ? 1.0f : (1.0f - INNER_FRAME_THICKNESS), 1.0f - PANE_INSET).emit();
-    }
-
-    @Override
-    public void emitItemQuads(ItemStack stack, Supplier<RandomSource> randomSupplier, RenderContext context) {
-        BakedModel.super.emitItemQuads(stack, randomSupplier, context);
     }
 }

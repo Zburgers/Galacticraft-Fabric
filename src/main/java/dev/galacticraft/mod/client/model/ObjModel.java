@@ -31,14 +31,14 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 /**
- * A Model rendered via a VBO.
+ * OBJ geometry with baked atlas sprites.
  */
 public class ObjModel implements GCModel {
     private final Obj obj;
     private final List<UnbakedObjModel.BakedMaterial> materials;
 
     public ObjModel(Obj obj, List<UnbakedObjModel.BakedMaterial> materials) {
-        this.obj = ObjUtils.convertToRenderable(obj);
+        this.obj = ObjUtils.triangulate(ObjUtils.convertToRenderable(obj));
         this.materials = materials;
     }
 

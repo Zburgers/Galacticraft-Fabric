@@ -28,31 +28,31 @@ import dev.galacticraft.mod.api.data.recipe.GCShapelessRecipeBuilder;
 import dev.galacticraft.mod.content.item.GCItems;
 import dev.galacticraft.mod.data.EmiDefaultRecipeProvider;
 import dev.galacticraft.mod.tag.GCItemTags;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
 import net.minecraft.data.recipes.RecipeBuilder;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.SmithingTransformRecipeBuilder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 
-import java.util.concurrent.CompletableFuture;
 
 /**
  * Armor, tools, and other gear recipes
  */
-public class GCGearRecipeProvider extends FabricRecipeProvider {
-    public GCGearRecipeProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> lookup) {
-        super(output, lookup);
+public class GCGearRecipeProvider extends RecipeProvider {
+    public GCGearRecipeProvider(HolderLookup.Provider lookup, RecipeOutput output) {
+        super(lookup, output);
     }
 
     @Override
-    public void buildRecipes(RecipeOutput output) {
+    public void buildRecipes() {
+        RecipeOutput output = this.output;
         // Armor
         GCShapedRecipeBuilder.crafting(RecipeCategory.COMBAT, GCItems.HEAVY_DUTY_HELMET)
                 .define('P', GCItems.TIER_1_HEAVY_DUTY_PLATE)
@@ -179,8 +179,8 @@ public class GCGearRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.SENSOR_GLASSES)
-                .define('D', ConventionalItemTags.DIAMOND_GEMS)
-                .define('S', ConventionalItemTags.STRINGS)
+                .define('D', tagIngredient(ConventionalItemTags.DIAMOND_GEMS))
+                .define('S', tagIngredient(ConventionalItemTags.STRINGS))
                 .define('L', GCItems.SENSOR_LENS)
                 .define('M', GCItems.METEORIC_IRON_INGOT)
                 .pattern("SDS")
@@ -193,7 +193,7 @@ public class GCGearRecipeProvider extends FabricRecipeProvider {
         // Heavy-Duty Tools
         GCShapedRecipeBuilder.crafting(RecipeCategory.TOOLS, GCItems.HEAVY_DUTY_SHOVEL)
                 .define('P', GCItems.TIER_1_HEAVY_DUTY_PLATE)
-                .define('S', ConventionalItemTags.WOODEN_RODS)
+                .define('S', tagIngredient(ConventionalItemTags.WOODEN_RODS))
                 .pattern("P")
                 .pattern("S")
                 .pattern("S")
@@ -202,7 +202,7 @@ public class GCGearRecipeProvider extends FabricRecipeProvider {
                 .save(output);
         GCShapedRecipeBuilder.crafting(RecipeCategory.TOOLS, GCItems.HEAVY_DUTY_PICKAXE)
                 .define('P', GCItems.TIER_1_HEAVY_DUTY_PLATE)
-                .define('S', ConventionalItemTags.WOODEN_RODS)
+                .define('S', tagIngredient(ConventionalItemTags.WOODEN_RODS))
                 .pattern("PPP")
                 .pattern(" S ")
                 .pattern(" S ")
@@ -211,7 +211,7 @@ public class GCGearRecipeProvider extends FabricRecipeProvider {
                 .save(output);
         GCShapedRecipeBuilder.crafting(RecipeCategory.TOOLS, GCItems.HEAVY_DUTY_AXE)
                 .define('P', GCItems.TIER_1_HEAVY_DUTY_PLATE)
-                .define('S', ConventionalItemTags.WOODEN_RODS)
+                .define('S', tagIngredient(ConventionalItemTags.WOODEN_RODS))
                 .pattern("PP")
                 .pattern("PS")
                 .pattern(" S")
@@ -220,7 +220,7 @@ public class GCGearRecipeProvider extends FabricRecipeProvider {
                 .save(output);
         GCShapedRecipeBuilder.crafting(RecipeCategory.TOOLS, GCItems.HEAVY_DUTY_HOE)
                 .define('P', GCItems.TIER_1_HEAVY_DUTY_PLATE)
-                .define('S', ConventionalItemTags.WOODEN_RODS)
+                .define('S', tagIngredient(ConventionalItemTags.WOODEN_RODS))
                 .pattern("PP")
                 .pattern(" S")
                 .pattern(" S")
@@ -229,7 +229,7 @@ public class GCGearRecipeProvider extends FabricRecipeProvider {
                 .save(output);
         GCShapedRecipeBuilder.crafting(RecipeCategory.COMBAT, GCItems.HEAVY_DUTY_SWORD)
                 .define('P', GCItems.TIER_1_HEAVY_DUTY_PLATE)
-                .define('S', ConventionalItemTags.WOODEN_RODS)
+                .define('S', tagIngredient(ConventionalItemTags.WOODEN_RODS))
                 .pattern("P")
                 .pattern("P")
                 .pattern("S")
@@ -296,9 +296,9 @@ public class GCGearRecipeProvider extends FabricRecipeProvider {
         titaniumSmithing(output, RecipeCategory.TOOLS, GCItems.DESH_SHOVEL, GCItems.TITANIUM_SHOVEL);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.TITANTIUM_UPGRADE_SMITHING_TEMPLATE, 2)
-                .define('D', ConventionalItemTags.DIAMOND_GEMS)
+                .define('D', tagIngredient(ConventionalItemTags.DIAMOND_GEMS))
                 .define('T', GCItems.TITANTIUM_UPGRADE_SMITHING_TEMPLATE)
-                .define('A', GCItemTags.ASTEROID_ROCKS)
+                .define('A', tagIngredient(GCItemTags.ASTEROID_ROCKS))
                 .pattern("DTD")
                 .pattern("DAD")
                 .pattern("DDD")
@@ -327,8 +327,8 @@ public class GCGearRecipeProvider extends FabricRecipeProvider {
         GCShapedRecipeBuilder.crafting(RecipeCategory.TOOLS, GCItems.FLUID_CANISTER)
                 .define('T', GCItems.COMPRESSED_TIN)
                 .define('S', GCItems.COMPRESSED_STEEL)
-                .define('G', ConventionalItemTags.GLASS_BLOCKS_COLORLESS)
-                .define('C', GCItemTags.TIN_CANISTERS)
+                .define('G', tagIngredient(ConventionalItemTags.GLASS_BLOCKS_COLORLESS))
+                .define('C', tagIngredient(GCItemTags.TIN_CANISTERS))
                 .pattern("TST")
                 .pattern("TGT")
                 .pattern("TCT")
@@ -340,13 +340,13 @@ public class GCGearRecipeProvider extends FabricRecipeProvider {
     }
 
     private static void titaniumSmithing(RecipeOutput output, RecipeCategory category, Item input, Item result) {
-        ResourceLocation resourceLocation = RecipeBuilder.getDefaultRecipeId(result).withSuffix("_smithing");
+        Identifier resourceLocation = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(result).withSuffix("_smithing");
 
         SmithingTransformRecipeBuilder.smithing(
                         Ingredient.of(GCItems.TITANTIUM_UPGRADE_SMITHING_TEMPLATE), Ingredient.of(input), Ingredient.of(GCItems.COMPRESSED_TITANIUM), category, result
                 )
-                .unlocks(getHasName(GCItems.COMPRESSED_TITANIUM), has(GCItems.COMPRESSED_TITANIUM))
-                .save(output, resourceLocation);
+                .unlocks(getHasName(GCItems.COMPRESSED_TITANIUM), InventoryChangeTrigger.TriggerInstance.hasItems(GCItems.COMPRESSED_TITANIUM))
+                .save(output, net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, resourceLocation));
 
         EmiDefaultRecipeProvider.add(resourceLocation);
     }
@@ -354,7 +354,7 @@ public class GCGearRecipeProvider extends FabricRecipeProvider {
     private static void oreSmeltingAndBlasting(RecipeOutput output, RecipeCategory category, ItemLike input, ItemLike result, float experience, int cookingTime, boolean emiDefaultRecipe) {
         Ingredient ingredient = Ingredient.of(input);
         String hasName = getHasName(input);
-        var criterion = has(input);
+        var criterion = InventoryChangeTrigger.TriggerInstance.hasItems(input);
 
         GCCookingRecipeBuilder.smelting(ingredient, category, result, experience, cookingTime * 2)
                 .unlockedBy(hasName, criterion)
@@ -365,8 +365,7 @@ public class GCGearRecipeProvider extends FabricRecipeProvider {
                 .save(output, getBlastingRecipeName(result));
     }
 
-    @Override
-    public String getName() {
-        return "Gear Recipes";
+    private Ingredient tagIngredient(net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tag) {
+        return Ingredient.of(this.registries.getOrThrow(tag));
     }
 }

@@ -24,7 +24,7 @@ package dev.galacticraft.mod.compat.rei.client.category;
 
 import dev.galacticraft.mod.client.gui.CircuitFabricatorProgressAnimation;
 import me.shedaniel.rei.api.client.gui.widgets.Widget;
-import net.minecraft.client.gui.GuiGraphics;
+import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import org.jetbrains.annotations.Nullable;
 

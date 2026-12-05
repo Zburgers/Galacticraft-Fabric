@@ -30,9 +30,10 @@ import dev.galacticraft.impl.universe.celestialbody.type.SatelliteType;
 import dev.galacticraft.impl.universe.position.config.SatelliteConfig;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -45,23 +46,23 @@ import java.util.Map;
 @Environment(EnvType.CLIENT)
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPlayNetworkHandlerMixin implements ClientSatelliteAccessor {
-    private final @Unique Map<ResourceLocation, CelestialBody<SatelliteConfig, SatelliteType>> satellites = new HashMap<>();
+    private final @Unique Map<Identifier, CelestialBody<SatelliteConfig, SatelliteType>> satellites = new HashMap<>();
     private final @Unique List<SatelliteListener> listeners = new ArrayList<>();
 
     @Shadow
     public abstract RegistryAccess.Frozen registryAccess();
 
     @Override
-    public Map<ResourceLocation, CelestialBody<SatelliteConfig, SatelliteType>> galacticraft$getSatellites() {
+    public Map<Identifier, CelestialBody<SatelliteConfig, SatelliteType>> galacticraft$getSatellites() {
         return this.satellites;
     }
 
     @Override
     public void galacticraft$addSatellite(CelestialBody<SatelliteConfig, SatelliteType> satellite, boolean newlyCreated) {
-        ResourceLocation id = satellite.config().getId();
+        Identifier id = satellite.config().getId();
         this.satellites.put(id, satellite);
-        if (newlyCreated) {
-            RegistryUtil.registerUnfreeze(this.registryAccess().registryOrThrow(AddonRegistries.CELESTIAL_BODY), id, satellite);
+        if (newlyCreated && Minecraft.getInstance().getSingleplayerServer() == null) {
+            RegistryUtil.registerUnfreeze(this.registryAccess().lookupOrThrow(AddonRegistries.CELESTIAL_BODY), id, satellite);
         }
         for (SatelliteListener listener : this.listeners) {
             listener.onSatelliteUpdated(satellite, true);
@@ -69,9 +70,11 @@ public abstract class ClientPlayNetworkHandlerMixin implements ClientSatelliteAc
     }
 
     @Override
-    public void galacticraft$removeSatellite(ResourceLocation id) {
+    public void galacticraft$removeSatellite(Identifier id) {
         CelestialBody<SatelliteConfig, SatelliteType> removed = this.satellites.remove(id);
-        RegistryUtil.unregister(this.registryAccess().registryOrThrow(AddonRegistries.CELESTIAL_BODY), id);
+        if (Minecraft.getInstance().getSingleplayerServer() == null) {
+            RegistryUtil.unregister(this.registryAccess().lookupOrThrow(AddonRegistries.CELESTIAL_BODY), id);
+        }
         for (SatelliteListener listener : this.listeners) {
             listener.onSatelliteUpdated(removed, false);
         }

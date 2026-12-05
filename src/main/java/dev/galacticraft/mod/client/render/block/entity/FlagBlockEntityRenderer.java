@@ -26,34 +26,40 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.galacticraft.mod.client.render.entity.model.GCEntityModelLayer;
 import dev.galacticraft.mod.content.block.entity.decoration.FlagBlockEntity;
+import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.BannerRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.resources.model.Material;
-import net.minecraft.client.resources.model.ModelBakery;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.sprite.SpriteGetter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-public class FlagBlockEntityRenderer implements BlockEntityRenderer<FlagBlockEntity> {
-    protected final ModelPart flag;
+public class FlagBlockEntityRenderer implements BlockEntityRenderer<FlagBlockEntity, FlagBlockEntityRenderer.State> {
+    private final FlagModel flag;
+    private final SpriteGetter sprites;
 
     public FlagBlockEntityRenderer(BlockEntityRendererProvider.Context context) {
-        ModelPart root = context.bakeLayer(GCEntityModelLayer.FLAG);
-        this.flag = root.getChild("flag");
+        this.flag = new FlagModel(context.bakeLayer(GCEntityModelLayer.FLAG).getChild("flag"));
+        this.sprites = context.sprites();
     }
-
     public static LayerDefinition createBodyLayer() {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
@@ -67,27 +73,30 @@ public class FlagBlockEntityRenderer implements BlockEntityRenderer<FlagBlockEnt
     }
 
     @Override
-    public void render(FlagBlockEntity flag, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(FlagBlockEntity flag, State state, float partialTick, Vec3 camera,
+                                   ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(flag, state, partialTick, camera, breakProgress);
         Level level = flag.getLevel();
         BlockPos pos = flag.getBlockPos();
+        state.sway = 0.0F;
         if (shouldSway(level, pos)) {
-            long gameTime = level.getGameTime();
-            float sway = (tickDelta + Math.floorMod(pos.getX() * 7L + pos.getY() * 9L + pos.getZ() * 13L + gameTime, 100)) / 100;
-            this.flag.xRot = 0.01f * Mth.cos(Mth.TWO_PI * sway) * Mth.PI;
-        } else {
-            this.flag.xRot = 0.0f;
+            float sway = (partialTick + Math.floorMod(pos.getX() * 7L + pos.getY() * 9L + pos.getZ() * 13L + level.getGameTime(), 100)) / 100;
+            state.sway = 0.01F * Mth.cos(Mth.TWO_PI * sway) * Mth.PI;
         }
+        state.yaw = flag.getYaw();
+        state.color = flag.getBaseColor();
+        state.patterns = flag.getPatterns();
+    }
 
-        matrices.pushPose();
-        matrices.translate(0.5, 0, 0.5);
-
-        matrices.mulPose(Axis.YN.rotationDegrees(flag.getYaw()));
-
-        matrices.scale(2f/3f, 2f/3f, 2f/3f);
-        renderPatterns(
-                matrices, vertexConsumers, light, overlay, this.flag, ModelBakery.BANNER_BASE, flag.getBaseColor(), flag.getPatterns()
-        );
-        matrices.popPose();
+    @Override
+    public void submit(State state, PoseStack matrices, SubmitNodeCollector collector, CameraRenderState camera) {
+        submitFlag(this.flag, this.sprites, matrices, collector, state.lightCoords, OverlayTexture.NO_OVERLAY,
+                state.yaw, state.sway, state.color, state.patterns, 0, state.breakProgress);
     }
 
     public static boolean shouldSway(@Nullable Level level, BlockPos pos) {
@@ -96,30 +105,34 @@ public class FlagBlockEntityRenderer implements BlockEntityRenderer<FlagBlockEnt
                 level.isBreathable(pos.getX(), pos.getY(), pos.getZ()));
     }
 
-    public static void renderPatterns(
-            PoseStack matrices,
-            MultiBufferSource vertexConsumers,
-            int light,
-            int overlay,
-            ModelPart canvas,
-            Material baseSprite,
-            DyeColor color,
-            BannerPatternLayers pattern
-    ) {
-        canvas.render(matrices, baseSprite.buffer(vertexConsumers, RenderType::entitySolid, false), light, overlay);
-        renderPatternLayer(matrices, vertexConsumers, light, overlay, canvas, Sheets.BANNER_BASE, color);
+    public static void submitFlag(FlagModel flag, SpriteGetter sprites, PoseStack matrices, SubmitNodeCollector collector,
+                                  int light, int overlay, float yaw, float sway, DyeColor color, BannerPatternLayers patterns,
+                                  int outlineColor, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        matrices.pushPose();
+        matrices.translate(0.5F, 0.0F, 0.5F);
+        matrices.mulPose(Axis.YN.rotationDegrees(yaw));
+        matrices.scale(2.0F / 3.0F, 2.0F / 3.0F, 2.0F / 3.0F);
+        collector.submitModel(flag, sway, matrices, light, overlay, -1, Sheets.BANNER_BASE, sprites, outlineColor, breakProgress);
+        BannerRenderer.submitPatterns(sprites, matrices, collector, light, overlay, flag, sway, true, color, patterns, breakProgress);
+        matrices.popPose();
+    }
 
-        for (int i = 0; i < pattern.layers().size(); i++) {
-            BannerPatternLayers.Layer layer = pattern.layers().get(i);
-            Material material = Sheets.getBannerMaterial(layer.pattern());
-            renderPatternLayer(matrices, vertexConsumers, light, overlay, canvas, material, layer.color());
+    public static final class FlagModel extends Model<Float> {
+        public FlagModel(ModelPart root) {
+            super(root, RenderTypes::entitySolid);
+        }
+
+        @Override
+        public void setupAnim(Float sway) {
+            super.setupAnim(sway);
+            this.root.xRot = sway;
         }
     }
 
-    private static void renderPatternLayer(
-            PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay, ModelPart canvas, Material textureId, DyeColor color
-    ) {
-        int i = color.getTextureDiffuseColor();
-        canvas.render(matrices, textureId.buffer(vertexConsumers, RenderType::entityNoOutline), light, overlay, i);
+    public static final class State extends BlockEntityRenderState {
+        float sway;
+        float yaw;
+        DyeColor color;
+        BannerPatternLayers patterns;
     }
 }

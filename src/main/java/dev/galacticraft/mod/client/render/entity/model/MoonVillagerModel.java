@@ -23,10 +23,10 @@
 package dev.galacticraft.mod.client.render.entity.model;
 
 import dev.galacticraft.mod.Constant;
-import dev.galacticraft.mod.content.entity.moon.MoonVillagerEntity;
+import net.minecraft.client.renderer.entity.state.VillagerRenderState;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.model.VillagerModel;
+import net.minecraft.client.model.npc.VillagerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartNames;
 import net.minecraft.client.model.geom.PartPose;
@@ -35,7 +35,7 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 
 @Environment(EnvType.CLIENT)
-public class MoonVillagerModel extends VillagerModel<MoonVillagerEntity> {
+public class MoonVillagerModel extends VillagerModel {
     private final ModelPart hat;
     private final ModelPart hatRim;
     private final ModelPart jacket;
@@ -59,8 +59,8 @@ public class MoonVillagerModel extends VillagerModel<MoonVillagerEntity> {
     }
 
     @Override
-    public void setupAnim(MoonVillagerEntity entity, float limbAngle, float limbDistance, float animationProgress, float headYaw, float headPitch) {
-        super.setupAnim(entity, limbAngle, limbDistance, animationProgress, headYaw, headPitch);
+    public void setupAnim(VillagerRenderState state) {
+        super.setupAnim(state);
         this.hat.visible = false;
         this.hatRim.visible = false;
         this.jacket.visible = false;

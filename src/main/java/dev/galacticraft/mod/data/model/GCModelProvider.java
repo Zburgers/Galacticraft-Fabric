@@ -22,10 +22,6 @@
 
 package dev.galacticraft.mod.data.model;
 
-import com.google.common.collect.Maps;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonObject;
-import dev.galacticraft.machinelib.api.block.MachineBlock;
 import dev.galacticraft.machinelib.api.data.model.MachineModelGenerator;
 import dev.galacticraft.machinelib.client.api.model.MachineTextureBase;
 import dev.galacticraft.machinelib.client.api.model.TextureProvider;
@@ -33,71 +29,99 @@ import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.content.GCBlockRegistry;
 import dev.galacticraft.mod.content.GCBlocks;
 import dev.galacticraft.mod.content.block.decoration.FlagBlock;
+import dev.galacticraft.mod.client.model.GCBlockGeometry;
+import dev.galacticraft.mod.client.render.item.FlagItemRenderer;
+import net.minecraft.client.renderer.item.properties.select.ComponentContents;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.client.data.models.blockstates.BlockModelDefinitionGenerator;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelDispatcher;
+import net.minecraft.client.renderer.block.dispatch.multipart.Selector;
 import dev.galacticraft.mod.content.block.decoration.IronGratingBlock;
 import dev.galacticraft.mod.content.block.environment.CavernousVines;
 import dev.galacticraft.mod.content.block.environment.MoonTangleBlock;
-import dev.galacticraft.mod.content.block.machine.CoalGeneratorBlock;
-import dev.galacticraft.mod.content.block.machine.FoodCannerBlock;
 import dev.galacticraft.mod.content.block.machine.FuelLoaderBlock;
 import dev.galacticraft.mod.content.block.machine.ResourceStorageBlock;
 import dev.galacticraft.mod.content.block.special.ParachestBlock;
 import dev.galacticraft.mod.content.block.special.RocketWorkbench;
 import dev.galacticraft.mod.content.block.special.launchpad.AbstractLaunchPad;
-import dev.galacticraft.mod.content.item.FluidCanisterItem;
+import dev.galacticraft.mod.client.model.FluidCanisterFillLevel;
+import dev.galacticraft.mod.client.model.GCItemTints;
 import dev.galacticraft.mod.content.item.GCItems;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricModelProvider;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.BlockFamily;
-import net.minecraft.data.models.BlockModelGenerators;
-import net.minecraft.data.models.ItemModelGenerators;
-import net.minecraft.data.models.blockstates.*;
-import net.minecraft.data.models.model.*;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ArmorItem;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.renderer.item.RangeSelectItemModel;
+import net.minecraft.client.data.models.blockstates.*;
+import net.minecraft.client.data.models.model.*;
+import net.minecraft.client.data.models.MultiVariant;
+import net.minecraft.client.renderer.block.dispatch.VariantMutator;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.jetbrains.annotations.Contract;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static net.minecraft.client.data.models.BlockModelGenerators.*;
+
 public class GCModelProvider extends FabricModelProvider {
     private static final TexturedModel.Provider DETAILED_DECORATION = TexturedModel.createDefault(GCModelProvider::detailedTexture, ModelTemplates.CUBE_BOTTOM_TOP);
 
-    public GCModelProvider(FabricDataOutput output) {
+    public GCModelProvider(FabricPackOutput output) {
         super(output);
     }
 
     @Override
     public void generateBlockStateModels(BlockModelGenerators generator) {
         // GENERATE ALL GCBlockFamilies
-        generator.texturedModels = Maps.newHashMap(generator.texturedModels);
-        generator.fullBlockModelCustomGenerators = Maps.newHashMap(generator.fullBlockModelCustomGenerators);
-
-        generator.texturedModels.put(GCBlocks.LUNASLATE, TexturedModel.COLUMN_WITH_WALL.get(GCBlocks.LUNASLATE));
-        generator.fullBlockModelCustomGenerators.put(GCBlocks.LUNASLATE, BlockModelGenerators::createMirroredColumnGenerator);
-
         List<GCBlockRegistry.DecorationSet> decorations = GCBlocks.BLOCKS.getDecorations();
+        Map<Block, TexturedModel> models = new HashMap<>();
         Set<Block> detailedWalls = new HashSet<>();
-
-        decorations.forEach(decorationSet -> {
-                generator.texturedModels.put(decorationSet.detailedBlock(), DETAILED_DECORATION.get(decorationSet.detailedBlock()));
-                detailedWalls.add(decorationSet.detailedWall());
-        });
+        for (GCBlockRegistry.DecorationSet decoration : decorations) {
+            models.put(decoration.detailedBlock(), DETAILED_DECORATION.get(decoration.detailedBlock()));
+            detailedWalls.add(decoration.detailedWall());
+        }
 
         GCBlockFamilies.getAllFamilies()
                 .filter(BlockFamily::shouldGenerateModel)
-                .forEach(blockFamily -> {
-                        var provider = generator.family(blockFamily.getBaseBlock());
-                        provider.skipGeneratingModelsFor.addAll(detailedWalls);
-                        provider.generateFor(blockFamily);
+                .forEach(family -> {
+                    Block base = family.getBaseBlock();
+                    BlockModelGenerators.BlockFamilyProvider provider;
+                    if (base == GCBlocks.LUNASLATE) {
+                        TexturedModel model = TexturedModel.COLUMN_WITH_WALL.get(base);
+                        var columnGenerator = new BlockModelGenerators(definition -> {
+                            if (definition.block() == base) {
+                                generator.blockStateOutput.accept(createMirroredColumnGenerator(base,
+                                        plainModel(ModelLocationUtils.getModelLocation(base)), model.getMapping(), generator.modelOutput));
+                            } else {
+                                generator.blockStateOutput.accept(definition);
+                            }
+                        }, generator.itemModelOutput, generator.modelOutput);
+                        provider = columnGenerator.new BlockFamilyProvider(model.getMapping()).fullBlock(base, model.getTemplate());
+                    } else if (models.containsKey(base)) {
+                        TexturedModel model = models.get(base);
+                        provider = generator.new BlockFamilyProvider(model.getMapping()).fullBlock(base, model.getTemplate());
+                    } else {
+                        provider = generator.family(base);
+                    }
+                    provider.skipGeneratingModelsFor.addAll(detailedWalls);
+                    provider.generateFor(family);
                 });
 
         // DETAILED WALL - Special case!
@@ -145,39 +169,35 @@ public class GCModelProvider extends FabricModelProvider {
 
         // MISC DECOR
         generator.createNonTemplateHorizontalBlock(GCBlocks.TIN_LADDER);
-        generator.createSimpleFlatItemModel(GCBlocks.TIN_LADDER);
+        generator.registerSimpleFlatItemModel(GCBlocks.TIN_LADDER);
         this.createIronGrating(generator);
 
         // SPECIAL
-        createWalkway(generator, GCBlocks.WALKWAY, Constant.BakedModel.WALKWAY_CONNECTOR_MARKER, Constant.BakedModel.WALKWAY_CENTER_MARKER);
-        createWalkway(generator, GCBlocks.FLUID_PIPE_WALKWAY, ModelLocationUtils.getModelLocation(GCBlocks.GLASS_FLUID_PIPE), Constant.BakedModel.PIPE_WALKWAY_CENTER_MARKER);
-        createWalkway(generator, GCBlocks.WIRE_WALKWAY, ModelLocationUtils.getModelLocation(GCBlocks.ALUMINUM_WIRE), Constant.BakedModel.WIRE_WALKWAY_CENTER_MARKER);
-        createWalkway(generator, GCBlocks.HEAVY_WIRE_WALKWAY, Constant.BakedModel.HEAVY_WIRE_WALKWAY_MARKER, Constant.BakedModel.HEAVY_WIRE_WALKWAY_CENTER_MARKER, Constant.id("block/heavy_wire_walkway"));
-        this.createAutoGeneratedModel(generator, GCBlocks.ALUMINUM_WIRE, ModelLocationUtils.getModelLocation(GCBlocks.ALUMINUM_WIRE));
-        this.createAutoGeneratedModel(generator, GCBlocks.HEAVY_ALUMINUM_WIRE, ModelLocationUtils.getModelLocation(GCBlocks.HEAVY_ALUMINUM_WIRE));
-        this.createAutoGeneratedModel(generator, GCBlocks.CANNED_FOOD, Constant.BakedModel.CANNED_FOOD);
+        createWalkway(generator, GCBlocks.WALKWAY, Constant.id("block/walkway_connector"), 0.125F, Constant.id("block/walkway"));
+        createWalkway(generator, GCBlocks.FLUID_PIPE_WALKWAY, ModelLocationUtils.getModelLocation(GCBlocks.GLASS_FLUID_PIPE), 0.125F, Constant.id("block/walkway"));
+        createWalkway(generator, GCBlocks.WIRE_WALKWAY, ModelLocationUtils.getModelLocation(GCBlocks.ALUMINUM_WIRE), 0.125F, Constant.id("block/walkway"));
+        createWalkway(generator, GCBlocks.HEAVY_WIRE_WALKWAY, ModelLocationUtils.getModelLocation(GCBlocks.HEAVY_ALUMINUM_WIRE), 0.1875F,
+                Constant.id("block/heavy_wire_walkway"));
+        createGeometryModel(generator, GCBlocks.ALUMINUM_WIRE, GCBlockGeometry.pipe(ModelLocationUtils.getModelLocation(GCBlocks.ALUMINUM_WIRE), 0.125F));
+        createGeometryModel(generator, GCBlocks.HEAVY_ALUMINUM_WIRE, GCBlockGeometry.pipe(ModelLocationUtils.getModelLocation(GCBlocks.HEAVY_ALUMINUM_WIRE), 0.1875F));
+        createGeometryModel(generator, GCBlocks.CANNED_FOOD, GCBlockGeometry.cannedFood());
 
         for (Block flag : GCBlocks.FLAGS.colorMap().values()) {
             generator.blockStateOutput.accept(
-                    MultiVariantGenerator.multiVariant(flag).with(
-                            PropertyDispatch.property(FlagBlock.SECTION)
-                                    .select(FlagBlock.Section.BOTTOM, Variant.variant().with(VariantProperties.MODEL, Constant.id("block/flagpole_bottom")))
-                                    .select(FlagBlock.Section.MIDDLE, Variant.variant().with(VariantProperties.MODEL, Constant.id("block/flagpole_middle")))
-                                    .select(FlagBlock.Section.TOP, Variant.variant().with(VariantProperties.MODEL, Constant.id("block/flagpole_top")))
+                    MultiVariantGenerator.dispatch(flag).with(
+                            PropertyDispatch.initial(FlagBlock.SECTION)
+                                    .select(FlagBlock.Section.BOTTOM, plainVariant(Constant.id("block/flagpole_bottom")))
+                                    .select(FlagBlock.Section.MIDDLE, plainVariant(Constant.id("block/flagpole_middle")))
+                                    .select(FlagBlock.Section.TOP, plainVariant(Constant.id("block/flagpole_top")))
                     )
             );
         }
 
         for (Block pipe : GCBlocks.GLASS_FLUID_PIPES.values()) {
-            this.createAutoGeneratedModel(generator, pipe, ModelLocationUtils.getModelLocation(pipe));
-            generator.skipAutoItemBlock(pipe);
+            createGeometryModel(generator, pipe, GCBlockGeometry.pipe(ModelLocationUtils.getModelLocation(pipe), 0.125F));
+
         }
 
-//        //todo: generate these
-        generator.skipAutoItemBlock(GCBlocks.ALUMINUM_WIRE);
-        generator.skipAutoItemBlock(GCBlocks.HEAVY_ALUMINUM_WIRE);
-//        generator.delegateItemModel(GCBlocks.ALUMINUM_WIRE, ModelLocationUtils.getModelLocation(GCBlocks.ALUMINUM_WIRE, "_inventory"));
-//        generator.delegateItemModel(GCBlocks.GLASS_FLUID_PIPE, ModelLocationUtils.getModelLocation(GCBlocks.GLASS_FLUID_PIPE, "_inventory"));
 
         generator.createTrivialCube(GCBlocks.SEALABLE_ALUMINUM_WIRE);
         generator.createTrivialCube(GCBlocks.HEAVY_SEALABLE_ALUMINUM_WIRE);
@@ -191,9 +211,9 @@ public class GCModelProvider extends FabricModelProvider {
         generator.createNonTemplateModelBlock(GCBlocks.FALLEN_METEOR);
 
         // VACUUM GLASS
-        this.createAutoGeneratedModel(generator, GCBlocks.VACUUM_GLASS, Constant.BakedModel.VACUUM_GLASS_MODEL);
-        this.createAutoGeneratedModel(generator, GCBlocks.CLEAR_VACUUM_GLASS, Constant.BakedModel.VACUUM_GLASS_MODEL);
-        this.createAutoGeneratedModel(generator, GCBlocks.STRONG_VACUUM_GLASS, Constant.BakedModel.VACUUM_GLASS_MODEL);
+        createGeometryModel(generator, GCBlocks.VACUUM_GLASS, GCBlockGeometry.vacuumGlass());
+        createGeometryModel(generator, GCBlocks.CLEAR_VACUUM_GLASS, GCBlockGeometry.vacuumGlass());
+        createGeometryModel(generator, GCBlocks.STRONG_VACUUM_GLASS, GCBlockGeometry.vacuumGlass());
 
         // MOON GLASS
         generator.createGlassBlocks(GCBlocks.OLIVINE_GLASS, GCBlocks.OLIVINE_GLASS_PANE);
@@ -237,7 +257,7 @@ public class GCModelProvider extends FabricModelProvider {
         generator.createTrivialCube(GCBlocks.SOLAR_ORE);
 
         this.createOlivineCluster(generator, GCBlocks.OLIVINE_CLUSTER);
-        generator.createSimpleFlatItemModel(GCBlocks.OLIVINE_CLUSTER, "_vertical");
+        generator.registerSimpleFlatItemModel(GCBlocks.OLIVINE_CLUSTER, "_vertical");
         generator.createTrivialCube(GCBlocks.OLIVINE_BASALT);
         generator.createTrivialCube(GCBlocks.RICH_OLIVINE_BASALT);
 
@@ -264,22 +284,22 @@ public class GCModelProvider extends FabricModelProvider {
 
         this.createCheeseWheel(generator);
         this.createCandleCheeseWheel(generator, Blocks.CANDLE, GCBlocks.CANDLE_MOON_CHEESE_WHEEL);
-        this.createCandleCheeseWheel(generator, Blocks.WHITE_CANDLE, GCBlocks.WHITE_CANDLE_MOON_CHEESE_WHEEL);
-        this.createCandleCheeseWheel(generator, Blocks.ORANGE_CANDLE, GCBlocks.ORANGE_CANDLE_MOON_CHEESE_WHEEL);
-        this.createCandleCheeseWheel(generator, Blocks.MAGENTA_CANDLE, GCBlocks.MAGENTA_CANDLE_MOON_CHEESE_WHEEL);
-        this.createCandleCheeseWheel(generator, Blocks.LIGHT_BLUE_CANDLE, GCBlocks.LIGHT_BLUE_CANDLE_MOON_CHEESE_WHEEL);
-        this.createCandleCheeseWheel(generator, Blocks.YELLOW_CANDLE, GCBlocks.YELLOW_CANDLE_MOON_CHEESE_WHEEL);
-        this.createCandleCheeseWheel(generator, Blocks.LIME_CANDLE, GCBlocks.LIME_CANDLE_MOON_CHEESE_WHEEL);
-        this.createCandleCheeseWheel(generator, Blocks.PINK_CANDLE, GCBlocks.PINK_CANDLE_MOON_CHEESE_WHEEL);
-        this.createCandleCheeseWheel(generator, Blocks.GRAY_CANDLE, GCBlocks.GRAY_CANDLE_MOON_CHEESE_WHEEL);
-        this.createCandleCheeseWheel(generator, Blocks.LIGHT_GRAY_CANDLE, GCBlocks.LIGHT_GRAY_CANDLE_MOON_CHEESE_WHEEL);
-        this.createCandleCheeseWheel(generator, Blocks.CYAN_CANDLE, GCBlocks.CYAN_CANDLE_MOON_CHEESE_WHEEL);
-        this.createCandleCheeseWheel(generator, Blocks.PURPLE_CANDLE, GCBlocks.PURPLE_CANDLE_MOON_CHEESE_WHEEL);
-        this.createCandleCheeseWheel(generator, Blocks.BLUE_CANDLE, GCBlocks.BLUE_CANDLE_MOON_CHEESE_WHEEL);
-        this.createCandleCheeseWheel(generator, Blocks.BROWN_CANDLE, GCBlocks.BROWN_CANDLE_MOON_CHEESE_WHEEL);
-        this.createCandleCheeseWheel(generator, Blocks.GREEN_CANDLE, GCBlocks.GREEN_CANDLE_MOON_CHEESE_WHEEL);
-        this.createCandleCheeseWheel(generator, Blocks.RED_CANDLE, GCBlocks.RED_CANDLE_MOON_CHEESE_WHEEL);
-        this.createCandleCheeseWheel(generator, Blocks.BLACK_CANDLE, GCBlocks.BLACK_CANDLE_MOON_CHEESE_WHEEL);
+        this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.WHITE), GCBlocks.WHITE_CANDLE_MOON_CHEESE_WHEEL);
+        this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.ORANGE), GCBlocks.ORANGE_CANDLE_MOON_CHEESE_WHEEL);
+        this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.MAGENTA), GCBlocks.MAGENTA_CANDLE_MOON_CHEESE_WHEEL);
+        this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.LIGHT_BLUE), GCBlocks.LIGHT_BLUE_CANDLE_MOON_CHEESE_WHEEL);
+        this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.YELLOW), GCBlocks.YELLOW_CANDLE_MOON_CHEESE_WHEEL);
+        this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.LIME), GCBlocks.LIME_CANDLE_MOON_CHEESE_WHEEL);
+        this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.PINK), GCBlocks.PINK_CANDLE_MOON_CHEESE_WHEEL);
+        this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.GRAY), GCBlocks.GRAY_CANDLE_MOON_CHEESE_WHEEL);
+        this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.LIGHT_GRAY), GCBlocks.LIGHT_GRAY_CANDLE_MOON_CHEESE_WHEEL);
+        this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.CYAN), GCBlocks.CYAN_CANDLE_MOON_CHEESE_WHEEL);
+        this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.PURPLE), GCBlocks.PURPLE_CANDLE_MOON_CHEESE_WHEEL);
+        this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.BLUE), GCBlocks.BLUE_CANDLE_MOON_CHEESE_WHEEL);
+        this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.BROWN), GCBlocks.BROWN_CANDLE_MOON_CHEESE_WHEEL);
+        this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.GREEN), GCBlocks.GREEN_CANDLE_MOON_CHEESE_WHEEL);
+        this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.RED), GCBlocks.RED_CANDLE_MOON_CHEESE_WHEEL);
+        this.createCandleCheeseWheel(generator, Blocks.DYED_CANDLE.pick(DyeColor.BLACK), GCBlocks.BLACK_CANDLE_MOON_CHEESE_WHEEL);
 
         // MOON VILLAGER SPECIAL
         generator.copyModel(Blocks.CARTOGRAPHY_TABLE, GCBlocks.LUNAR_CARTOGRAPHY_TABLE);
@@ -439,36 +459,34 @@ public class GCModelProvider extends FabricModelProvider {
     }
 
     private static void createCoalGenerator(BlockModelGenerators generator, Block block, TextureProvider activeTex, TextureProvider inactiveTex, TextureProvider coolingTex, TextureProvider warmingTex) {
-        ResourceLocation inactive = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block), inactiveTex);
-        ResourceLocation active = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, "_active"), activeTex);
-        ResourceLocation cooling = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, "_cooling"), coolingTex);
-        ResourceLocation warming = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, "_warming"), warmingTex);
+        Identifier inactive = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block), inactiveTex);
+        Identifier active = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, "_active"), activeTex);
+        Identifier cooling = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, "_cooling"), coolingTex);
+        Identifier warming = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, "_warming"), warmingTex);
 
-        generator.blockStateOutput.accept(MultiVariantGenerator.multiVariant(block).with(PropertyDispatch.properties(CoalGeneratorBlock.LIT, CoalGeneratorBlock.HOT)
-                .select(false, false, Variant.variant().with(VariantProperties.MODEL, inactive))
-                .select(true, false, Variant.variant().with(VariantProperties.MODEL, warming))
-                .select(false, true, Variant.variant().with(VariantProperties.MODEL, cooling))
-                .select(true, true, Variant.variant().with(VariantProperties.MODEL, active))
-        ));
-        generator.skipAutoItemBlock(block);
+        MachineModelGenerator.generateMachineDefinition(generator, block, Map.of(
+                "hot=false,lit=false", inactive,
+                "hot=false,lit=true", warming,
+                "hot=true,lit=false", cooling,
+                "hot=true,lit=true", active
+        ), inactive);
     }
 
     private static void createCompressor(BlockModelGenerators generator, Block block, TextureProvider activeTex, TextureProvider inactiveTex, TextureProvider litTex) {
-        ResourceLocation inactive = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block), inactiveTex);
-        ResourceLocation active = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, "_active"), activeTex);
-        ResourceLocation lit = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, "_lit"), litTex);
+        Identifier inactive = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block), inactiveTex);
+        Identifier active = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, "_active"), activeTex);
+        Identifier lit = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, "_lit"), litTex);
 
-        generator.blockStateOutput.accept(MultiVariantGenerator.multiVariant(block).with(PropertyDispatch.properties(MachineBlock.ACTIVE, CoalGeneratorBlock.LIT)
-                .select(false, false, Variant.variant().with(VariantProperties.MODEL, inactive))
-                .select(true, false, Variant.variant().with(VariantProperties.MODEL, inactive))
-                .select(false, true, Variant.variant().with(VariantProperties.MODEL, lit))
-                .select(true, true, Variant.variant().with(VariantProperties.MODEL, active))
-        ));
-        generator.skipAutoItemBlock(block);
+        MachineModelGenerator.generateMachineDefinition(generator, block, Map.of(
+                "active=false,lit=false", inactive,
+                "active=true,lit=false", inactive,
+                "active=false,lit=true", lit,
+                "active=true,lit=true", active
+        ), inactive);
     }
 
     private static void createFuelLoader(BlockModelGenerators generator, Block block) {
-        ResourceLocation[] ids = new ResourceLocation[10];
+        Identifier[] ids = new Identifier[10];
         for (int i = 0; i < 10; i++) {
             ids[i] = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, i == 9 ? "" : "_" + i), TextureProvider.builder(Constant.MOD_ID)
                     .front(TextureMapping.getBlockTexture(block, "_" + i))
@@ -476,28 +494,28 @@ public class GCModelProvider extends FabricModelProvider {
                     .build()
             );
         }
-        generator.blockStateOutput.accept(MultiVariantGenerator.multiVariant(block).with(PropertyDispatch.property(FuelLoaderBlock.AMOUNT)
-                .generate(i -> Variant.variant().with(VariantProperties.MODEL, ids[i]))
-        ));
-        generator.skipAutoItemBlock(block);
+        Map<String, Identifier> variants = new LinkedHashMap<>();
+        for (int i = 0; i < ids.length; i++) {
+            variants.put(FuelLoaderBlock.AMOUNT.getName() + "=" + i, ids[i]);
+        }
+        MachineModelGenerator.generateMachineDefinition(generator, block, variants, ids[9]);
     }
 
     private static void createFoodCanner(BlockModelGenerators generator, Block block, TextureProvider activeTex, TextureProvider canTex, TextureProvider emptyTex) {
-        ResourceLocation can = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block), canTex);
-        ResourceLocation active = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, "_active"), activeTex);
-        ResourceLocation empty = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, "_empty"), emptyTex);
+        Identifier can = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block), canTex);
+        Identifier active = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, "_active"), activeTex);
+        Identifier empty = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, "_empty"), emptyTex);
 
-        generator.blockStateOutput.accept(MultiVariantGenerator.multiVariant(block).with(PropertyDispatch.properties(MachineBlock.ACTIVE, FoodCannerBlock.CAN)
-                .select(false, false, Variant.variant().with(VariantProperties.MODEL, empty))
-                .select(true, false, Variant.variant().with(VariantProperties.MODEL, empty))
-                .select(false, true, Variant.variant().with(VariantProperties.MODEL, can))
-                .select(true, true, Variant.variant().with(VariantProperties.MODEL, active))
-        ));
-        generator.skipAutoItemBlock(block);
+        MachineModelGenerator.generateMachineDefinition(generator, block, Map.of(
+                "active=false,can=false", empty,
+                "active=true,can=false", empty,
+                "active=false,can=true", can,
+                "active=true,can=true", active
+        ), can);
     }
 
     private static void createResourceStorageBlock(BlockModelGenerators generator, Block block) {
-        ResourceLocation[] ids = new ResourceLocation[9];
+        Identifier[] ids = new Identifier[9];
         for (int i = 0; i < 9; i++) {
             ids[i] = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, i == 8 ? "" : "_" + i), TextureProvider.builder(Constant.MOD_ID)
                     .front(TextureMapping.getBlockTexture(block, "_" + i))
@@ -505,37 +523,58 @@ public class GCModelProvider extends FabricModelProvider {
                     .build()
             );
         }
-        generator.blockStateOutput.accept(MultiVariantGenerator.multiVariant(block).with(PropertyDispatch.property(ResourceStorageBlock.AMOUNT)
-                .generate(i -> Variant.variant().with(VariantProperties.MODEL, ids[i]))
-        ));
-        generator.skipAutoItemBlock(block);
+        Map<String, Identifier> variants = new LinkedHashMap<>();
+        for (int i = 0; i < ids.length; i++) {
+            variants.put(ResourceStorageBlock.AMOUNT.getName() + "=" + i, ids[i]);
+        }
+        MachineModelGenerator.generateMachineDefinition(generator, block, variants, ids[8]);
     }
 
     private static void createActiveMachine(BlockModelGenerators generator, Block block, TextureProvider activeTex, TextureProvider inactiveTex) {
-        ResourceLocation inactive = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block), inactiveTex);
-        ResourceLocation active = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, "_active"), activeTex);
+        Identifier inactive = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block), inactiveTex);
+        Identifier active = MachineModelGenerator.generateMachineModel(generator, MachineModelGenerator.getMachineModelLocation(block, "_active"), activeTex);
 
-        generator.blockStateOutput.accept(MultiVariantGenerator.multiVariant(block).with(PropertyDispatch.property(MachineBlock.ACTIVE)
-                .generate(i -> Variant.variant().with(VariantProperties.MODEL, i ? active : inactive))
-        ));
-        generator.skipAutoItemBlock(block);
+        MachineModelGenerator.generateMachineDefinition(generator, block, Map.of(
+                "active=false", inactive,
+                "active=true", active
+        ), inactive);
     }
 
-    private static void createWalkway(BlockModelGenerators generator, Block walkway, ResourceLocation pipeModel, ResourceLocation centerModel) {
-        createWalkway(generator, walkway, pipeModel, centerModel, Constant.id("block/walkway"));
-    }
-
-    private static void createWalkway(BlockModelGenerators generator, Block walkway, ResourceLocation pipeModel, ResourceLocation centerModel, ResourceLocation walkwayPlatform) {
+    private static void createWalkway(BlockModelGenerators generator, Block walkway, Identifier texture, float radius,
+                                      Identifier walkwayPlatform) {
         MultiPartGenerator blockState = MultiPartGenerator.multiPart(walkway)
-                .with(Variant.variant().with(VariantProperties.MODEL, pipeModel))
-                .with(Variant.variant().with(VariantProperties.MODEL, centerModel))
-                .with(Condition.condition().term(BlockStateProperties.FACING, Direction.UP), Variant.variant().with(VariantProperties.MODEL, walkwayPlatform))
-                .with(Condition.condition().term(BlockStateProperties.FACING, Direction.DOWN), Variant.variant().with(VariantProperties.MODEL, walkwayPlatform).with(VariantProperties.X_ROT, VariantProperties.Rotation.R180))
-                .with(Condition.condition().term(BlockStateProperties.FACING, Direction.NORTH), Variant.variant().with(VariantProperties.MODEL, walkwayPlatform).with(VariantProperties.X_ROT, VariantProperties.Rotation.R90))
-                .with(Condition.condition().term(BlockStateProperties.FACING, Direction.SOUTH), Variant.variant().with(VariantProperties.MODEL, walkwayPlatform).with(VariantProperties.X_ROT, VariantProperties.Rotation.R270))
-                .with(Condition.condition().term(BlockStateProperties.FACING, Direction.EAST), Variant.variant().with(VariantProperties.MODEL, walkwayPlatform).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90).with(VariantProperties.X_ROT, VariantProperties.Rotation.R90))
-                .with(Condition.condition().term(BlockStateProperties.FACING, Direction.WEST), Variant.variant().with(VariantProperties.MODEL, walkwayPlatform).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90).with(VariantProperties.X_ROT, VariantProperties.Rotation.R270));
-        generator.blockStateOutput.accept(blockState);
+                .with(condition().term(BlockStateProperties.FACING, Direction.UP), plainVariant(walkwayPlatform))
+                .with(condition().term(BlockStateProperties.FACING, Direction.DOWN), plainVariant(walkwayPlatform).with(X_ROT_180))
+                .with(condition().term(BlockStateProperties.FACING, Direction.NORTH), plainVariant(walkwayPlatform).with(X_ROT_90))
+                .with(condition().term(BlockStateProperties.FACING, Direction.SOUTH), plainVariant(walkwayPlatform).with(X_ROT_270))
+                .with(condition().term(BlockStateProperties.FACING, Direction.EAST), plainVariant(walkwayPlatform).with(Y_ROT_90).with(X_ROT_90))
+                .with(condition().term(BlockStateProperties.FACING, Direction.WEST), plainVariant(walkwayPlatform).with(Y_ROT_90).with(X_ROT_270));
+        var parts = new java.util.ArrayList<Selector>();
+        parts.add(new Selector(java.util.Optional.empty(), GCBlockGeometry.pipe(texture, radius)));
+        parts.add(new Selector(java.util.Optional.empty(), GCBlockGeometry.walkwayCenter(texture, radius)));
+        parts.addAll(blockState.create().multiPart().orElseThrow().selectors());
+        var definition = new BlockStateModelDispatcher(java.util.Optional.empty(),
+                java.util.Optional.of(new BlockStateModelDispatcher.MultiPartDefinition(parts)));
+        addBlockModelDefinition(generator, walkway, definition);
+    }
+
+    private static void createGeometryModel(BlockModelGenerators generator, Block block, GCBlockGeometry geometry) {
+        var variants = new BlockStateModelDispatcher.SimpleModelSelectors(java.util.Map.of("", geometry));
+        addBlockModelDefinition(generator, block, new BlockStateModelDispatcher(java.util.Optional.of(variants), java.util.Optional.empty()));
+    }
+
+    private static void addBlockModelDefinition(BlockModelGenerators generator, Block block, BlockStateModelDispatcher definition) {
+        generator.blockStateOutput.accept(new BlockModelDefinitionGenerator() {
+            @Override
+            public Block block() {
+                return block;
+            }
+
+            @Override
+            public BlockStateModelDispatcher create() {
+                return definition;
+            }
+        });
     }
 
     private static void createOxygenCompressor(BlockModelGenerators generator, Block compressor) {
@@ -564,12 +603,12 @@ public class GCModelProvider extends FabricModelProvider {
         );
     }
 
-    public static VariantProperties.Rotation getRotationFromDirection(Direction direction) {
+    private static VariantMutator getRotationFromDirection(Direction direction) {
         return switch (direction) {
-            case DOWN, UP, NORTH -> VariantProperties.Rotation.R0;
-            case SOUTH -> VariantProperties.Rotation.R180;
-            case WEST -> VariantProperties.Rotation.R270;
-            case EAST -> VariantProperties.Rotation.R90;
+            case DOWN, UP, NORTH -> NOP;
+            case SOUTH -> Y_ROT_180;
+            case WEST -> Y_ROT_270;
+            case EAST -> Y_ROT_90;
         };
     }
 
@@ -579,27 +618,28 @@ public class GCModelProvider extends FabricModelProvider {
                 .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(GCBlocks.MOON_DIRT))
                 .put(TextureSlot.TOP, TextureMapping.getBlockTexture(block, "_block_top"))
                 .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(block, "_block_side"));
-        generator.createTrivialBlock(block, textureMapping, ModelTemplates.CUBE_BOTTOM_TOP);
+        createAutoGeneratedModel(generator, block, ModelTemplates.CUBE_BOTTOM_TOP.create(block, textureMapping, generator.modelOutput));
     }
 
     private void createVaporSpout(BlockModelGenerators generator) {
         var textureMapping = new TextureMapping().put(TextureSlot.SIDE, TextureMapping.getBlockTexture(GCBlocks.SOFT_VENUS_ROCK)).put(TextureSlot.TOP, TextureMapping.getBlockTexture(GCBlocks.VAPOR_SPOUT, "_top"));
-        generator.createTrivialBlock(GCBlocks.VAPOR_SPOUT, textureMapping, ModelTemplates.CUBE_TOP);
+        Block block = GCBlocks.VAPOR_SPOUT;
+        createAutoGeneratedModel(generator, block, ModelTemplates.CUBE_TOP.create(block, textureMapping, generator.modelOutput));
     }
 
     private void createAirLockController(BlockModelGenerators generator) {
         var block = GCBlocks.AIR_LOCK_CONTROLLER;
         var textureMapping = TextureMapping.column(TextureMapping.getBlockTexture(block), TextureMapping.getBlockTexture(GCBlocks.AIR_LOCK_FRAME));
-        generator.createTrivialBlock(block, textureMapping, ModelTemplates.CUBE_COLUMN);
+        createAutoGeneratedModel(generator, block, ModelTemplates.CUBE_COLUMN.create(block, textureMapping, generator.modelOutput));
     }
 
     private void createMagneticCraftingTable(BlockModelGenerators generator) {
         var block = GCBlocks.MAGNETIC_CRAFTING_TABLE;
-        ResourceLocation model = ModelTemplates.CUBE_BOTTOM_TOP.create(block, TextureMapping.cubeBottomTop(block), generator.modelOutput);
+        Identifier model = ModelTemplates.CUBE_BOTTOM_TOP.create(block, TextureMapping.cubeBottomTop(block), generator.modelOutput);
 
         generator.blockStateOutput.accept(
-                MultiVariantGenerator.multiVariant(block, Variant.variant().with(VariantProperties.MODEL, model))
-                        .with(generator.createColumnWithFacing())
+                MultiVariantGenerator.dispatch(block, plainVariant(model))
+                        .with(ROTATIONS_COLUMN_WITH_FACING)
         );
     }
 
@@ -609,42 +649,36 @@ public class GCModelProvider extends FabricModelProvider {
                 .put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(block, "_bottom"))
                 .put(TextureSlot.TOP, TextureMapping.getBlockTexture(block, "_top"))
                 .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(block, "_side"));
-        ResourceLocation resourceLocation = ModelTemplates.CUBE_BOTTOM_TOP.create(block, textureMapping, generator.modelOutput);
+        Identifier resourceLocation = ModelTemplates.CUBE_BOTTOM_TOP.create(block, textureMapping, generator.modelOutput);
 
-        generator.blockStateOutput.accept(MultiVariantGenerator.multiVariant(block).with(PropertyDispatch.property(RocketWorkbench.FACING)
-                .generate(dir -> Variant.variant()
-                        .with(VariantProperties.Y_ROT, getRotationFromDirection(dir))
-                        .with(VariantProperties.MODEL, resourceLocation))
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(PropertyDispatch.initial(RocketWorkbench.FACING)
+                .generate(dir -> plainVariant(resourceLocation).with(getRotationFromDirection(dir)))
         ));
-        generator.skipAutoItemBlock(block);
+
     }
 
     private void createParachests(BlockModelGenerators generator) {
         var para = MultiPartGenerator.multiPart(GCBlocks.PARACHEST);
         Direction.Plane.HORIZONTAL.forEach(state -> {
-            para.with(Condition.condition().term(ParachestBlock.FACING, state), Variant.variant()
-                    .with(VariantProperties.Y_ROT, getRotationFromDirection(state))
-                    .with(VariantProperties.MODEL, ResourceLocation.parse("galacticraft:block/parachest/parachest")));
+            para.with(condition().term(ParachestBlock.FACING, state), plainVariant(Identifier.parse("galacticraft:block/parachest/parachest")).with(getRotationFromDirection(state)));
         });
         GCBlocks.PARACHEST.getStateDefinition().getPossibleStates().forEach(state -> {
-            para.with(Condition.condition().term(ParachestBlock.FACING, state.getValue(ParachestBlock.FACING)).term(ParachestBlock.COLOR, state.getValue(ParachestBlock.COLOR)), Variant.variant()
-                    .with(VariantProperties.Y_ROT, getRotationFromDirection(state.getValue(ParachestBlock.FACING)))
-                    .with(VariantProperties.MODEL, ResourceLocation.parse("galacticraft:block/parachest/" + state.getValue(ParachestBlock.COLOR) + "_chute")));
+            para.with(condition().term(ParachestBlock.FACING, state.getValue(ParachestBlock.FACING)).term(ParachestBlock.COLOR, state.getValue(ParachestBlock.COLOR)), plainVariant(Identifier.parse("galacticraft:block/parachest/" + state.getValue(ParachestBlock.COLOR) + "_chute")).with(getRotationFromDirection(state.getValue(ParachestBlock.FACING))));
         });
         generator.blockStateOutput.accept(para);
     }
 
-    private void createAutoGeneratedModel(BlockModelGenerators generator, Block block, ResourceLocation id) {
-        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, id));
+    private void createAutoGeneratedModel(BlockModelGenerators generator, Block block, Identifier id) {
+        generator.blockStateOutput.accept(createSimpleBlock(block, plainVariant(id)));
     }
 
     private void createIronGrating(BlockModelGenerators generator) {
         var block = GCBlocks.IRON_GRATING;
-        generator.blockStateOutput.accept(MultiVariantGenerator.multiVariant(block)
-                .with(PropertyDispatch.property(IronGratingBlock.STATE)
-                        .select(IronGratingBlock.State.LOWER, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(block, "_lower")))
-                        .select(IronGratingBlock.State.UPPER, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(block, "_upper")))));
-        generator.delegateItemModel(block, ModelLocationUtils.getModelLocation(block, "_lower"));
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block)
+                .with(PropertyDispatch.initial(IronGratingBlock.STATE)
+                        .select(IronGratingBlock.State.LOWER, plainVariant(ModelLocationUtils.getModelLocation(block, "_lower")))
+                        .select(IronGratingBlock.State.UPPER, plainVariant(ModelLocationUtils.getModelLocation(block, "_upper")))));
+        generator.registerSimpleItemModel(block, ModelLocationUtils.getModelLocation(block, "_lower"));
     }
 
     private void detailedWall(BlockModelGenerators generator, Block base, Block wall) {
@@ -653,22 +687,13 @@ public class GCModelProvider extends FabricModelProvider {
         var wallPost = GCModelTemplates.DETAILED_WALL_POST.create(wall, mapping, generator.modelOutput);
         var wallLowSide = GCModelTemplates.DETAILED_WALL_LOW_SIDE.create(wall, mapping, generator.modelOutput);
         var wallTallSide = GCModelTemplates.DETAILED_WALL_TALL_SIDE.create(wall, mapping, generator.modelOutput);
-        generator.blockStateOutput.accept(BlockModelGenerators.createWall(wall, wallPost, wallLowSide, wallTallSide));
+        generator.blockStateOutput.accept(createWall(wall, plainVariant(wallPost), plainVariant(wallLowSide), plainVariant(wallTallSide)));
         var wallInventory = GCModelTemplates.DETAILED_WALL_INVENTORY.create(wall, mapping, generator.modelOutput);
-        generator.delegateItemModel(wall, wallInventory);
+        generator.registerSimpleItemModel(wall, wallInventory);
     }
 
     private static void createRotatedDelegate(BlockModelGenerators generator, Block block) {
-        generator.blockStateOutput.accept(BlockModelGenerators.createRotatedVariant(block, ModelLocationUtils.getModelLocation(block)));
-    }
-
-    public static ResourceLocation getMachineModelLocation(Block block) {
-        ResourceLocation resourceLocation = BuiltInRegistries.BLOCK.getKey(block);
-        return resourceLocation.withPrefix("machine/");
-    }
-
-    private static void createMachineDelegate(BlockModelGenerators generator, Block block) { //todo: look into why we need this prefix
-        generator.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(block, getMachineModelLocation(block)));
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, rotatedVariants(ModelLocationUtils.getModelLocation(block))));
     }
 
     @Override
@@ -740,19 +765,34 @@ public class GCModelProvider extends FabricModelProvider {
         generator.generateFlatItem(GCItems.AMBIENT_THERMAL_CONTROLLER, ModelTemplates.FLAT_ITEM);
 
         for (Item flag : GCItems.FLAGS.colorMap().values()) {
-            GCModelTemplates.FLAG_INVENTORY.create(ModelLocationUtils.getModelLocation(flag), new TextureMapping(), generator.output);
+            generator.itemModelOutput.accept(flag, ItemModelUtils.specialModel(
+                    Constant.id("item/template_flag"), FlagItemRenderer.Unbaked.INSTANCE));
         }
 
-        GCModelTemplates.PIPE_INVENTORY.create(ModelLocationUtils.getModelLocation(GCBlocks.ALUMINUM_WIRE.asItem()), TextureMapping.layer0(GCBlocks.ALUMINUM_WIRE), generator.output);
-        GCModelTemplates.HEAVY_PIPE_INVENTORY.create(ModelLocationUtils.getModelLocation(GCBlocks.HEAVY_ALUMINUM_WIRE.asItem()), TextureMapping.layer0(GCBlocks.HEAVY_ALUMINUM_WIRE), generator.output);
+        var chuteCases = java.util.Arrays.stream(DyeColor.values()).map(color ->
+                ItemModelUtils.when(color, ItemModelUtils.plainModel(Constant.id("block/parachest/" + color.getName() + "_chute"))))
+                .toList();
+        generator.itemModelOutput.accept(GCBlocks.PARACHEST.asItem(), ItemModelUtils.composite(
+                ItemModelUtils.plainModel(Constant.id("block/parachest/parachest")),
+                ItemModelUtils.select(new ComponentContents<>(DataComponents.BASE_COLOR),
+                        ItemModelUtils.plainModel(Constant.id("block/parachest/white_chute")), chuteCases)));
+        generator.itemModelOutput.accept(GCBlocks.ALUMINUM_WIRE.asItem(), ItemModelUtils.plainModel(
+                GCModelTemplates.PIPE_INVENTORY.create(ModelLocationUtils.getModelLocation(GCBlocks.ALUMINUM_WIRE.asItem()), TextureMapping.layer0(GCBlocks.ALUMINUM_WIRE), generator.modelOutput)));
+        generator.itemModelOutput.accept(GCBlocks.HEAVY_ALUMINUM_WIRE.asItem(), ItemModelUtils.plainModel(
+                GCModelTemplates.HEAVY_PIPE_INVENTORY.create(ModelLocationUtils.getModelLocation(GCBlocks.HEAVY_ALUMINUM_WIRE.asItem()), TextureMapping.layer0(GCBlocks.HEAVY_ALUMINUM_WIRE), generator.modelOutput)));
         for (Block pipe : GCBlocks.GLASS_FLUID_PIPES.values()) {
-            GCModelTemplates.PIPE_INVENTORY.create(ModelLocationUtils.getModelLocation(pipe.asItem()), TextureMapping.layer0(pipe), generator.output);
+            generator.itemModelOutput.accept(pipe.asItem(), ItemModelUtils.plainModel(
+                    GCModelTemplates.PIPE_INVENTORY.create(ModelLocationUtils.getModelLocation(pipe.asItem()), TextureMapping.layer0(pipe), generator.modelOutput)));
         }
 
-        GCModelTemplates.WALKWAY_INVENTORY.create(ModelLocationUtils.getModelLocation(GCBlocks.WALKWAY.asItem()), TextureMapping.defaultTexture(Constant.id("block/walkway_connector")), generator.output);
-        GCModelTemplates.WALKWAY_INVENTORY.create(ModelLocationUtils.getModelLocation(GCBlocks.FLUID_PIPE_WALKWAY.asItem()), TextureMapping.defaultTexture(Constant.id("block/glass_fluid_pipe")), generator.output);
-        GCModelTemplates.WALKWAY_INVENTORY.create(ModelLocationUtils.getModelLocation(GCBlocks.WIRE_WALKWAY.asItem()), TextureMapping.defaultTexture(Constant.id("block/aluminum_wire")), generator.output);
-        GCModelTemplates.HEAVY_WALKWAY_INVENTORY.create(ModelLocationUtils.getModelLocation(GCBlocks.HEAVY_WIRE_WALKWAY.asItem()), TextureMapping.defaultTexture(Constant.id("block/heavy_aluminum_wire")), generator.output);
+        generator.itemModelOutput.accept(GCBlocks.WALKWAY.asItem(), ItemModelUtils.plainModel(
+                GCModelTemplates.WALKWAY_INVENTORY.create(ModelLocationUtils.getModelLocation(GCBlocks.WALKWAY.asItem()), TextureMapping.defaultTexture(new Material(Constant.id("block/walkway_connector"))), generator.modelOutput)));
+        generator.itemModelOutput.accept(GCBlocks.FLUID_PIPE_WALKWAY.asItem(), ItemModelUtils.plainModel(
+                GCModelTemplates.WALKWAY_INVENTORY.create(ModelLocationUtils.getModelLocation(GCBlocks.FLUID_PIPE_WALKWAY.asItem()), TextureMapping.defaultTexture(new Material(Constant.id("block/glass_fluid_pipe"))), generator.modelOutput)));
+        generator.itemModelOutput.accept(GCBlocks.WIRE_WALKWAY.asItem(), ItemModelUtils.plainModel(
+                GCModelTemplates.WALKWAY_INVENTORY.create(ModelLocationUtils.getModelLocation(GCBlocks.WIRE_WALKWAY.asItem()), TextureMapping.defaultTexture(new Material(Constant.id("block/aluminum_wire"))), generator.modelOutput)));
+        generator.itemModelOutput.accept(GCBlocks.HEAVY_WIRE_WALKWAY.asItem(), ItemModelUtils.plainModel(
+                GCModelTemplates.HEAVY_WALKWAY_INVENTORY.create(ModelLocationUtils.getModelLocation(GCBlocks.HEAVY_WIRE_WALKWAY.asItem()), TextureMapping.defaultTexture(new Material(Constant.id("block/heavy_aluminum_wire"))), generator.modelOutput)));
 
         // FOOD
         generator.generateFlatItem(GCItems.MOON_CHEESE_CURD, ModelTemplates.FLAT_ITEM);
@@ -776,12 +816,23 @@ public class GCModelProvider extends FabricModelProvider {
         generator.generateFlatItem(GCItems.HOT_THROWABLE_METEOR_CHUNK, ModelTemplates.FLAT_ITEM);
 
         // ARMOR
-        for (var item : BuiltInRegistries.ITEM.asLookup().filterElements(item -> BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(Constant.MOD_ID)).listElements().map(Holder::value).toList()) {
+        for (var item : BuiltInRegistries.ITEM.stream().filter(value -> BuiltInRegistries.ITEM.getKey(value).getNamespace().equals(Constant.MOD_ID)).toList()) {
             if (item == GCItems.SENSOR_GLASSES) {
                 continue;
             }
-            if (item instanceof ArmorItem armorItem) {
-                generator.generateArmorTrims(armorItem);
+            Equippable equippable = item.components().get(DataComponents.EQUIPPABLE);
+            if (equippable == null || equippable.assetId().isEmpty()) {
+                continue;
+            }
+            Identifier trim = switch (equippable.slot()) {
+                case HEAD -> ItemModelGenerators.TRIM_PREFIX_HELMET;
+                case CHEST -> ItemModelGenerators.TRIM_PREFIX_CHESTPLATE;
+                case LEGS -> ItemModelGenerators.TRIM_PREFIX_LEGGINGS;
+                case FEET -> ItemModelGenerators.TRIM_PREFIX_BOOTS;
+                default -> null;
+            };
+            if (trim != null) {
+                generator.generateTrimmableItem(item, equippable.assetId().orElseThrow(), trim, false);
             }
         }
 
@@ -903,7 +954,10 @@ public class GCModelProvider extends FabricModelProvider {
     }
 
     private void createLayeredItem(ItemModelGenerators generator, Item item, String overlay) {
-        generator.generateLayeredItem(ModelLocationUtils.getModelLocation(item), TextureMapping.getItemTexture(item), Constant.id(overlay).withPrefix("item/"));
+        Identifier model = generator.generateLayeredItem(item, TextureMapping.getItemTexture(item),
+                new Material(Constant.id(overlay).withPrefix("item/")));
+        generator.itemModelOutput.accept(item, ItemModelUtils.tintedModel(model, ItemModelUtils.constantTint(-1),
+                item == GCItems.CANNED_FOOD ? GCItemTints.CANNED_FOOD : GCItemTints.RAINBOW));
     }
 
     @Contract("_ -> new")
@@ -911,176 +965,142 @@ public class GCModelProvider extends FabricModelProvider {
         return new TextureMapping()
                 .put(TextureSlot.SIDE, TextureMapping.getBlockTexture(block, "_side"))
                 .put(TextureSlot.TOP, TextureMapping.getBlockTexture(block, "_top"))
-                .put(TextureSlot.BOTTOM, ResourceLocation.parse(TextureMapping.getBlockTexture(block).toString().replace("detailed_", "")));
+                .put(TextureSlot.BOTTOM, new Material(TextureMapping.getBlockTexture(block).sprite().withPath(path -> path.replace("detailed_", ""))));
     }
 
     private void createCheeseWheel(BlockModelGenerators generators) {
         var block = GCBlocks.MOON_CHEESE_WHEEL;
-        generators.createSimpleFlatItemModel(GCItems.MOON_CHEESE_WHEEL); // Must be from GCItems as this is a special case
-        generators.blockStateOutput.accept(MultiVariantGenerator.multiVariant(block).with(PropertyDispatch.property(BlockStateProperties.BITES)
-                .select(0, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(block)))
-                .select(1, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(block, "_slice1")))
-                .select(2, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(block, "_slice2")))
-                .select(3, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(block, "_slice3")))
-                .select(4, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(block, "_slice4")))
-                .select(5, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(block, "_slice5")))
-                .select(6, Variant.variant().with(VariantProperties.MODEL, ModelLocationUtils.getModelLocation(block, "_slice6")))
+        generators.registerSimpleFlatItemModel(GCItems.MOON_CHEESE_WHEEL); // Must be from GCItems as this is a special case
+        generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block).with(PropertyDispatch.initial(BlockStateProperties.BITES)
+                .select(0, plainVariant(ModelLocationUtils.getModelLocation(block)))
+                .select(1, plainVariant(ModelLocationUtils.getModelLocation(block, "_slice1")))
+                .select(2, plainVariant(ModelLocationUtils.getModelLocation(block, "_slice2")))
+                .select(3, plainVariant(ModelLocationUtils.getModelLocation(block, "_slice3")))
+                .select(4, plainVariant(ModelLocationUtils.getModelLocation(block, "_slice4")))
+                .select(5, plainVariant(ModelLocationUtils.getModelLocation(block, "_slice5")))
+                .select(6, plainVariant(ModelLocationUtils.getModelLocation(block, "_slice6")))
         ));
-        generators.skipAutoItemBlock(block);
+
     }
 
     private void createCandleCheeseWheel(BlockModelGenerators generators, Block candle, Block cheese) {
         var cheeseCake = ModelTemplates.CANDLE_CAKE.create(cheese, candleCheeseWheel(candle, false), generators.modelOutput);
         var litCheeseCake = ModelTemplates.CANDLE_CAKE.createWithSuffix(cheese, "_lit", candleCheeseWheel(candle, true), generators.modelOutput);
-        generators.blockStateOutput.accept(MultiVariantGenerator.multiVariant(cheese).with(BlockModelGenerators.createBooleanModelDispatch(BlockStateProperties.LIT, litCheeseCake, cheeseCake)));
+        generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(cheese).with(createBooleanModelDispatch(BlockStateProperties.LIT, plainVariant(litCheeseCake), plainVariant(cheeseCake))));
     }
 
     private void createLaunchPadBlock(Block pad, BlockModelGenerators generator) {
         var centerModel = ModelLocationUtils.getModelLocation(pad, "_center");
         var corner = GCModelTemplates.ROCKET_LAUNCH_PAD_PART.createWithSuffix(pad, "_corner", rocketLaunchPadPart(pad, "_corner"), generator.modelOutput);
         var side = GCModelTemplates.ROCKET_LAUNCH_PAD_PART.createWithSuffix(pad, "_side", rocketLaunchPadPart(pad, "_side"), generator.modelOutput);
-        var defaultModel = Variant.variant().with(VariantProperties.MODEL, centerModel);
+        var defaultModel = plainVariant(centerModel);
 
-        generator.blockStateOutput.accept(MultiVariantGenerator.multiVariant(pad).with(PropertyDispatch.property(AbstractLaunchPad.PART)
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(pad).with(PropertyDispatch.initial(AbstractLaunchPad.PART)
                 .select(AbstractLaunchPad.Part.NONE, defaultModel)
                 .select(AbstractLaunchPad.Part.CENTER, defaultModel)
-                .select(AbstractLaunchPad.Part.NORTH_WEST, Variant.variant().with(VariantProperties.MODEL, corner))
-                .select(AbstractLaunchPad.Part.NORTH_EAST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90).with(VariantProperties.MODEL, corner))
-                .select(AbstractLaunchPad.Part.SOUTH_WEST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270).with(VariantProperties.MODEL, corner))
-                .select(AbstractLaunchPad.Part.SOUTH_EAST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180).with(VariantProperties.MODEL, corner))
-                .select(AbstractLaunchPad.Part.NORTH, Variant.variant().with(VariantProperties.MODEL, side))
-                .select(AbstractLaunchPad.Part.WEST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270).with(VariantProperties.MODEL, side))
-                .select(AbstractLaunchPad.Part.SOUTH, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180).with(VariantProperties.MODEL, side))
-                .select(AbstractLaunchPad.Part.EAST, Variant.variant().with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90).with(VariantProperties.MODEL, side))
+                .select(AbstractLaunchPad.Part.NORTH_WEST, plainVariant(corner))
+                .select(AbstractLaunchPad.Part.NORTH_EAST, plainVariant(corner).with(Y_ROT_90))
+                .select(AbstractLaunchPad.Part.SOUTH_WEST, plainVariant(corner).with(Y_ROT_270))
+                .select(AbstractLaunchPad.Part.SOUTH_EAST, plainVariant(corner).with(Y_ROT_180))
+                .select(AbstractLaunchPad.Part.NORTH, plainVariant(side))
+                .select(AbstractLaunchPad.Part.WEST, plainVariant(side).with(Y_ROT_270))
+                .select(AbstractLaunchPad.Part.SOUTH, plainVariant(side).with(Y_ROT_180))
+                .select(AbstractLaunchPad.Part.EAST, plainVariant(side).with(Y_ROT_90))
         ));
-        generator.delegateItemModel(pad, centerModel);
+        generator.registerSimpleItemModel(pad, centerModel);
     }
 
     private void createCavernousVines(BlockModelGenerators generator) {
         var cavernousVines = GCBlocks.CAVERNOUS_VINES;
         var cavernousVinesPlant = GCBlocks.CAVERNOUS_VINES_PLANT;
-        generator.skipAutoItemBlock(cavernousVinesPlant);
-        generator.createSimpleFlatItemModel(cavernousVines, "_plant");
+
+        generator.registerSimpleFlatItemModel(cavernousVines, "_plant");
         var resourceLocation = generator.createSuffixedVariant(cavernousVines, "", ModelTemplates.CROSS, TextureMapping::cross);
         var resourceLocation2 = generator.createSuffixedVariant(cavernousVines, "_poisonous", ModelTemplates.CROSS, TextureMapping::cross);
-        generator.blockStateOutput.accept(MultiVariantGenerator.multiVariant(cavernousVines).with(BlockModelGenerators.createBooleanModelDispatch(CavernousVines.POISONOUS, resourceLocation2, resourceLocation)));
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(cavernousVines).with(createBooleanModelDispatch(CavernousVines.POISONOUS, plainVariant(resourceLocation2), plainVariant(resourceLocation))));
         var resourceLocation3 = generator.createSuffixedVariant(cavernousVinesPlant, "", ModelTemplates.CROSS, TextureMapping::cross);
         var resourceLocation4 = generator.createSuffixedVariant(cavernousVinesPlant, "_poisonous", ModelTemplates.CROSS, TextureMapping::cross);
-        generator.blockStateOutput.accept(MultiVariantGenerator.multiVariant(cavernousVinesPlant).with(BlockModelGenerators.createBooleanModelDispatch(CavernousVines.POISONOUS, resourceLocation4, resourceLocation3)));
-    }
-
-    private ResourceLocation blockTextureWithSuffix(Block block, String suffix) {
-        ResourceLocation resourceLocation = BuiltInRegistries.BLOCK.getKey(block);
-        return resourceLocation.withPrefix("block/").withSuffix(suffix);
+        generator.blockStateOutput.accept(MultiVariantGenerator.dispatch(cavernousVinesPlant).with(createBooleanModelDispatch(CavernousVines.POISONOUS, plainVariant(resourceLocation4), plainVariant(resourceLocation3))));
     }
 
     public final void createOlivineCluster(BlockModelGenerators generator, Block block) {
-        ResourceLocation verticalModel = ModelTemplates.CROSS.createWithSuffix(block, "_vertical", TextureMapping.cross(blockTextureWithSuffix(block, "_vertical")), generator.modelOutput);
-        ResourceLocation horizontalModel = ModelTemplates.CROSS.createWithSuffix(block, "_horizontal", TextureMapping.cross(blockTextureWithSuffix(block, "_horizontal")), generator.modelOutput);
-        generator.skipAutoItemBlock(block);
+        Identifier verticalModel = ModelTemplates.CROSS.createWithSuffix(block, "_vertical", TextureMapping.cross(TextureMapping.getBlockTexture(block, "_vertical")), generator.modelOutput);
+        Identifier horizontalModel = ModelTemplates.CROSS.createWithSuffix(block, "_horizontal", TextureMapping.cross(TextureMapping.getBlockTexture(block, "_horizontal")), generator.modelOutput);
+
         generator.blockStateOutput
                 .accept(
-                        MultiVariantGenerator.multiVariant(block)
-                                .with(PropertyDispatch.property(BlockStateProperties.FACING)
-                                        .select(Direction.DOWN, Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R180)
-                                                .with(VariantProperties.MODEL, verticalModel))
-                                        .select(Direction.UP, Variant.variant()
-                                                .with(VariantProperties.MODEL, verticalModel))
-                                        .select(Direction.NORTH, Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90)
-                                                .with(VariantProperties.MODEL, horizontalModel))
+                        MultiVariantGenerator.dispatch(block)
+                                .with(PropertyDispatch.initial(BlockStateProperties.FACING)
+                                        .select(Direction.DOWN, plainVariant(verticalModel).with(X_ROT_180))
+                                        .select(Direction.UP, plainVariant(verticalModel))
+                                        .select(Direction.NORTH, plainVariant(horizontalModel).with(X_ROT_90))
                                         .select(
                                                 Direction.SOUTH,
-                                                Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180)
-                                                        .with(VariantProperties.MODEL, horizontalModel))
+                                                plainVariant(horizontalModel).with(X_ROT_90).with(Y_ROT_180))
                                         .select(
                                                 Direction.WEST,
-                                                Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
-                                                        .with(VariantProperties.MODEL, horizontalModel))
+                                                plainVariant(horizontalModel).with(X_ROT_90).with(Y_ROT_270))
                                         .select(
                                                 Direction.EAST,
-                                                Variant.variant().with(VariantProperties.X_ROT, VariantProperties.Rotation.R90).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90)
-                                                        .with(VariantProperties.MODEL, horizontalModel))
+                                                plainVariant(horizontalModel).with(X_ROT_90).with(Y_ROT_90))
                                 )
                 );
     }
 
-    public void generateFluidCanisterModels(ItemModelGenerators generator) {
-        ResourceLocation resourceLocation = ModelLocationUtils.getModelLocation(GCItems.FLUID_CANISTER);
-        ResourceLocation resourceLocationBase = resourceLocation.withSuffix("_base");
-
-        ModelTemplates.FLAT_ITEM.create(
-                resourceLocation,
-                TextureMapping.layer0(resourceLocationBase),
-                generator.output,
-                (id, textures) -> this.generateFluidCanisterBase(id, textures)
-        );
-
+    private void generateFluidCanisterModels(ItemModelGenerators generator) {
+        var item = GCItems.FLUID_CANISTER;
+        Identifier model = ModelLocationUtils.getModelLocation(item);
+        Material base = new Material(model.withSuffix("_base"));
+        ModelTemplates.FLAT_ITEM.create(model, TextureMapping.layer0(base), generator.modelOutput);
+        var entries = new ArrayList<RangeSelectItemModel.Entry>();
         for (int i = 1; i <= 6; i++) {
-            generator.generateLayeredItem(
-                    resourceLocation.withSuffix("_" + i),
-                    resourceLocationBase,
-                    resourceLocation.withSuffix("_overlay_" + i)
-            );
+            Identifier filledModel = generator.generateLayeredItem(
+                    model.withSuffix("_" + i), base, new Material(model.withSuffix("_overlay_" + i)));
+            entries.add(ItemModelUtils.override(ItemModelUtils.tintedModel(filledModel,
+                    ItemModelUtils.constantTint(-1), GCItemTints.FLUID), i));
         }
-    }
-
-    public JsonObject generateFluidCanisterBase(ResourceLocation id, Map<TextureSlot, ResourceLocation> textures) {
-        JsonObject baseTemplate = ModelTemplates.TWO_LAYERED_ITEM.createBaseTemplate(id, textures);
-        JsonArray overrides = new JsonArray();
-        String fillLevel = FluidCanisterItem.FILL_LEVEL.toString();
-
-        for (int i = 1; i <= 6; i++) {
-            JsonObject override = new JsonObject();
-            JsonObject predicate = new JsonObject();
-            float value = (float) (Math.floor(i * 100.0 / 6.0) / 100.0);
-            predicate.addProperty(fillLevel, value);
-            override.add("predicate", predicate);
-            override.addProperty("model", id.withSuffix("_" + i).toString());
-            overrides.add(override);
-        }
-
-        baseTemplate.add("overrides", overrides);
-        return baseTemplate;
+        generator.itemModelOutput.accept(item, ItemModelUtils.rangeSelect(
+                new FluidCanisterFillLevel(), ItemModelUtils.plainModel(model), entries));
     }
 
     private void createMoonWeed(BlockModelGenerators generator) {
-        ResourceLocation weedModel = ModelTemplates.CROSS.create(
+        Identifier weedModel = ModelTemplates.CROSS.create(
                 GCBlocks.MOON_WEED,
                 TextureMapping.cross(TextureMapping.getBlockTexture(GCBlocks.MOON_WEED)),
                 generator.modelOutput
         );
 
         generator.blockStateOutput.accept(
-                BlockModelGenerators.createRotatedVariant(GCBlocks.MOON_WEED, weedModel)
+                MultiVariantGenerator.dispatch(GCBlocks.MOON_WEED, rotatedVariants(weedModel))
         );
 
-        generator.createSimpleFlatItemModel(GCBlocks.MOON_WEED);
+        generator.registerSimpleFlatItemModel(GCBlocks.MOON_WEED);
     }
 
     private void createMoonShrubs(BlockModelGenerators generator) {
-        ResourceLocation shrubsModel = ModelLocationUtils.getModelLocation(GCBlocks.MOON_SHRUBS);
+        Identifier shrubsModel = ModelLocationUtils.getModelLocation(GCBlocks.MOON_SHRUBS);
 
         generator.blockStateOutput.accept(
-                BlockModelGenerators.createRotatedVariant(GCBlocks.MOON_SHRUBS, shrubsModel)
+                MultiVariantGenerator.dispatch(GCBlocks.MOON_SHRUBS, rotatedVariants(shrubsModel))
         );
 
-        generator.delegateItemModel(GCBlocks.MOON_SHRUBS, shrubsModel);
+        generator.registerSimpleItemModel(GCBlocks.MOON_SHRUBS, shrubsModel);
     }
 
     private void createMoonTangle(BlockModelGenerators generator) {
         Block vine = GCBlocks.MOON_TANGLE;
-        ResourceLocation midModel = ModelTemplates.CROSS.createWithSuffix(
-                vine, "_middle", TextureMapping.cross(blockTextureWithSuffix(vine, "_middle")), generator.modelOutput);
-        ResourceLocation endModel = ModelTemplates.CROSS.createWithSuffix(
-                vine, "_end", TextureMapping.cross(blockTextureWithSuffix(vine, "_end")), generator.modelOutput);
-        ResourceLocation fruitTopModel = ModelTemplates.CROSS.createWithSuffix(
-                vine, "_fruit_top", TextureMapping.cross(blockTextureWithSuffix(vine, "_fruit_top")), generator.modelOutput);
-        ResourceLocation fruitBottomModel = ModelTemplates.CROSS.createWithSuffix(
-                vine, "_fruit_bottom", TextureMapping.cross(blockTextureWithSuffix(vine, "_fruit_bottom")), generator.modelOutput);
+        Identifier midModel = ModelTemplates.CROSS.createWithSuffix(
+                vine, "_middle", TextureMapping.cross(TextureMapping.getBlockTexture(vine, "_middle")), generator.modelOutput);
+        Identifier endModel = ModelTemplates.CROSS.createWithSuffix(
+                vine, "_end", TextureMapping.cross(TextureMapping.getBlockTexture(vine, "_end")), generator.modelOutput);
+        Identifier fruitTopModel = ModelTemplates.CROSS.createWithSuffix(
+                vine, "_fruit_top", TextureMapping.cross(TextureMapping.getBlockTexture(vine, "_fruit_top")), generator.modelOutput);
+        Identifier fruitBottomModel = ModelTemplates.CROSS.createWithSuffix(
+                vine, "_fruit_bottom", TextureMapping.cross(TextureMapping.getBlockTexture(vine, "_fruit_bottom")), generator.modelOutput);
 
         generator.blockStateOutput.accept(
-                MultiVariantGenerator.multiVariant(vine).with(
-                        PropertyDispatch.property(MoonTangleBlock.PART)
+                MultiVariantGenerator.dispatch(vine).with(
+                        PropertyDispatch.initial(MoonTangleBlock.PART)
                                 .select(MoonTangleBlock.Part.MIDDLE, rotatedVariants(midModel))
                                 .select(MoonTangleBlock.Part.END, rotatedVariants(endModel))
                                 .select(MoonTangleBlock.Part.FRUIT_TOP, rotatedVariants(fruitTopModel))
@@ -1088,15 +1108,15 @@ public class GCModelProvider extends FabricModelProvider {
                 )
         );
 
-        generator.createSimpleFlatItemModel(vine, "_middle");
+        generator.registerSimpleFlatItemModel(vine, "_middle");
     }
 
-    private static List<Variant> rotatedVariants(ResourceLocation model) {
-        return List.of(
-                Variant.variant().with(VariantProperties.MODEL, model).with(VariantProperties.UV_LOCK, true),
-                Variant.variant().with(VariantProperties.MODEL, model).with(VariantProperties.UV_LOCK, true).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R90),
-                Variant.variant().with(VariantProperties.MODEL, model).with(VariantProperties.UV_LOCK, true).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R180),
-                Variant.variant().with(VariantProperties.MODEL, model).with(VariantProperties.UV_LOCK, true).with(VariantProperties.Y_ROT, VariantProperties.Rotation.R270)
+    private static MultiVariant rotatedVariants(Identifier model) {
+        return variants(
+                plainModel(model).with(UV_LOCK),
+                plainModel(model).with(UV_LOCK).with(Y_ROT_90),
+                plainModel(model).with(UV_LOCK).with(Y_ROT_180),
+                plainModel(model).with(UV_LOCK).with(Y_ROT_270)
         );
     }
 
@@ -1117,7 +1137,7 @@ public class GCModelProvider extends FabricModelProvider {
                 .put(TextureSlot.CANDLE, TextureMapping.getBlockTexture(candle, lit ? "_lit" : ""));
     }
 
-    private static TextureMapping color(ResourceLocation resourceLocation) {
-        return new TextureMapping().put(GCTextureSlot.COLOR, resourceLocation);
+    private static TextureMapping color(Identifier resourceLocation) {
+        return new TextureMapping().put(GCTextureSlot.COLOR, new Material(resourceLocation));
     }
 }

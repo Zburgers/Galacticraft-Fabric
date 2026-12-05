@@ -22,8 +22,8 @@
 
 package dev.galacticraft.mod.accessor;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public interface GCCreativeGuiSlots {
-    void gc$renderGcSlots(GuiGraphics g, int mouseX, int mouseY);
+    void gc$renderGcSlots(GuiGraphicsExtractor g, int mouseX, int mouseY);
 }

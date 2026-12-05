@@ -28,11 +28,11 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 public record FlagDataPayload(byte[] data) implements C2SPayload {
-    public static final ResourceLocation ID = Constant.id("flag_data");
+    public static final Identifier ID = Constant.id("flag_data");
     public static final Type<FlagDataPayload> TYPE = new Type<>(ID);
     public static final StreamCodec<ByteBuf, FlagDataPayload> CODEC = ByteBufCodecs.BYTE_ARRAY.map(FlagDataPayload::new, FlagDataPayload::data);
 

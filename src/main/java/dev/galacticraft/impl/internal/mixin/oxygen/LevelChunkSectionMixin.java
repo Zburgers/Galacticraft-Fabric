@@ -57,6 +57,13 @@ public abstract class LevelChunkSectionMixin implements ChunkSectionOxygenAccess
         }
     }
 
+    @Inject(method = "copy", at = @At("RETURN"))
+    private void galacticraft$copyOxygen(CallbackInfoReturnable<LevelChunkSection> cir) {
+        if (!this.galacticraft$isEmpty()) {
+            ((ChunkSectionOxygenAccessor) cir.getReturnValue()).galacticraft$setBits((BitSet) this.bits.clone());
+        }
+    }
+
     @Inject(method = "getSerializedSize", at = @At("RETURN"), cancellable = true)
     private void increaseChunkPacketSize(CallbackInfoReturnable<Integer> cir) {
         if (this.bits == null) {
@@ -109,7 +116,7 @@ public abstract class LevelChunkSectionMixin implements ChunkSectionOxygenAccess
 
     @Override
     public void galacticraft$readOxygenPacket(@NotNull FriendlyByteBuf buf) {
-        byte[] bytes = buf.readByteArray();
+        byte[] bytes = buf.readByteArray(512);
         if (bytes.length != 0) {
             this.bits = BitSet.valueOf(bytes);
         } else {

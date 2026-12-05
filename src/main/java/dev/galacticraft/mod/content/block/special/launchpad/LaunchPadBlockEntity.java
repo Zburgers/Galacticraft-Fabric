@@ -22,6 +22,9 @@
 
 package dev.galacticraft.mod.content.block.special.launchpad;
 
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.api.block.entity.FuelDock;
 import dev.galacticraft.mod.api.entity.Dockable;
@@ -85,25 +88,22 @@ public class LaunchPadBlockEntity extends BlockEntity implements FuelDock {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
-        super.loadAdditional(nbt, registryLookup);
-        this.entityUUID = null;
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.entityUUID = input.read(Constant.Nbt.DOCKED_UUID, UUIDUtil.CODEC).orElse(null);
         this.docked = null;
-        this.type = Type.byName(nbt.getString("Type"));
-
-        if (nbt.hasUUID(Constant.Nbt.DOCKED_UUID)) {
-            this.entityUUID = nbt.getUUID(Constant.Nbt.DOCKED_UUID);
-            if (this.level instanceof ServerLevel) {
-                this.docked = (Dockable) ((ServerLevel) this.level).getEntity(this.entityUUID);
-            }
+        this.type = Type.byName(input.getStringOr("Type", ""));
+        if (this.entityUUID != null && this.level instanceof ServerLevel serverLevel
+                && serverLevel.getEntity(this.entityUUID) instanceof Dockable entity) {
+            this.docked = entity;
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
-        super.saveAdditional(nbt, registryLookup);
-        if (this.entityUUID != null) nbt.putUUID(Constant.Nbt.DOCKED_UUID, this.entityUUID);
-        nbt.putString("Type", type.getSerializedName());
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        if (this.entityUUID != null) output.store(Constant.Nbt.DOCKED_UUID, UUIDUtil.CODEC, this.entityUUID);
+        output.putString("Type", type.getSerializedName());
     }
 
     @Override
@@ -155,5 +155,11 @@ public class LaunchPadBlockEntity extends BlockEntity implements FuelDock {
         public static Type byId(int id) {
             return BY_ID.apply(id);
         }
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (this.getDockedEntity() != null) this.getDockedEntity().onPadDestroyed();
+        super.preRemoveSideEffects(pos, state);
     }
 }

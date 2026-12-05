@@ -22,6 +22,9 @@
 
 package dev.galacticraft.mod.content.item;
 
+import java.util.function.Consumer;
+import java.util.ArrayList;
+import net.minecraft.world.item.component.TooltipDisplay;
 import dev.galacticraft.api.fluid.FluidData;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.util.TooltipUtil;
@@ -33,7 +36,7 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -45,7 +48,7 @@ import java.util.List;
 import static dev.galacticraft.api.component.GCDataComponents.FLUID_DATA;
 
 public class FluidCanisterItem extends Item {
-    public static final ResourceLocation FILL_LEVEL = Constant.id("fill_level");
+    public static final Identifier FILL_LEVEL = Constant.id("fill_level");
 
     public final long capacity;
 
@@ -80,10 +83,12 @@ public class FluidCanisterItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> output, TooltipFlag flag) {
+        List<Component> tooltip = new ArrayList<>();
         FluidData data = stack.get(FLUID_DATA);
         TooltipUtil.appendCanisterRemainingTooltip(Tooltip.FLUID_CANISTER_FLUID_INFO, data, capacity, tooltip);
-        super.appendHoverText(stack, context, tooltip, flag);
+        tooltip.forEach(output);
+        super.appendHoverText(stack, context, display, output, flag);
     }
 
     @Override

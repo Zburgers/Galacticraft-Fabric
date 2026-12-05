@@ -26,19 +26,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tier;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class BrittleSwordItem extends SwordItem {
-    public BrittleSwordItem(Tier toolMaterial, Properties settings) {
-        super(toolMaterial, settings);
+public class BrittleSwordItem extends Item {
+    public BrittleSwordItem(Properties settings) {
+        super(settings);
     }
 
     @Override
     public boolean mineBlock(ItemStack stack, Level world, BlockState blockState, BlockPos blockPos, LivingEntity entityLiving) {
-        if (blockState.getDestroySpeed(world, blockPos) > 0.2001F) {
+        if (!world.isClientSide() && blockState.getDestroySpeed(world, blockPos) > 0.2001F) {
             stack.hurtAndBreak(2, entityLiving, EquipmentSlot.MAINHAND);
         }
         return true;

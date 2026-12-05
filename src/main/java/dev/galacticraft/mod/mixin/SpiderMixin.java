@@ -28,9 +28,9 @@ import dev.galacticraft.mod.content.entity.evolved.EvolvedSkeletonEntity;
 import dev.galacticraft.mod.content.entity.evolved.EvolvedSpiderEntity;
 import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.SpawnGroupData;
-import net.minecraft.world.entity.monster.Spider;
+import net.minecraft.world.entity.monster.spider.Spider;
 import net.minecraft.world.level.ServerLevelAccessor;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -54,11 +54,11 @@ public abstract class SpiderMixin extends LivingEntity {
     }
 
     @Inject(method = "finalizeSpawn", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/ServerLevelAccessor;getRandom()Lnet/minecraft/util/RandomSource;"), cancellable = true)
-    private void finalizeEvolvedSpiderJockeySpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, MobSpawnType mobSpawnType, @Nullable SpawnGroupData spawnGroupData, CallbackInfoReturnable<SpawnGroupData> cir) {
+    private void finalizeEvolvedSpiderJockeySpawn(ServerLevelAccessor serverLevelAccessor, DifficultyInstance difficultyInstance, EntitySpawnReason mobSpawnType, @Nullable SpawnGroupData spawnGroupData, CallbackInfoReturnable<SpawnGroupData> cir) {
         if ((Spider) (Object) this instanceof EvolvedSpiderEntity spider) {
             EvolvedSkeletonEntity skeleton;
-            if (serverLevelAccessor.getRandom().nextInt(100) == 0 && (skeleton = GCEntityTypes.EVOLVED_SKELETON.create(this.level())) != null) {
-                skeleton.moveTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0f);
+            if (serverLevelAccessor.getRandom().nextInt(100) == 0 && (skeleton = GCEntityTypes.EVOLVED_SKELETON.create(this.level(), net.minecraft.world.entity.EntitySpawnReason.JOCKEY)) != null) {
+                skeleton.snapTo(this.getX(), this.getY(), this.getZ(), this.getYRot(), 0.0f);
                 skeleton.finalizeSpawn(serverLevelAccessor, difficultyInstance, mobSpawnType, null);
                 skeleton.startRiding(spider);
             }

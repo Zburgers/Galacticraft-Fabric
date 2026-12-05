@@ -22,19 +22,14 @@
 
 package dev.galacticraft.mod.mixin.client;
 
-import dev.galacticraft.api.universe.celestialbody.CelestialBody;
-import dev.galacticraft.mod.content.entity.vehicle.AdvancedVehicle;
-import dev.galacticraft.mod.content.entity.vehicle.RocketEntity;
-import dev.galacticraft.mod.content.item.RocketItem;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import dev.galacticraft.mod.client.render.entity.feature.HumanoidPoseState;
 import net.minecraft.client.model.AnimationUtils;
-import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.core.Holder;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -43,95 +38,60 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(HumanoidModel.class)
-public abstract class HumanoidModelMixin<T extends LivingEntity> extends EntityModel<T> {
-    @Shadow
-    @Final
-    public ModelPart head;
+abstract class HumanoidModelMixin {
+    @Shadow @Final public ModelPart head;
+    @Shadow @Final public ModelPart leftArm;
+    @Shadow @Final public ModelPart rightArm;
+    @Shadow @Final public ModelPart leftLeg;
+    @Shadow @Final public ModelPart rightLeg;
+    @Shadow @Final public ModelPart body;
 
-    @Shadow
-    @Final
-    public ModelPart leftArm;
+    @ModifyExpressionValue(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;isPassenger:Z"))
+    private boolean galacticraft$standInRocket(boolean passenger, HumanoidRenderState state) {
+        HumanoidPoseState pose = state.getData(HumanoidPoseState.KEY);
+        return passenger && (pose == null || !pose.standingInRocket());
+    }
 
-    @Shadow
-    @Final
-    public ModelPart rightArm;
-
-    @Shadow
-    @Final
-    public ModelPart leftLeg;
-
-    @Shadow
-    @Final
-    public ModelPart rightLeg;
-
-    @Shadow
-    @Final
-    public ModelPart body;
-
-    @Shadow
-    @Final
-    public ModelPart hat;
-
-    @Inject(at = @At("HEAD"), method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V")
-    private void standInRocketGC(T livingEntity, float f, float g, float h, float i, float j, CallbackInfo ci) {
-        if (this.riding && livingEntity.getVehicle() instanceof RocketEntity) {
-            this.riding = false;
+    @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V",
+            at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;mainArm:Lnet/minecraft/world/entity/HumanoidArm;", ordinal = 0))
+    private void galacticraft$applyLowGravityWalk(HumanoidRenderState state, CallbackInfo ci) {
+        HumanoidPoseState pose = state.getData(HumanoidPoseState.KEY);
+        if (pose != null && pose.lowGravity()) {
+            float armSwing = Mth.cos(state.walkAnimationPos * 0.1162F) * 2.0F * state.walkAnimationSpeed;
+            float legSwing = Mth.cos(state.walkAnimationPos * 0.2324F) * 1.4F * state.walkAnimationSpeed;
+            this.leftArm.xRot = armSwing;
+            this.rightArm.xRot = -armSwing;
+            this.leftLeg.xRot = -legSwing;
+            this.rightLeg.xRot = legSwing;
         }
     }
 
-    @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getMainArm()Lnet/minecraft/world/entity/HumanoidArm;"))
-    private void gc$modifyPlayerAnim(LivingEntity entity, float f, float g, float h, float i, float j, CallbackInfo ci) {
-        Holder<CelestialBody<?, ?>> holder = entity.level().galacticraft$getCelestialBody();
-        if (holder != null && holder.value().gravity() < 0.8) {
-            float angularSwingArm = Mth.cos(f * 0.1162F) * 2.0F * g;
-            this.leftArm.xRot = angularSwingArm;
-            this.rightArm.xRot = -angularSwingArm;
-
-            float angularSwingLeg = Mth.cos(f * 0.1162F * 2.0F) * 1.4F * g;
-            this.leftLeg.xRot = -angularSwingLeg;
-            this.rightLeg.xRot = angularSwingLeg;
-        }
-    }
-
-    @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
-    private void gc$overridePlayerAnim(LivingEntity entity, float f, float g, float h, float i, float j, CallbackInfo ci) {
-        boolean mainHand = entity.getItemInHand(InteractionHand.MAIN_HAND).getItem() instanceof RocketItem;
-        boolean offHand = entity.getItemInHand(InteractionHand.OFF_HAND).getItem() instanceof RocketItem;
-        if (mainHand || offHand) {
-            if (entity.getVehicle() instanceof AdvancedVehicle) {
-                Holder<CelestialBody<?, ?>> holder = entity.level().galacticraft$getCelestialBody();
-                float angularSwingArm;
-                if (holder != null && holder.value().gravity() < 0.8) {
-                    angularSwingArm = Mth.cos(f * 0.1162F) * 2.0F * g;
-                } else {
-                    angularSwingArm = Mth.cos(f * 0.6662F) * g;
+    @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
+    private void galacticraft$applySpecialPoses(HumanoidRenderState state, CallbackInfo ci) {
+        HumanoidPoseState pose = state.getData(HumanoidPoseState.KEY);
+        if (pose == null) return;
+        if (pose.mainHandRocket() || pose.offHandRocket()) {
+            if (pose.inVehicle()) {
+                float swing = Mth.cos(state.walkAnimationPos * (pose.lowGravity() ? 0.1162F : 0.6662F))
+                        * state.walkAnimationSpeed * (pose.lowGravity() ? 2.0F : 1.0F);
+                boolean rightHanded = state.mainArm == HumanoidArm.RIGHT;
+                if (rightHanded ? pose.mainHandRocket() : pose.offHandRocket()) {
+                    this.rightArm.setRotation(-swing, 0, 0);
+                    AnimationUtils.bobModelPart(this.rightArm, state.ageInTicks, 1);
                 }
-
-                boolean rightHanded = entity.getMainArm() == HumanoidArm.RIGHT;
-                if ((mainHand && rightHanded) || (offHand && !rightHanded)) {
-                    this.rightArm.xRot = -angularSwingArm;
-                    this.rightArm.zRot = 0.0F;
-                    this.rightArm.yRot = 0.0F;
-                    AnimationUtils.bobModelPart(this.rightArm, h, 1.0f);
-                }
-                if ((offHand && rightHanded) || (mainHand && !rightHanded)) {
-                    this.leftArm.xRot = angularSwingArm;
-                    this.leftArm.zRot = 0.0F;
-                    this.leftArm.yRot = 0.0F;
-                    AnimationUtils.bobModelPart(this.leftArm, h, -1.0f);
+                if (rightHanded ? pose.offHandRocket() : pose.mainHandRocket()) {
+                    this.leftArm.setRotation(swing, 0, 0);
+                    AnimationUtils.bobModelPart(this.leftArm, state.ageInTicks, -1);
                 }
             } else {
-                // HANDS UP!
-                float armXRot = Mth.PI + 0.3F;
-                float armZRot = 0.1F * Mth.PI;
-                this.leftArm.setRotation(armXRot, 0.0F, armZRot);
-                this.rightArm.setRotation(armXRot, 0.0F, -armZRot);
+                this.leftArm.setRotation(Mth.PI + 0.3F, 0, 0.1F * Mth.PI);
+                this.rightArm.setRotation(Mth.PI + 0.3F, 0, -0.1F * Mth.PI);
             }
         }
 
-        if (entity.isInCryoSleep()) {
-            this.head.setRotation(Mth.PI / 8, 0.0F, 0.0F);
-            this.hat.copyFrom(this.head);
+        if (pose.cryoSleep()) {
+            this.head.setRotation(Mth.PI / 8, 0, 0);
             this.body.resetPose();
             this.leftArm.resetPose();
             this.rightArm.resetPose();

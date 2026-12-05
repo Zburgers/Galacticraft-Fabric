@@ -28,12 +28,12 @@ import dev.galacticraft.mod.Galacticraft;
 import dev.galacticraft.mod.util.Translations;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
@@ -50,7 +50,7 @@ public abstract class AlphaWarningTitleScreenMixin extends Screen {
     @Unique
     private static boolean warningHidden = false;
     @Unique
-    private static final ResourceLocation ALPHA_WARNING_GC_TEXTURE = Constant.id("textures/gui/alpha_warning.png");
+    private static final Identifier ALPHA_WARNING_GC_TEXTURE = Constant.id("textures/gui/alpha_warning.png");
     @Unique
     private static final Component ALPHA_WARNING_GC_HEADER = Component.translatable(Translations.Ui.ALPHA_WARNING_HEADER);
     @Unique
@@ -71,22 +71,20 @@ public abstract class AlphaWarningTitleScreenMixin extends Screen {
         }
     }
 
-    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    @Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
+    public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (!warningHidden) {
-            RenderSystem.setShader(GameRenderer::getPositionTexShader);
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-            graphics.blit(ALPHA_WARNING_GC_TEXTURE, Mth.clamp(this.width / 2 - 128, 0, this.width), Mth.clamp(this.height / 2 - 64, 0, this.height), 0.0F, 0.0F, 256, 128, 256, 128);
-            graphics.drawCenteredString(this.font, ALPHA_WARNING_GC_HEADER, this.width / 2, this.height / 2 - 48, 0xFF0000);
-            graphics.drawCenteredString(this.font, ALPHA_WARNING_GC_CONTENT1, this.width / 2, this.height / 2 - 16, 0xFFFFFF);
-            graphics.drawCenteredString(this.font, ALPHA_WARNING_GC_CONTENT2, this.width / 2, this.height / 2 + 16, 0xFFFFFF);
-            graphics.drawCenteredString(this.font, ALPHA_WARNING_GC_CONTENT3, this.width / 2, this.height / 2 + 48, 0xFFFFFF);
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, ALPHA_WARNING_GC_TEXTURE, Mth.clamp(this.width / 2 - 128, 0, this.width), Mth.clamp(this.height / 2 - 64, 0, this.height), 0.0F, 0.0F, 256, 128, 256, 128);
+            graphics.centeredText(this.font, ALPHA_WARNING_GC_HEADER, this.width / 2, this.height / 2 - 48, 0xFFFF0000);
+            graphics.centeredText(this.font, ALPHA_WARNING_GC_CONTENT1, this.width / 2, this.height / 2 - 16, 0xFFFFFFFF);
+            graphics.centeredText(this.font, ALPHA_WARNING_GC_CONTENT2, this.width / 2, this.height / 2 + 16, 0xFFFFFFFF);
+            graphics.centeredText(this.font, ALPHA_WARNING_GC_CONTENT3, this.width / 2, this.height / 2 + 48, 0xFFFFFFFF);
             ci.cancel();
         }
     }
 
-    @Inject(method = "mouseClicked(DDI)Z", at = @At("HEAD"), cancellable = true)
-    public void mouseClicked(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
+    public void mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         if (!warningHidden) {
             warningHidden = true;
             cir.setReturnValue(false);
@@ -94,10 +92,10 @@ public abstract class AlphaWarningTitleScreenMixin extends Screen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE && !warningHidden) {
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        if (event.key() == GLFW.GLFW_KEY_ESCAPE && !warningHidden) {
             warningHidden = true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 }

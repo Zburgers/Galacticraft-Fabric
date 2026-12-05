@@ -22,12 +22,12 @@
 
 package dev.galacticraft.mod.data;
 
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -36,10 +36,10 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 public abstract class OxygenBlockProvider implements DataProvider {
-    private final FabricDataOutput output;
+    private final FabricPackOutput output;
     private final CompletableFuture<HolderLookup.Provider> registries;
 
-    public OxygenBlockProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+    public OxygenBlockProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
         this.output = output;
         this.registries = registries;
     }
@@ -50,7 +50,7 @@ public abstract class OxygenBlockProvider implements DataProvider {
         return registries.thenCompose(provider -> {
             addBlocks(data);
 
-            return DataProvider.saveStable(writer, provider, OxygenBlockDataManager.OxygenData.CODEC.listOf(), data, this.output.createPathProvider(PackOutput.Target.DATA_PACK, "oxygen").json(ResourceLocation.fromNamespaceAndPath(output.getModId(), "blocks")));
+            return DataProvider.saveStable(writer, provider, OxygenBlockDataManager.OxygenData.CODEC.listOf(), data, this.output.createPathProvider(PackOutput.Target.DATA_PACK, "oxygen").json(Identifier.fromNamespaceAndPath(output.getModId(), "blocks")));
         });
     }
 

@@ -94,7 +94,7 @@ public final class CapesClientRole {
         UUID id = null;
 
         if (mc.player != null && mc.player.getGameProfile() != null) {
-            id = mc.player.getGameProfile().getId();
+            id = mc.player.getGameProfile().id();
         }
 
         if (id == null && mc.getUser() != null) {

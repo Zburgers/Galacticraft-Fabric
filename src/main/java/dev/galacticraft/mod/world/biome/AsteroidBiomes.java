@@ -22,9 +22,11 @@
 
 package dev.galacticraft.mod.world.biome;
 
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.attribute.BackgroundMusic;
+import net.minecraft.world.attribute.AmbientSounds;
 import dev.galacticraft.mod.content.GCSounds;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.sounds.Musics;
 import net.minecraft.world.level.biome.*;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
@@ -39,15 +41,15 @@ public class AsteroidBiomes {
         MobSpawnSettings.Builder spawnBuilder = new MobSpawnSettings.Builder();
         BiomeGenerationSettings.Builder generation = new BiomeGenerationSettings.Builder(featureGetter, carverGetter);
         BiomeSpecialEffects.Builder specialEffects = new BiomeSpecialEffects.Builder();
-        specialEffects.waterColor(0)
-                .waterFogColor(0)
-                .fogColor(0)
-                .skyColor(0)
-                .ambientMoodSound(AmbientMoodSettings.LEGACY_CAVE_SETTINGS)
-                .backgroundMusic(Musics.createGameMusic(GCSounds.MUSIC_ORBIT));
+        specialEffects.waterColor(0);
         // AsteroidBiomes.monsters(spawnBuilder, 95, 5, 100);
 
         return new Biome.BiomeBuilder()
+                .setAttribute(EnvironmentAttributes.FOG_COLOR, 0)
+                .setAttribute(EnvironmentAttributes.WATER_FOG_COLOR, 0)
+                .setAttribute(EnvironmentAttributes.SKY_COLOR, 0)
+                .setAttribute(EnvironmentAttributes.AMBIENT_SOUNDS, AmbientSounds.LEGACY_CAVE_SETTINGS)
+                .setAttribute(EnvironmentAttributes.BACKGROUND_MUSIC, new BackgroundMusic(GCSounds.MUSIC_ORBIT))
                 .mobSpawnSettings(spawnBuilder.build())
                 .hasPrecipitation(false)
                 .temperature(2.0F)

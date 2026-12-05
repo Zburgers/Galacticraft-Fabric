@@ -22,22 +22,21 @@
 
 package dev.galacticraft.mod.client.particle;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.galacticraft.mod.particle.EntityParticleOption;
 import dev.galacticraft.mod.particle.LaunchSmokeParticleOption;
-import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.client.particle.*;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.util.LightCoordsUtil;
 
-public class LaunchFlameParticle extends TextureSheetParticle {
+public class LaunchFlameParticle extends SingleQuadParticle {
     private final SpriteSet sprites;
     private final float smokeParticleScale;
     private final boolean spawnSmokeShort;
 
     public LaunchFlameParticle(ClientLevel level, double posX, double posY, double posZ, double motX, double motY, double motZ, boolean launched, EntityParticleOption particleData, SpriteSet sprites) {
-        super(level, posX, posY, posZ, 0.0D, 0.0D, 0.0D);
+        super(level, posX, posY, posZ, 0.0D, 0.0D, 0.0D, sprites.get(0, 1));
         this.xd = motX;
         this.yd = motY;
         this.zd = motZ;
@@ -54,28 +53,13 @@ public class LaunchFlameParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+    protected Layer getLayer() {
+        return GCParticleLayers.EXHAUST;
     }
 
     @Override
-    public void render(VertexConsumer consumer, Camera camera, float partialTicks) {
-        RenderSystem.depthMask(false);
-        RenderSystem.disableDepthTest();
-        float var8 = (this.age + partialTicks) / this.lifetime * 32.0F;
-
-        if (var8 < 0.0F) {
-            var8 = 0.0F;
-        }
-
-        if (var8 > 1.0F) {
-            var8 = 1.0F;
-        }
-
-        this.quadSize = this.smokeParticleScale * var8;
-        super.render(consumer, camera, partialTicks);
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(true);
+    public float getQuadSize(float partialTicks) {
+        return this.smokeParticleScale * Mth.clamp((this.age + partialTicks) / this.lifetime * 32.0F, 0.0F, 1.0F);
     }
 
     @Override
@@ -111,20 +95,20 @@ public class LaunchFlameParticle extends TextureSheetParticle {
     }
 
     @Override
-    public int getLightColor(float partialTick) {
-        return LightTexture.FULL_BRIGHT;
+    public int getLightCoords(float partialTick) {
+        return LightCoordsUtil.FULL_BRIGHT;
     }
 
     public record LaunchedProvider(SpriteSet sprites) implements ParticleProvider<EntityParticleOption> {
         @Override
-        public Particle createParticle(EntityParticleOption typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(EntityParticleOption typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             return new LaunchFlameParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, true, typeIn, this.sprites);
         }
     }
 
     public record Provider(SpriteSet sprites) implements ParticleProvider<EntityParticleOption> {
         @Override
-        public Particle createParticle(EntityParticleOption typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(EntityParticleOption typeIn, ClientLevel worldIn, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             return new LaunchFlameParticle(worldIn, x, y, z, xSpeed, ySpeed, zSpeed, false, typeIn, this.sprites);
         }
     }

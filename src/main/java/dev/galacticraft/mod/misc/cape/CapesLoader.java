@@ -25,7 +25,7 @@ package dev.galacticraft.mod.misc.cape;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 import dev.galacticraft.mod.Constant;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import org.apache.commons.io.IOUtils;
 
 import java.io.IOException;

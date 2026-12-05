@@ -25,7 +25,7 @@ package dev.galacticraft.mod.compat.jei.category;
 import dev.galacticraft.mod.util.DrawableUtil;
 import mezz.jei.api.ingredients.IIngredientRenderer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.ItemStack;
@@ -37,7 +37,7 @@ public class MirroredIngredientRenderer implements IIngredientRenderer<ItemStack
     public static IIngredientRenderer<ItemStack> INSTANCE = new MirroredIngredientRenderer();
 
     @Override
-    public void render(GuiGraphics graphics, ItemStack itemStack) {
+    public void render(GuiGraphicsExtractor graphics, ItemStack itemStack) {
         DrawableUtil.renderItemMirrored(graphics, itemStack, 0, 0, 0);
     }
 

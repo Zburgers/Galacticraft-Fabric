@@ -44,16 +44,6 @@ public class InfiniteOxygenTankItem extends OxygenTankItem implements Storage<Fl
     }
 
     @Override
-    public int getEnchantmentValue() {
-        return -1;
-    }
-
-    @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return false;
-    }
-
-    @Override
     public boolean isFoil(ItemStack stack) {
         return true;
     }

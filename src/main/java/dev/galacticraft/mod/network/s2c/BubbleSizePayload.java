@@ -33,7 +33,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.NotNull;
 
@@ -46,7 +46,7 @@ public record BubbleSizePayload(BlockPos pos, double size) implements S2CPayload
             BubbleSizePayload::new
     );
 
-    public static final ResourceLocation ID = Constant.id("bubble_size");
+    public static final Identifier ID = Constant.id("bubble_size");
     public static final CustomPacketPayload.Type<BubbleSizePayload> TYPE = new CustomPacketPayload.Type<>(ID);
 
     public BubbleSizePayload {

@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.block.entity.networked;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.mod.Galacticraft;
 import dev.galacticraft.mod.api.wire.Wire;
 import dev.galacticraft.mod.api.wire.WireNetwork;
@@ -69,7 +71,7 @@ public class WireBlockEntity extends BlockEntity implements Wire, EnergyStorage 
 
     public void createNetwork() {
         assert this.network == null || this.network.markedForRemoval();
-        if (!this.level.isClientSide) {
+        if (!this.level.isClientSide()) {
             this.network = new WireNetworkImpl((ServerLevel) this.level, this.maxTransferRate, this.getBlockPos());
         }
     }
@@ -119,17 +121,17 @@ public class WireBlockEntity extends BlockEntity implements Wire, EnergyStorage 
     }
 
     @Override
-    protected void saveAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
-        super.saveAdditional(nbt, registryLookup);
-        this.writeConnectionNbt(nbt);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        this.writeConnectionNbt(output);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
-        super.loadAdditional(nbt, registryLookup);
-        this.readConnectionNbt(nbt);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.readConnectionNbt(input);
 
-        if (this.level != null && this.level.isClientSide) {
+        if (this.level != null && this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.getBlockPos(), this.getBlockState(), this.getBlockState(), Block.UPDATE_IMMEDIATE);
         }
     }

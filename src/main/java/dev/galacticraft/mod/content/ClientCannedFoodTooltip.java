@@ -25,15 +25,15 @@ package dev.galacticraft.mod.content;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.core.NonNullList;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 @Environment(EnvType.CLIENT)
 public class ClientCannedFoodTooltip implements ClientTooltipComponent {
-    private static final ResourceLocation BACKGROUND_SPRITE = ResourceLocation.withDefaultNamespace("container/bundle/background");
+    private static final Identifier BACKGROUND_SPRITE = Identifier.withDefaultNamespace("container/bundle/background");
     private static final int MARGIN_Y = 4;
     private static final int BORDER_WIDTH = 1;
     private static final int SLOT_SIZE_X = 18;
@@ -44,7 +44,7 @@ public class ClientCannedFoodTooltip implements ClientTooltipComponent {
         this.contents = cannedFoodTooltip.getItems();
     }
 
-    public int getHeight() {
+    public int getHeight(Font font) {
         return this.backgroundHeight() + 4;
     }
 
@@ -60,7 +60,7 @@ public class ClientCannedFoodTooltip implements ClientTooltipComponent {
         return this.gridSizeY() * 20 + 2;
     }
 
-    public void renderImage(Font textRenderer, int x, int y, GuiGraphics context) {
+    public void renderImage(Font textRenderer, int x, int y, GuiGraphicsExtractor context) {
         int i = this.gridSizeX();
         int j = this.gridSizeY();
         boolean bl = true;
@@ -76,17 +76,17 @@ public class ClientCannedFoodTooltip implements ClientTooltipComponent {
 
     }
 
-    private void renderSlot(int x, int y, int index, boolean shouldBlock, GuiGraphics context, Font textRenderer) {
+    private void renderSlot(int x, int y, int index, boolean shouldBlock, GuiGraphicsExtractor context, Font textRenderer) {
         if (!(index >= this.contents.size())) {
             ItemStack itemStack = this.contents.get(index);
             this.blit(context, x, y, Texture.SLOT);
-            context.renderItem(itemStack, x + 1, y + 1, index);
-            context.renderItemDecorations(textRenderer, itemStack, x + 1, y + 1);
+            context.item(itemStack, x + 1, y + 1, index);
+            context.itemDecorations(textRenderer, itemStack, x + 1, y + 1);
         }
     }
 
-    private void blit(GuiGraphics context, int x, int y, Texture sprite) {
-        context.blitSprite(sprite.sprite, x, y, 0, sprite.w, sprite.h);
+    private void blit(GuiGraphicsExtractor context, int x, int y, Texture sprite) {
+        context.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, sprite.sprite, x, y, sprite.w, sprite.h);
     }
 
     private int gridSizeX() {
@@ -99,14 +99,14 @@ public class ClientCannedFoodTooltip implements ClientTooltipComponent {
 
     @Environment(EnvType.CLIENT)
     private static enum Texture {
-        BLOCKED_SLOT(ResourceLocation.withDefaultNamespace("container/bundle/blocked_slot"), 18, 20),
-        SLOT(ResourceLocation.withDefaultNamespace("container/bundle/slot"), 18, 20);
+        BLOCKED_SLOT(Identifier.withDefaultNamespace("container/bundle/blocked_slot"), 18, 20),
+        SLOT(Identifier.withDefaultNamespace("container/bundle/slot"), 18, 20);
 
-        public final ResourceLocation sprite;
+        public final Identifier sprite;
         public final int w;
         public final int h;
 
-        private Texture(final ResourceLocation resourceLocation, final int j, final int k) {
+        private Texture(final Identifier resourceLocation, final int j, final int k) {
             this.sprite = resourceLocation;
             this.w = j;
             this.h = k;

@@ -30,13 +30,13 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
 public record GearInvPayload(int entityId, ItemStack[] items) implements S2CPayload {
-    public static final ResourceLocation ID = Constant.id("gear_inv");
+    public static final Identifier ID = Constant.id("gear_inv");
     public static final Type<GearInvPayload> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, GearInvPayload> CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT,

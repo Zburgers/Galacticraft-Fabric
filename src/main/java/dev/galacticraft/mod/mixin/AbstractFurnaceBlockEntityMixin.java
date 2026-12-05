@@ -46,9 +46,9 @@ public abstract class AbstractFurnaceBlockEntityMixin extends BlockEntity {
     }
 
     @Inject(method = "serverTick", at = @At("HEAD"))
-    private static void gc$extinguishFurnace(Level level, BlockPos blockPos, BlockState blockState, AbstractFurnaceBlockEntity be, CallbackInfo ci) {
-        if (be.litTime > 0 && gc$shouldExtinguish(level, blockPos, blockState)) {
-            be.litTime = 0;
+    private static void gc$extinguishFurnace(net.minecraft.server.level.ServerLevel level, BlockPos blockPos, BlockState blockState, AbstractFurnaceBlockEntity be, CallbackInfo ci) {
+        if (be.litTimeRemaining > 0 && gc$shouldExtinguish(level, blockPos, blockState)) {
+            be.litTimeRemaining = 0;
             blockState = blockState.setValue(AbstractFurnaceBlock.LIT, false);
             level.setBlock(blockPos, blockState, Block.UPDATE_ALL);
             AbstractFurnaceBlockEntity.setChanged(level, blockPos, blockState);
@@ -57,8 +57,8 @@ public abstract class AbstractFurnaceBlockEntityMixin extends BlockEntity {
         }
     }
 
-    @ModifyExpressionValue(method = "serverTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;canBurn(Lnet/minecraft/core/RegistryAccess;Lnet/minecraft/world/item/crafting/RecipeHolder;Lnet/minecraft/core/NonNullList;I)Z"))
-    private static boolean gc$canBurn(boolean original, Level level, BlockPos blockPos, BlockState blockState, AbstractFurnaceBlockEntity be) {
+    @ModifyExpressionValue(method = "serverTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/entity/AbstractFurnaceBlockEntity;canBurn(Lnet/minecraft/core/NonNullList;ILnet/minecraft/world/item/ItemStack;)Z"))
+    private static boolean gc$canBurn(boolean original, net.minecraft.server.level.ServerLevel level, BlockPos blockPos, BlockState blockState, AbstractFurnaceBlockEntity be) {
         if (gc$shouldExtinguish(level, blockPos, blockState)) {
             return false;
         }

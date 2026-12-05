@@ -22,25 +22,26 @@
 
 package dev.galacticraft.mod.content.block.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.mod.content.GCBlockEntityTypes;
 import dev.galacticraft.mod.content.entity.boss.AbstractBossEntity;
 import dev.galacticraft.mod.content.entity.evolved.EvolvedCreeperEntity;
 import dev.galacticraft.mod.content.entity.evolved.EvolvedSkeletonEntity;
 import dev.galacticraft.mod.content.entity.evolved.EvolvedSpiderEntity;
 import dev.galacticraft.mod.content.entity.evolved.EvolvedZombieEntity;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -129,13 +130,13 @@ public class DungeonSpawnerBlockEntity extends BlockEntity implements Spawner {
             if (!this.lastPlayerInRange && !this.spawned) {
                 // Try to create a boss entity
                 if (this.boss == null && !this.isBossDefeated) {
-                    this.boss = this.bossType.create(level);
+                    this.boss = this.bossType.create(level, net.minecraft.world.entity.EntitySpawnReason.STRUCTURE);
                     this.boss.setPos(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5);
                 }
 
                 // Now spawn the boss
                 if (this.boss != null) {
-                    this.boss.finalizeSpawn(level, level.getCurrentDifficultyAt(this.boss.blockPosition()), MobSpawnType.SPAWNER, null);
+                    this.boss.finalizeSpawn(level, level.getCurrentDifficultyAt(this.boss.blockPosition()), EntitySpawnReason.SPAWNER, null);
                     level.addFreshEntity(this.boss);
                     this.playSpawnSound(this.boss);
                     this.spawned = true;
@@ -165,62 +166,51 @@ public class DungeonSpawnerBlockEntity extends BlockEntity implements Spawner {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registryLookup) {
-        super.loadAdditional(tag, registryLookup);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.playerInRange = this.lastPlayerInRange = input.getBooleanOr("playerInRange", false);
+        this.isBossDefeated = input.getBooleanOr("defeated", false);
+        this.bossType = (EntityType<? extends AbstractBossEntity>) input.read(
+                "bossType", BuiltInRegistries.ENTITY_TYPE.byNameCodec()).orElse(null);
+        this.roomCoords = new Vec3i(input.getIntOr("roomCoordsX", 0), input.getIntOr("roomCoordsY", 0), input.getIntOr("roomCoordsZ", 0));
+        this.roomSize = new Vec3i(input.getIntOr("roomSizeX", 0), input.getIntOr("roomSizeY", 0), input.getIntOr("roomSizeZ", 0));
 
-        this.playerInRange = this.lastPlayerInRange = tag.getBoolean("playerInRange");
-        this.isBossDefeated = tag.getBoolean("defeated");
+        this.lastKillTime = input.getLong("lastKillTime").orElseGet(() -> {
+            long savedTime = input.getLongOr("lastKillTimeNew", 0);
+            return savedTime == 0 ? 0 : savedTime + Util.getMillis();
+        });
 
-        try {
-            this.bossType = (EntityType<? extends AbstractBossEntity>) BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.tryParse(tag.getString("bossType")));
-        } catch (Exception e) {
-            // This exception will be thrown when read is called from
-            // TileEntity.handleUpdateTag
-            // but we only care if an exception is thrown on server side read
-            if (!this.level.isClientSide) {
-                e.printStackTrace();
-            }
-        }
-
-        this.roomCoords = new Vec3i(tag.getInt("roomCoordsX"), tag.getInt("roomCoordsY"), tag.getInt("roomCoordsZ"));
-        this.roomSize = new Vec3i(tag.getInt("roomSizeX"), tag.getInt("roomSizeY"), tag.getInt("roomSizeZ"));
-
-        if (tag.contains("lastKillTime")) {
-            this.lastKillTime = tag.getLong("lastKillTime");
-        } else if (tag.contains("lastKillTimeNew")) {
-            long savedTime = tag.getLong("lastKillTimeNew");
-            this.lastKillTime = savedTime == 0 ? 0 : savedTime + Util.getMillis();
-        }
-
-        if (tag.contains("chestPosNull") && !tag.getBoolean("chestPosNull")) {
-            this.chestPos = new BlockPos(tag.getInt("chestX"), tag.getInt("chestY"), tag.getInt("chestZ"));
-        }
+        this.chestPos = input.getBooleanOr("chestPosNull", true)
+                ? null
+                : new BlockPos(input.getIntOr("chestX", 0), input.getIntOr("chestY", 0), input.getIntOr("chestZ", 0));
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.saveAdditional(tag, lookup);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
 
-        tag.putBoolean("playerInRange", this.playerInRange);
-        tag.putBoolean("defeated", this.isBossDefeated);
-        tag.putString("bossType", BuiltInRegistries.ENTITY_TYPE.getKey(this.bossType).toString());
-
-        if (this.roomCoords != null) {
-            tag.putInt("roomCoordsX", this.roomCoords.getX());
-            tag.putInt("roomCoordsY", this.roomCoords.getY());
-            tag.putInt("roomCoordsZ", this.roomCoords.getZ());
-            tag.putInt("roomSizeX", this.roomSize.getX());
-            tag.putInt("roomSizeY", this.roomSize.getY());
-            tag.putInt("roomSizeZ", this.roomSize.getZ());
+        output.putBoolean("playerInRange", this.playerInRange);
+        output.putBoolean("defeated", this.isBossDefeated);
+        if (this.bossType != null) {
+            output.store("bossType", BuiltInRegistries.ENTITY_TYPE.byNameCodec(), this.bossType);
         }
 
-        tag.putLong("lastKillTimeNew", this.lastKillTime == 0 ? 0 : this.lastKillTime - Util.getMillis());
+        if (this.roomCoords != null) {
+            output.putInt("roomCoordsX", this.roomCoords.getX());
+            output.putInt("roomCoordsY", this.roomCoords.getY());
+            output.putInt("roomCoordsZ", this.roomCoords.getZ());
+            output.putInt("roomSizeX", this.roomSize.getX());
+            output.putInt("roomSizeY", this.roomSize.getY());
+            output.putInt("roomSizeZ", this.roomSize.getZ());
+        }
 
-        tag.putBoolean("chestPosNull", this.chestPos == null);
+        output.putLong("lastKillTimeNew", this.lastKillTime == 0 ? 0 : this.lastKillTime - Util.getMillis());
+
+        output.putBoolean("chestPosNull", this.chestPos == null);
         if (this.chestPos != null) {
-            tag.putInt("chestX", this.chestPos.getX());
-            tag.putInt("chestY", this.chestPos.getY());
-            tag.putInt("chestZ", this.chestPos.getZ());
+            output.putInt("chestX", this.chestPos.getX());
+            output.putInt("chestY", this.chestPos.getY());
+            output.putInt("chestZ", this.chestPos.getZ());
         }
     }
 

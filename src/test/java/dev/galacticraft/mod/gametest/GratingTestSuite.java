@@ -29,11 +29,11 @@ import dev.galacticraft.mod.content.block.decoration.IronGratingBlock;
 import dev.galacticraft.mod.content.item.GCItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.gametest.framework.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.NbtUtils;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -284,7 +284,7 @@ public class GratingTestSuite implements GalacticraftGameTest {
     public void fluidsFromModMetadataTest(GameTestHelper context) {
         // The test mod lists one valid fluid ID, a number and an invalid ID in its fabric.mod.json
         var values = FluidLoggable.FLUID.getPossibleValues();
-        context.assertTrue(values.contains(ResourceLocation.fromNamespaceAndPath("galacticraft-test", "test_fluid")), "Expected the fluid from the test mod to be fluid loggable");
+        context.assertTrue(values.contains(Identifier.fromNamespaceAndPath("galacticraft-test", "test_fluid")), "Expected the fluid from the test mod to be fluid loggable");
         context.assertTrue(values.stream().noneMatch(id -> id.getNamespace().equals("minecraft") && id.getPath().contains("fluid!")), "Expected the invalid fluid ID to be ignored");
         context.assertTrue(values.size() == 13, "Expected 13 values but found %s: %s".formatted(values.size(), values));
         context.succeed();

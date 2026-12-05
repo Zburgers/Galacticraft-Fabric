@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.block.entity.machine;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.mojang.datafixers.util.Pair;
 import dev.galacticraft.machinelib.api.block.entity.MachineBlockEntity;
 import dev.galacticraft.machinelib.api.filter.ResourceFilters;
@@ -52,16 +54,12 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
@@ -85,12 +83,12 @@ public class FuelLoaderBlockEntity extends MachineBlockEntity {
                             .pos(8, 62)
                             .capacity(1)
                             .filter(ResourceFilters.CAN_EXTRACT_ENERGY)
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.ENERGY)),
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.ENERGY)),
                     ItemResourceSlot.builder(TransferType.PROCESSING)
                             .pos(44, 35)
                             .capacity(1)
                             .filter(ResourceFilters.canExtractFluid(GCFluids.FUEL)) // fixme: fuel tag?,
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.BUCKET))
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.BUCKET))
             ),
             MachineEnergyStorage.spec(
                     Galacticraft.CONFIG.machineEnergyStorageSize(),
@@ -145,7 +143,7 @@ public class FuelLoaderBlockEntity extends MachineBlockEntity {
         super.setChanged();
 
         int newAmount = this.calculateAmount();
-        if (this.amount != newAmount && this.level != null && !this.level.isClientSide) {
+        if (this.amount != newAmount && this.level != null && !this.level.isClientSide()) {
             this.amount = newAmount;
             this.level.setBlock(this.worldPosition, this.level.getBlockState(this.worldPosition).setValue(FuelLoaderBlock.AMOUNT, this.amount), Block.UPDATE_CLIENTS);
         }
@@ -220,25 +218,21 @@ public class FuelLoaderBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.saveAdditional(tag, lookup);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
 
         if (this.connectionPos != BlockPos.ZERO) {
-            tag.putLong("connection_pos", this.connectionPos.asLong());
+            output.putLong("connection_pos", this.connectionPos.asLong());
         }
-        tag.putInt("progress", this.progress);
+        output.putInt("progress", this.progress);
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.loadAdditional(tag, lookup);
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
 
-        if (tag.contains("connection_pos", Tag.TAG_LONG)) {
-            this.connectionPos = BlockPos.of(tag.getLong("connection_pos"));
-        } else {
-            this.connectionPos = BlockPos.ZERO;
-        }
-        this.progress = tag.getInt("progress");
+        this.connectionPos = BlockPos.of(input.getLongOr("connection_pos", 0L));
+        this.progress = input.getIntOr("progress", 0);
     }
 
     private boolean noEnergy() {

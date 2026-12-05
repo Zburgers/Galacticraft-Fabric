@@ -29,7 +29,7 @@ import dev.galacticraft.mod.tag.GCItemTags;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.advanced.ISimpleRecipeManagerPlugin;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
@@ -78,22 +78,22 @@ public class FlagRecipeManagerPlugin implements ISimpleRecipeManagerPlugin<Recip
     @Override
     public @NotNull List<RecipeHolder<CraftingRecipe>> getAllRecipes() {
         return Arrays.stream(DyeColor.values())
-                .map(color -> createRecipe(new ItemStack(BannerBlock.byColor(color)), new ItemStack(GCItems.FLAGS.get(color))))
+                .map(color -> createRecipe(new ItemStack(net.minecraft.world.item.Items.BANNER.pick(color)), new ItemStack(GCItems.FLAGS.get(color))))
                 .toList();
     }
 
     public static RecipeHolder<CraftingRecipe> createRecipe(ItemStack banner, ItemStack flag) {
         Map<Character, Ingredient> key = Map.of(
                 '|', Ingredient.of(GCItems.STEEL_POLE),
-                'B', Ingredient.of(banner.copyWithCount(1))
+                'B', Ingredient.of(banner.getItem())
         );
         List<String> pattern = List.of(
                 "|B",
                 "| ",
                 "| "
         );
-        ShapedRecipe recipe = new ShapedRecipe(Constant.Recipe.FLAG, CraftingBookCategory.BUILDING, ShapedRecipePattern.of(key, pattern), flag);
-        ResourceLocation id = flag.getItemHolder().unwrapKey().map(ResourceKey::location).orElse(Constant.id(Constant.Recipe.FLAG));
-        return new RecipeHolder<>(id, recipe);
+        ShapedRecipe recipe = new ShapedRecipe(new net.minecraft.world.item.crafting.Recipe.CommonInfo(false), new net.minecraft.world.item.crafting.CraftingRecipe.CraftingBookInfo(CraftingBookCategory.BUILDING, Constant.Recipe.FLAG), ShapedRecipePattern.of(key, pattern), net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(flag));
+        Identifier id = flag.typeHolder().unwrapKey().map(ResourceKey::identifier).orElse(Constant.id(Constant.Recipe.FLAG));
+        return new RecipeHolder<>(ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, id), recipe);
     }
 }

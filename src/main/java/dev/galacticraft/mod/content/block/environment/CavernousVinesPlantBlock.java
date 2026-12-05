@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.content.block.environment;
 
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import com.mojang.serialization.MapCodec;
 import dev.galacticraft.mod.content.GCBlocks;
 import net.minecraft.core.BlockPos;
@@ -99,7 +100,7 @@ public class CavernousVinesPlantBlock extends GrowingPlantBodyBlock implements B
     }
 
     @Override
-    public void entityInside(BlockState blockState, Level level, BlockPos blockPos, Entity entity) {
+    public void entityInside(BlockState blockState, Level level, BlockPos blockPos, Entity entity, InsideBlockEffectApplier effects, boolean precise) {
         CavernousVines.entityInside(blockState, level, blockPos, entity);
     }
 }

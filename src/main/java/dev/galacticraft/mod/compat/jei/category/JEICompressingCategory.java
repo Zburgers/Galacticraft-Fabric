@@ -41,7 +41,7 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -100,15 +100,22 @@ public class JEICompressingCategory implements IRecipeCategory<CompressingRecipe
             width = shapedRecipe.getWidth();
             height = shapedRecipe.getHeight();
         }
-        this.craftingGridHelper.createAndSetIngredients(builder, recipe.getIngredients(), width, height);
+        if (recipe instanceof ShapedCompressingRecipe shaped) {
+            var displays = shaped.getIngredients().stream()
+                    .map(input -> input.map(net.minecraft.world.item.crafting.Ingredient::display).orElse(net.minecraft.world.item.crafting.display.SlotDisplay.Empty.INSTANCE))
+                    .toList();
+            this.craftingGridHelper.createAndSetIngredientsFromDisplays(builder, displays, width, height);
+        } else if (recipe instanceof dev.galacticraft.mod.recipe.ShapelessCompressingRecipe shapeless) {
+            this.craftingGridHelper.createAndSetIngredients(builder, shapeless.getIngredients(), 0, 0);
+        }
 
         builder.addSlot(RecipeIngredientRole.RENDER_ONLY, FUEL_X - RECIPE_VIEWER_X, FUEL_Y - RECIPE_VIEWER_Y)
                 .setStandardSlotBackground()
-                .addItemStacks(AbstractFurnaceBlockEntity.getFuel().keySet().stream().map(Item::getDefaultInstance).collect(Collectors.toList()));
+                .addItemStacks(net.minecraft.client.Minecraft.getInstance().level.fuelValues().fuelItems().stream().map(Item::getDefaultInstance).collect(Collectors.toList()));
 
         builder.addOutputSlot(OUTPUT_X - RECIPE_VIEWER_X, OUTPUT_Y - RECIPE_VIEWER_Y)
                 .setOutputSlotBackground()
-                .addItemStack(recipe.getResultItem(null)); //fixme
+                .addItemStack(recipe.assemble(null)); //fixme
     }
 
     @Override
@@ -131,7 +138,7 @@ public class JEICompressingCategory implements IRecipeCategory<CompressingRecipe
     }
 
     @Override
-    public void draw(CompressingRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
-        graphics.blit(SCREEN_TEXTURE, PROGRESS_BAR_X, PROGRESS_BAR_Y, PROGRESS_BACKGROUND_U, PROGRESS_BACKGROUND_V, PROGRESS_WIDTH, PROGRESS_HEIGHT);
+    public void draw(CompressingRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SCREEN_TEXTURE, PROGRESS_BAR_X, PROGRESS_BAR_Y, PROGRESS_BACKGROUND_U, PROGRESS_BACKGROUND_V, PROGRESS_WIDTH, PROGRESS_HEIGHT, 256, 256);
     }
 }

@@ -29,7 +29,7 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotRichTooltipCallback;
 import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.ingredients.IIngredientRenderer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.ItemStack;
@@ -71,7 +71,7 @@ public class JEICanningProgressBar implements IDrawable {
     }
 
     @Override
-    public void draw(GuiGraphics graphics, int xOffset, int yOffset) {
+    public void draw(GuiGraphicsExtractor graphics, int xOffset, int yOffset) {
         long currentTime = System.currentTimeMillis();
         long delta = currentTime - this.previousTime;
         this.previousTime = currentTime;
@@ -102,12 +102,12 @@ public class JEICanningProgressBar implements IDrawable {
         }
 
         @Override
-        public void render(GuiGraphics graphics, ItemStack itemStack) {
+        public void render(GuiGraphicsExtractor graphics, ItemStack itemStack) {
             ItemStack itemStack2 = this.getItemStack(itemStack);
             if (itemStack2.isEmpty()) return;
 
-            graphics.renderItem(itemStack2, 0, 0);
-            graphics.renderItemDecorations(this.minecraft.font, itemStack2, 0, 0);
+            graphics.item(itemStack2, 0, 0);
+            graphics.itemDecorations(this.minecraft.font, itemStack2, 0, 0);
         }
 
         @Override

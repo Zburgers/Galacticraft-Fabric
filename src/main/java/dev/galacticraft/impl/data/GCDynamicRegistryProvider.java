@@ -27,7 +27,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.Encoder;
 import com.mojang.serialization.JsonOps;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.event.registry.DynamicRegistries;
 import net.fabricmc.fabric.impl.registry.sync.DynamicRegistriesImpl;
 import net.minecraft.core.*;
@@ -38,7 +38,7 @@ import net.minecraft.data.PackOutput;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import org.jetbrains.annotations.ApiStatus;
@@ -60,10 +60,10 @@ import java.util.stream.Collectors;
 public abstract class GCDynamicRegistryProvider implements DataProvider {
     private static final Logger LOGGER = LoggerFactory.getLogger(GCDynamicRegistryProvider.class);
 
-    private final FabricDataOutput output;
+    private final FabricPackOutput output;
     private final CompletableFuture<HolderLookup.Provider> registriesFuture;
 
-    public GCDynamicRegistryProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
+    public GCDynamicRegistryProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
         this.output = output;
         this.registriesFuture = registriesFuture;
     }
@@ -73,7 +73,7 @@ public abstract class GCDynamicRegistryProvider implements DataProvider {
     public static final class Entries {
         private final HolderLookup.Provider registries;
         // Registry ID -> Entries for that registry
-        private final Map<ResourceLocation, RegistryEntries<?>> queuedEntries;
+        private final Map<Identifier, RegistryEntries<?>> queuedEntries;
         private final String modId;
 
         @ApiStatus.Internal
@@ -85,7 +85,7 @@ public abstract class GCDynamicRegistryProvider implements DataProvider {
                     // Some modded dynamic registries might not be in the wrapper lookup, filter them out
                     .filter(e -> registries.lookup(e.key()).isPresent())
                     .collect(Collectors.toMap(
-                            e -> e.key().location(),
+                            e -> e.key().identifier(),
                             e -> RegistryEntries.create(registries, e)
                     ));
             this.modId = modId;
@@ -133,7 +133,7 @@ public abstract class GCDynamicRegistryProvider implements DataProvider {
          * @return a reference to it for use in other objects.
          */
         public <T> Holder<T> add(ResourceKey<T> registry, T object) {
-            return getQueuedEntries(registry).add(registry.location(), object);
+            return getQueuedEntries(registry).add(registry.identifier(), object);
         }
 
         /**
@@ -150,7 +150,7 @@ public abstract class GCDynamicRegistryProvider implements DataProvider {
          */
         public <T> List<Holder<T>> addAll(HolderLookup.RegistryLookup<T> registry) {
             return registry.listElementIds()
-                    .filter(registryKey -> registryKey.location().getNamespace().equals(modId))
+                    .filter(registryKey -> registryKey.identifier().getNamespace().equals(modId))
                     .map(key -> add(registry, key))
                     .toList();
         }
@@ -194,7 +194,7 @@ public abstract class GCDynamicRegistryProvider implements DataProvider {
             return new UniversalReferenceHack<>(lookup, key);
         }
 
-        public Holder<T> add(ResourceLocation id, T value) {
+        public Holder<T> add(Identifier id, T value) {
             return add(ResourceKey.create(registry, id), value);
         }
     }
@@ -221,13 +221,13 @@ public abstract class GCDynamicRegistryProvider implements DataProvider {
 
     private <T> CompletableFuture<?> writeRegistryEntries(CachedOutput writer, RegistryOps<JsonElement> ops, RegistryEntries<T> entries) {
         final ResourceKey<? extends Registry<T>> registry = entries.registry;
-        final boolean shouldOmitNamespace = registry.location().getNamespace().equals(ResourceLocation.DEFAULT_NAMESPACE) || !DynamicRegistriesImpl.FABRIC_DYNAMIC_REGISTRY_KEYS.contains(registry);
-        final String directoryName = shouldOmitNamespace ? registry.location().getPath() : registry.location().getNamespace() + "/" + registry.location().getPath();
+        final boolean shouldOmitNamespace = registry.identifier().getNamespace().equals(Identifier.DEFAULT_NAMESPACE) || !DynamicRegistriesImpl.FABRIC_DYNAMIC_REGISTRY_KEYS.contains(registry);
+        final String directoryName = shouldOmitNamespace ? registry.identifier().getPath() : registry.identifier().getNamespace() + "/" + registry.identifier().getPath();
         final PackOutput.PathProvider pathResolver = output.createPathProvider(PackOutput.Target.DATA_PACK, directoryName);
         final List<CompletableFuture<?>> futures = new ArrayList<>();
 
         for (Map.Entry<ResourceKey<T>, T> entry : entries.entries.entrySet()) {
-            Path path = pathResolver.json(entry.getKey().location());
+            Path path = pathResolver.json(entry.getKey().identifier());
             futures.add(writeToPath(path, writer, ops, entries.elementCodec, entry.getValue()));
         }
 

@@ -49,7 +49,7 @@ public interface Colored {
 
     default void readColorNbt(CompoundTag nbt) {
         if (nbt.contains(Constant.Nbt.COLOR)) {
-            this.setColor(PipeColor.values()[nbt.getByte(Constant.Nbt.COLOR)]);
+            this.setColor(PipeColor.values()[nbt.getByteOr(Constant.Nbt.COLOR, (byte) PipeColor.CLEAR.ordinal())]);
         } else {
             this.setColor(PipeColor.CLEAR);
         }

@@ -31,7 +31,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
@@ -62,7 +62,7 @@ public abstract class BlockBehaviourMixin {
             Long2ObjectMap<List<Footprint>> footprintChunkMap = footprintManager.getFootprints();
 
             if (footprintChunkMap != null) {
-                long chunkKey = ChunkPos.asLong(pos);
+                long chunkKey = ChunkPos.pack(pos);
                 List<Footprint> footprintList = footprintChunkMap.get(chunkKey);
 
                 if (footprintList != null && !footprintList.isEmpty()) {
@@ -85,11 +85,11 @@ public abstract class BlockBehaviourMixin {
     }
 
     @Inject(method = "useItemOn", at = @At("HEAD"), cancellable = true)
-    private void handleWrenching(ItemStack itemStack, Level level, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult, CallbackInfoReturnable<ItemInteractionResult> cir) {
+    private void handleWrenching(ItemStack itemStack, Level level, Player player, InteractionHand interactionHand, BlockHitResult blockHitResult, CallbackInfoReturnable<InteractionResult> cir) {
         if (itemStack.getItem() instanceof StandardWrenchItem) {
             // Prevent the default behaviour such as opening a GUI when right-clicking
             // on a block with a wrench to allow the wrench to rotate the block instead
-            cir.setReturnValue(ItemInteractionResult.FAIL);
+            cir.setReturnValue(InteractionResult.FAIL);
         }
     }
 }

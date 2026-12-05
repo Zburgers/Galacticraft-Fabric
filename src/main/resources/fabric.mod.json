@@ -335,9 +335,6 @@
     "jei_mod_plugin": [
       "dev.galacticraft.mod.compat.jei.GCJEIPlugin"
     ],
-    "emi": [
-      "dev.galacticraft.mod.compat.emi.GalacticraftEmiPlugin"
-    ],
     "appleskin": [
       "dev.galacticraft.mod.compat.AppleSkinEventHandler"
     ]
@@ -349,33 +346,36 @@
   "accessWidener": "galacticraft.accesswidener",
   "custom": {
     "loom:injected_interfaces": {
-      "net/minecraft/class_3222": [
+      "net/minecraft/server/level/ServerPlayer": [
         "dev/galacticraft/api/accessor/GearInventoryProvider",
         "dev/galacticraft/mod/accessor/ServerPlayerAccessor"
       ],
-      "net/minecraft/class_742": [
+      "net/minecraft/client/player/AbstractClientPlayer": [
         "dev/galacticraft/api/accessor/GearInventoryProvider"
       ],
-      "net/minecraft/class_1309": [
+      "net/minecraft/world/entity/LivingEntity": [
         "dev/galacticraft/api/accessor/GearInventoryProvider",
         "dev/galacticraft/mod/accessor/CryogenicAccessor"
       ],
-      "net/minecraft/class_1937": [
+      "net/minecraft/world/level/Level": [
         "dev/galacticraft/api/accessor/LevelBodyAccessor",
         "dev/galacticraft/api/accessor/LevelOxygenAccessor",
         "dev/galacticraft/mod/accessor/GCLevelAccessor"
       ],
-      "net/minecraft/class_1657": [
+      "net/minecraft/world/entity/player/Player": [
         "dev/galacticraft/mod/accessor/CryogenicAccessor"
       ],
-      "net/minecraft/class_1297": [
+      "net/minecraft/world/entity/Entity": [
         "dev/galacticraft/mod/accessor/EntityAccessor"
       ]
     }
   },
   "depends": {
-    "minecraft": "=$minecraftVersion",
-    "fabricloader": ">=0.15.3",
+    "minecraft": "~26.2",
+    "fabricloader": ">=0.19.3",
+    "java": ">=25",
+    "machinelib": ">=0.7.1+26.2",
+    "dynamicdimensions": ">=0.10.0+26.2",
     "fabric-api": ">=$fabricVersion"
   },
   "suggests": {

@@ -22,8 +22,9 @@
 
 package dev.galacticraft.mod.client.gui.screen.ingame;
 
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import com.mojang.datafixers.util.Pair;
 import dev.galacticraft.api.accessor.SatelliteAccessor;
 import dev.galacticraft.api.rocket.RocketData;
@@ -45,11 +46,11 @@ import dev.galacticraft.mod.util.Translations;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.item.ItemStack;
@@ -80,7 +81,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
     public final boolean canCreateStations;
 
     private final @Nullable RocketData data;
-    private final Set<ResourceLocation> disabledDestinations;
+    private final Set<Identifier> disabledDestinations;
 
     protected final CelestialBody<?, ?> fromBody;
 
@@ -96,7 +97,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
             @Nullable RocketData data,
             boolean canCreateStations,
             CelestialBody<?, ?> fromBody,
-            Collection<ResourceLocation> disabledDestinations
+            Collection<Identifier> disabledDestinations
     ) {
         super(Component.empty());
         this.mapMode = mapMode;
@@ -129,9 +130,10 @@ public class CelestialSelectionScreen extends CelestialScreen {
     }
 
     @Override
-    public boolean keyPressed(int key, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int key = event.key();
         if (this.renamingSpaceStation) {
-            return this.keyPressedWhileRenaming(key);
+            return this.keyPressedWhileRenaming(event);
         }
 
         if (key == GLFW.GLFW_KEY_ENTER) {
@@ -139,10 +141,11 @@ public class CelestialSelectionScreen extends CelestialScreen {
             return true;
         }
 
-        return super.keyPressed(key, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
-    private boolean keyPressedWhileRenaming(int key) {
+    private boolean keyPressedWhileRenaming(KeyEvent event) {
+        int key = event.key();
         if (key == GLFW.GLFW_KEY_BACKSPACE) {
             if (this.renamingString != null && !this.renamingString.isEmpty()) {
                 this.renamingString = this.renamingString.substring(0, this.renamingString.length() - 1);
@@ -150,7 +153,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
             return true;
         }
 
-        if (Screen.isPaste(key)) {
+        if (event.isPaste()) {
             String pasted = Objects.requireNonNull(this.minecraft).keyboardHandler.getClipboard();
             if (pasted.isEmpty()) {
                 return false;
@@ -168,14 +171,15 @@ public class CelestialSelectionScreen extends CelestialScreen {
     }
 
     @Override
-    public boolean charTyped(char character, int modifiers) {
-        if (this.renamingSpaceStation && StringUtil.isAllowedChatCharacter(character)) {
+    public boolean charTyped(CharacterEvent event) {
+        String character = event.codepointAsString();
+        if (this.renamingSpaceStation && event.isAllowedChatCharacter()) {
             String value = this.renamingString == null ? String.valueOf(character) : this.renamingString + character;
             this.renamingString = value.substring(0, Math.min(value.length(), MAX_SPACE_STATION_NAME_LENGTH));
             return true;
         }
 
-        return super.charTyped(character, modifiers);
+        return super.charTyped(event);
     }
 
     private static boolean isValidRenameText(String string) {
@@ -195,7 +199,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
     protected Component grandparentName() {
         CelestialBody<?, ?> body = this.selectedBody;
 
-        if (body == null || body == this.celestialBodies.get(SOL)) {
+        if (body == null || body == this.celestialBodies.getValue(SOL)) {
             return Component.translatable(Translations.Galaxy.MILKY_WAY);
         }
 
@@ -212,7 +216,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
     }
 
     protected Component parentName() {
-        if (this.selectedBody == null || this.selectedBody == this.celestialBodies.get(SOL)) {
+        if (this.selectedBody == null || this.selectedBody == this.celestialBodies.getValue(SOL)) {
             return Component.translatable(Translations.CelestialBody.SOL);
         }
 
@@ -302,7 +306,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
             return;
         }
 
-        ResourceLocation destination = this.selectedBody.isSatellite()
+        Identifier destination = this.selectedBody.isSatellite()
                 ? ((SatelliteConfig) this.selectedBody.config()).getId()
                 : this.celestialBodies.getKey(this.selectedBody);
 
@@ -313,7 +317,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
         ClientPlayNetworking.send(new PlanetTeleportPayload(destination));
 
         Component name = this.travelDisplayName(this.selectedBody);
-        this.minecraft.setScreen(new SpaceTravelScreen(name, landable.world(this.selectedBody.config())));
+        this.minecraft.gui.setScreen(new SpaceTravelScreen(name, landable.world(this.selectedBody.config())));
     }
 
     private Component travelDisplayName(CelestialBody<?, ?> body) {
@@ -341,9 +345,9 @@ public class CelestialSelectionScreen extends CelestialScreen {
             return false;
         }
 
-        ResourceLocation id = body.isSatellite()
+        Identifier id = body.isSatellite()
                 ? ((SatelliteConfig) body.config()).getId()
-                : body.getKey(this.celestialBodies).location();
+                : body.getKey(this.celestialBodies).identifier();
 
         return id != null && this.disabledDestinations.contains(id);
     }
@@ -369,7 +373,9 @@ public class CelestialSelectionScreen extends CelestialScreen {
     }
 
     @Override
-    public boolean mouseClicked(double x, double y, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double x = event.x();
+        double y = event.y();
         if (this.selectedBody != null && DrawableUtil.mouseIn(x, y, LHS, LHS, 88, 13)) {
             this.unselectCelestialBody();
             return true;
@@ -382,7 +388,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
         handled |= this.handleSatellitePanelClick(x, y);
         handled |= this.handleLeftNavigationClick(x, y);
 
-        return handled || super.mouseClicked(x, y, button);
+        return handled || super.mouseClicked(event, doubleClick);
     }
 
     private boolean handleCreateSpaceStationClick(double x, double y) {
@@ -432,7 +438,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
         }
 
         if (this.mapMode) {
-            this.minecraft.setScreen(null);
+            this.minecraft.gui.setScreen(null);
             return true;
         }
 
@@ -707,15 +713,16 @@ public class CelestialSelectionScreen extends CelestialScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        super.render(graphics, mouseX, mouseY, delta);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
         this.drawButtons(graphics, mouseX, mouseY);
     }
 
-    public void drawButtons(GuiGraphics gui, int mouseX, int mouseY) {
+    public void drawButtons(GuiGraphicsExtractor gui, int mouseX, int mouseY) {
         boolean handledSliderPos = false;
 
-        try (Graphics graphics = Graphics.managed(gui, this.font)) {
+        {
+            Graphics graphics = new Graphics(gui, this.font);
             this.drawCatalog(graphics);
 
             if (this.selectedBody != null) {
@@ -731,7 +738,8 @@ public class CelestialSelectionScreen extends CelestialScreen {
     }
 
     private void drawCatalog(Graphics graphics) {
-        try (Graphics.TextureColor texture = graphics.textureColor(CELESTIAL_SELECTION)) {
+        {
+            Graphics.Texture texture = graphics.texture(CELESTIAL_SELECTION);
             texture.blit(LHS, LHS, 74, 11, CATALOG_U, CATALOG_V, CATALOG_WIDTH, CATALOG_HEIGHT, BLUE);
             texture.drawCenteredText(Component.translatable(Translations.CelestialSelection.CATALOG), LHS + 40, LHS + 1, WHITE);
 
@@ -752,13 +760,13 @@ public class CelestialSelectionScreen extends CelestialScreen {
 
             texture.blit(LHS + 2 - 95 + scale, LHS + 14, 93, 17, GRANDPARENT_LABEL_U, GRANDPARENT_LABEL_V, GRANDPARENT_LABEL_WIDTH, GRANDPARENT_LABEL_HEIGHT, YELLOW);
 
-            Component text = this.isZoomed() && this.selectedBody == this.celestialBodies.get(SOL)
+            Component text = this.isZoomed() && this.selectedBody == this.celestialBodies.getValue(SOL)
                     ? this.grandparentName()
                     : planetZoomedNotMoon ? this.parentName() : this.grandparentName();
 
             texture.drawText(text, LHS + 7 - 95 + scale, LHS + 16, GREY3, false);
 
-            List<CelestialBody<?, ?>> children = this.getChildren(this.isZoomed() ? this.selectedBody : this.celestialBodies.get(SOL));
+            List<CelestialBody<?, ?>> children = this.getChildren(this.isZoomed() ? this.selectedBody : this.celestialBodies.getValue(SOL));
             this.drawChildButtons(texture, children, 0, 0, true);
 
             if (this.mapMode) {
@@ -768,11 +776,12 @@ public class CelestialSelectionScreen extends CelestialScreen {
         }
     }
 
-    private void drawSelectedBodyPanel(GuiGraphics gui, Graphics graphics, int mouseX, int mouseY) {
+    private void drawSelectedBodyPanel(GuiGraphicsExtractor gui, Graphics graphics, int mouseX, int mouseY) {
         if (this.isSatellite(this.selectedBody)) {
             this.drawSpaceStationDetails(graphics);
         } else {
-            try (Graphics.TextureColor texture = graphics.textureColor(CELESTIAL_SELECTION)) {
+            {
+                Graphics.Texture texture = graphics.texture(CELESTIAL_SELECTION);
                 texture.blit(RHS - SIDE_PANEL_WIDTH, LHS, SIDE_PANEL_WIDTH, SIDE_PANEL_HEIGHT, SIDE_PANEL_U, SIDE_PANEL_V, BLUE);
             }
         }
@@ -783,7 +792,9 @@ public class CelestialSelectionScreen extends CelestialScreen {
     private boolean drawSelectedBodyTopBar(Graphics graphics) {
         boolean handledSliderPos = false;
 
-        try (Graphics.TextureColor texture = graphics.textureColor(CELESTIAL_SELECTION)) {
+        {
+
+            Graphics.Texture texture = graphics.texture(CELESTIAL_SELECTION);
             int color = this.selectedTopBarColor();
 
             texture.blit(this.width / 2 - 47, LHS, 94, 11, TOPBAR_U, TOPBAR_V, TOPBAR_WIDTH, TOPBAR_HEIGHT, color);
@@ -846,7 +857,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
                 : RED;
     }
 
-    private void drawZoomTooltip(Graphics.TextureColor texture) {
+    private void drawZoomTooltip(Graphics.Texture texture) {
         int sliderPos = this.zoomTooltipPos;
         if (this.zoomTooltipPos != 38) {
             sliderPos = Galacticraft.CONFIG.disableCelestialMapAnimations() ? 38 : Math.min((int) this.ticksSinceSelectionF * 2, 38);
@@ -883,7 +894,9 @@ public class CelestialSelectionScreen extends CelestialScreen {
             return;
         }
 
-        try (Graphics.TextureColor texture = graphics.textureColor(CELESTIAL_SELECTION_1, 512, 512)) {
+        {
+
+            Graphics.Texture texture = graphics.texture(CELESTIAL_SELECTION_1, 512, 512);
             texture.blit(this.width / 2 - 90, this.height / 2 - 38, 179, 67, 159, 0, 179, 67, BLUE);
             texture.blit(this.width / 2 - 90 + 4, this.height / 2 - 38 + 2, 171, 10, 159, 92, 171, 10, BLUE);
             texture.blit(this.width / 2 - 90 + 8, this.height / 2 - 38 + 18, 161, 13, 159, 67, 161, 13, BLUE);
@@ -914,7 +927,9 @@ public class CelestialSelectionScreen extends CelestialScreen {
         int stationListSize = visibleSatellites.size();
         int max = Math.min((this.height / 2) / 14, stationListSize);
 
-        try (Graphics.TextureColor texture = graphics.textureColor(CELESTIAL_SELECTION_1, 512)) {
+        {
+
+            Graphics.Texture texture = graphics.texture(CELESTIAL_SELECTION_1, 512);
             texture.blit(RHS - 95, LHS, 95, 53, this.selectedStationOwner.isEmpty() ? 95 : 0, 186, 95, 53, BLUE);
             texture.blit(RHS - 85, LHS + 45, 61, 4, 0, 239, 61, 4, this.spaceStationListOffset <= 0 ? GREY6 : BLUE);
             texture.blit(RHS - 85, LHS + 49 + max * 14, 61, 4, 0, 239 + 4, 61, -4, max + this.spaceStationListOffset >= stationListSize ? GREY6 : BLUE);
@@ -927,7 +942,9 @@ public class CelestialSelectionScreen extends CelestialScreen {
             }
         }
 
-        try (Graphics.TextureColor texture = graphics.textureColor(CELESTIAL_SELECTION)) {
+        {
+
+            Graphics.Texture texture = graphics.texture(CELESTIAL_SELECTION);
             int rendered = 0;
             int index = 0;
 
@@ -966,7 +983,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
         return out.equals(value) ? out : out + "...";
     }
 
-    private void drawSpaceStationCreationPrompt(GuiGraphics gui, Graphics graphics, int mouseX, int mouseY) {
+    private void drawSpaceStationCreationPrompt(GuiGraphicsExtractor gui, Graphics graphics, int mouseX, int mouseY) {
         if (!this.canCreateSpaceStation(this.selectedBody) || this.isSatellite(this.selectedBody)) {
             return;
         }
@@ -984,7 +1001,9 @@ public class CelestialSelectionScreen extends CelestialScreen {
         final int centerX = x + (int) Math.ceil(CREATE_SS_PANEL_WIDTH / 2.0);
         final int y = LHS + 134;
 
-        try (Graphics.TextureColor texture = graphics.textureColor(CELESTIAL_SELECTION)) {
+        {
+
+            Graphics.Texture texture = graphics.texture(CELESTIAL_SELECTION);
             int canCreateLength = Math.max(0, texture.getSplitStringLines(Component.translatable(Translations.CelestialSelection.CAN_CREATE_SPACE_STATION), 91) - 2);
 
             texture.blit(RHS - 79, y - CREATE_SS_PANEL_CAP_HEIGHT - 1, CREATE_SS_PANEL_CAP_WIDTH, CREATE_SS_PANEL_CAP_HEIGHT, CREATE_SS_PANEL_CAP_U, CREATE_SS_PANEL_CAP_V, CREATE_SS_PANEL_CAP_WIDTH, CREATE_SS_PANEL_CAP_HEIGHT, BLUE);
@@ -1016,7 +1035,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
             texture.blit(x, createSpaceStationButtonY, CREATE_SS_PANEL_BUTTON_WIDTH, CREATE_SS_PANEL_BUTTON_HEIGHT, CREATE_SS_PANEL_BUTTON_U, CREATE_SS_PANEL_BUTTON_V, buttonColor);
 
             int pulse = (int) ((Math.sin(this.ticksSinceMenuOpenF / 5.0) * 0.5 + 0.5) * 255);
-            texture.drawSplitText(Component.translatable(Translations.CelestialSelection.CAN_CREATE_SPACE_STATION), centerX, y + 3, CREATE_SS_PANEL_WIDTH - 2, FastColor.ARGB32.color(255, pulse, 255, pulse));
+            texture.drawSplitText(Component.translatable(Translations.CelestialSelection.CAN_CREATE_SPACE_STATION), centerX, y + 3, CREATE_SS_PANEL_WIDTH - 2, ARGB.color(255, pulse, 255, pulse));
 
             if (!this.mapMode) {
                 texture.drawSplitText(Component.translatable(Translations.CelestialSelection.CREATE_SPACE_STATION), centerX, createSpaceStationButtonY + 2, CREATE_SS_PANEL_WIDTH - 2, WHITE);
@@ -1029,7 +1048,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
     }
 
     private void drawSpaceStationRecipeItems(
-            GuiGraphics gui,
+            GuiGraphicsExtractor gui,
             Graphics graphics,
             int mouseX,
             int mouseY,
@@ -1045,7 +1064,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
 
         for (Pair<Ingredient, Integer> pair : recipe.ingredients()) {
             Ingredient ingredient = pair.getFirst();
-            ItemStack[] stacks = ingredient.getItems();
+            ItemStack[] stacks = ingredient.items().map(item -> new ItemStack(item.value())).toArray(ItemStack[]::new);
 
             if (stacks.length == 0) {
                 i++;
@@ -1057,12 +1076,8 @@ public class CelestialSelectionScreen extends CelestialScreen {
             int xPos = x + 7 + 21 * (i % 4);
             int yPos = buttonY - 3 + rowHeight * (i / 4 - rows);
 
-            Lighting.setupFor3DItems();
-            graphics.cleanupState();
-            gui.renderItem(stack, xPos, yPos);
-            gui.renderItemDecorations(this.font, stack, xPos, yPos, null);
-            Lighting.setupForFlatItems();
-            RenderSystem.enableBlend();
+            gui.item(stack, xPos, yPos);
+            gui.itemDecorations(this.font, stack, xPos, yPos, null);
 
             if (DrawableUtil.mouseIn(mouseX, mouseY, xPos, yPos, 16, 16)) {
                 this.renderCelestialScreenTooltip(gui, graphics, mouseX, mouseY, stack.getHoverName());
@@ -1070,7 +1085,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
 
             String amount = pair.getSecond().toString();
             int color = validInputMaterials || hasIngredients.get(i) ? GREEN : RED;
-            gui.drawString(this.font, amount, xPos + 9 - this.font.width(amount) / 2, yPos + 17, color, false);
+            gui.text(this.font, amount, xPos + 9 - this.font.width(amount) / 2, yPos + 17, color, false);
 
             i++;
         }
@@ -1093,7 +1108,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
         return list;
     }
 
-    private Map<ResourceLocation, CelestialBody<SatelliteConfig, SatelliteType>> satellites() {
+    private Map<Identifier, CelestialBody<SatelliteConfig, SatelliteType>> satellites() {
         return ((SatelliteAccessor) Objects.requireNonNull(this.minecraft.getConnection())).galacticraft$getSatellites();
     }
 
@@ -1107,7 +1122,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
         return (CelestialBody<SatelliteConfig, SatelliteType>) this.selectedBody;
     }
 
-    protected int drawChildButtons(Graphics.TextureColor texture, List<CelestialBody<?, ?>> children, int xOffsetBase, int yOffsetPrior, boolean recursive) {
+    protected int drawChildButtons(Graphics.Texture texture, List<CelestialBody<?, ?>> children, int xOffsetBase, int yOffsetPrior, boolean recursive) {
         xOffsetBase += this.borderSize + this.borderEdgeSize;
         final int yOffsetBase = this.borderSize + this.borderEdgeSize + 50 + yOffsetPrior;
         int yOffset = 0;
@@ -1126,7 +1141,7 @@ public class CelestialSelectionScreen extends CelestialScreen {
             float brightness = child.equals(this.selectedBody) ? 0.2F : 0.0F;
 
             int gradientColor = this.childGradientColor(child, scale, brightness);
-            int buttonColor = FastColor.ARGB32.color(
+            int buttonColor = ARGB.color(
                     (int) ((scale / 95.0F) * 255),
                     (int) ((3 * brightness) * 255),
                     (int) ((0.6F + 2 * brightness) * 255),
@@ -1171,17 +1186,17 @@ public class CelestialSelectionScreen extends CelestialScreen {
         int alpha = (int) ((scale / 95.0F) * 255);
 
         if (this.isDisabledDestination(child)) {
-            return FastColor.ARGB32.color(alpha, (int) ((0.65F + brightness) * 255), (int) ((0.35F + brightness) * 255), 0);
+            return ARGB.color(alpha, (int) ((0.65F + brightness) * 255), (int) ((0.35F + brightness) * 255), 0);
         }
 
         if (child.type() instanceof Landable && this.canReachWithRocket(child)) {
-            return FastColor.ARGB32.color(alpha, 0, (int) ((0.6F + brightness) * 255), 0);
+            return ARGB.color(alpha, 0, (int) ((0.6F + brightness) * 255), 0);
         }
 
-        return FastColor.ARGB32.color(alpha, (int) ((0.6F + brightness) * 255), 0, 0);
+        return ARGB.color(alpha, (int) ((0.6F + brightness) * 255), 0, 0);
     }
 
-    protected void renderCelestialScreenTooltip(GuiGraphics gui, Graphics graphics, int mouseX, int mouseY, Component text) {
+    protected void renderCelestialScreenTooltip(GuiGraphicsExtractor gui, Graphics graphics, int mouseX, int mouseY, Component text) {
         int textWidth = this.font.width(text);
         int tooltipWidth = textWidth + 7;
         int tooltipHeight = 16;
@@ -1191,31 +1206,26 @@ public class CelestialSelectionScreen extends CelestialScreen {
         int x2 = x1 + tooltipWidth;
         int y2 = y1 + tooltipHeight;
 
-        int colorA = FastColor.ARGB32.color(190, 0, 153, 255);
-        int colorB = FastColor.ARGB32.color(170, 0, 153, 255);
+        int colorA = ARGB.color(190, 0, 153, 255);
+        int colorB = ARGB.color(170, 0, 153, 255);
         int colorC = (colorB & 0xfefefe) >> 1 | colorB & 0xff000000;
 
-        RenderSystem.depthMask(true);
-        RenderSystem.enableDepthTest();
-        gui.pose().pushPose();
-        gui.pose().translate(0, 0, BORDER_Z + 1);
+        gui.pose().pushMatrix();
+        gui.nextStratum();
 
-        try (Graphics.Fill fill = graphics.fill()) {
-            // Draw the tooltip base which is a rectangle missing the corners
-            fill.fillGradientRaw(x1 + 1, y1, x2 - 1, y2, colorA, colorA);
-            fill.fillGradientRaw(x1, y1 + 1, x1 + 1, y2 - 1, colorA, colorA);
-            fill.fillGradientRaw(x2 - 1, y1 + 1, x2, y2 - 1, colorA, colorA);
+        // Draw the tooltip base which is a rectangle missing the corners
+        gui.fillGradient(x1 + 1, y1, x2 - 1, y2, colorA, colorA);
+        gui.fillGradient(x1, y1 + 1, x1 + 1, y2 - 1, colorA, colorA);
+        gui.fillGradient(x2 - 1, y1 + 1, x2, y2 - 1, colorA, colorA);
 
-            // Inner border: left, right, top, bottom (lighter at the top, darker at the bottom)
-            fill.fillGradientRaw(x1 + 1, y1 + 1, x1 + 2, y2 - 1, colorB, colorC);
-            fill.fillGradientRaw(x2 - 2, y1 + 1, x2 - 1, y2 - 1, colorB, colorC);
-            fill.fillGradientRaw(x1 + 2, y1 + 1, x2 - 2, y1 + 2, colorB, colorB);
-            fill.fillGradientRaw(x1 + 2, y2 - 2, x2 - 2, y2 - 1, colorC, colorC);
-        }
+        // Inner border: left, right, top, bottom (lighter at the top, darker at the bottom)
+        gui.fillGradient(x1 + 1, y1 + 1, x1 + 2, y2 - 1, colorB, colorC);
+        gui.fillGradient(x2 - 2, y1 + 1, x2 - 1, y2 - 1, colorB, colorC);
+        gui.fillGradient(x1 + 2, y1 + 1, x2 - 2, y1 + 2, colorB, colorB);
+        gui.fillGradient(x1 + 2, y2 - 2, x2 - 2, y2 - 1, colorC, colorC);
 
-        graphics.cleanupState();
-        gui.drawString(this.font, text, x1 + 4, y1 + 4, WHITE, false);
-        gui.pose().popPose();
+        gui.text(this.font, text, x1 + 4, y1 + 4, WHITE, false);
+        gui.pose().popMatrix();
     }
 
     protected int getAmountInInventory(Ingredient ingredient) {

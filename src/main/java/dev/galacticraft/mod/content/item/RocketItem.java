@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.item;
 
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import dev.galacticraft.api.component.GCDataComponents;
 import dev.galacticraft.api.rocket.RocketData;
 import dev.galacticraft.api.rocket.RocketPrefabs;
@@ -61,7 +63,7 @@ public class RocketItem extends Item {
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
         BlockPos clickedPos = context.getClickedPos();
-        if (!level.isClientSide && level.getBlockState(clickedPos).getBlock() == GCBlocks.ROCKET_LAUNCH_PAD
+        if (!level.isClientSide() && level.getBlockState(clickedPos).getBlock() == GCBlocks.ROCKET_LAUNCH_PAD
                 && level.getBlockState(clickedPos).getValue(AbstractLaunchPad.PART) != AbstractLaunchPad.Part.NONE) {
             BlockPos pos = new BlockPos(clickedPos).offset(AbstractLaunchPad.partToCenterPos(level.getBlockState(clickedPos).getValue(AbstractLaunchPad.PART)));
             assert level.getBlockState(pos).getBlock() == GCBlocks.ROCKET_LAUNCH_PAD;
@@ -76,15 +78,15 @@ public class RocketItem extends Item {
                 rocket.setData(data);
                 rocket.setPad(pad);
                 rocket.setOldPosAndRot();
-                rocket.absMoveTo(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
-                rocket.absRotateTo(180.0F + player.getDirection().toYRot(), 0.0F);
+                rocket.snapTo(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
+                        player == null ? 0.0F : 180.0F + player.getDirection().toYRot(), 0.0F);
                 boolean creative = held.getComponents().getOrDefault(GCDataComponents.CREATIVE, false);
                 if (creative) {
                     rocket.setFuel(Long.MAX_VALUE);
                 }
                 level.addFreshEntity(rocket);
 
-                if (!player.isCreative()) {
+                if (player != null && !player.isCreative()) {
                     ItemStack stack = held.copy();
                     stack.shrink(1);
                     player.setItemInHand(context.getHand(), stack);
@@ -97,7 +99,8 @@ public class RocketItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag options) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> output, TooltipFlag options) {
+        List<Component> tooltip = new ArrayList<>();
         boolean creative = stack.getComponents().getOrDefault(GCDataComponents.CREATIVE, false);
         if (creative) {
             TooltipUtil.appendCreativeTooltip(tooltip);
@@ -129,7 +132,7 @@ public class RocketItem extends Item {
 
             if (upgradeKey.equals(GCRocketParts.EXPLOSIVE_UPGRADE)) {
                 data.getUpgradeData(ExplosiveRocketData.class).ifPresent(explosiveRocketData -> {
-                    var block = BuiltInRegistries.BLOCK.get(explosiveRocketData.explosiveBlock());
+                    var block = BuiltInRegistries.BLOCK.getValue(explosiveRocketData.explosiveBlock());
                     Component blockName = block.getName();
 
                     list.add(
@@ -142,6 +145,7 @@ public class RocketItem extends Item {
         }
 
         TooltipUtil.appendLshiftTooltip(list, tooltip);
-        super.appendHoverText(stack, context, tooltip, options);
+        tooltip.forEach(output);
+        super.appendHoverText(stack, context, display, output, options);
     }
 }

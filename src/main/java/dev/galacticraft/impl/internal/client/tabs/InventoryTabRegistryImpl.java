@@ -42,7 +42,7 @@ public class InventoryTabRegistryImpl implements InventoryTabRegistry {
     static {
         INSTANCE.register(Items.CRAFTING_TABLE.getDefaultInstance(), () -> {
             assert Minecraft.getInstance().player != null;
-            Minecraft.getInstance().setScreen(new InventoryScreen(Minecraft.getInstance().player));
+            Minecraft.getInstance().gui.setScreen(new InventoryScreen(Minecraft.getInstance().player));
         }, player -> true, InventoryMenu.class);
     }
 

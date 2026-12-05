@@ -22,23 +22,16 @@
 
 package dev.galacticraft.mod.client.model.entity;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.galacticraft.mod.content.entity.vehicle.LanderEntity;
 import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 
-public class LanderModel extends EntityModel<LanderEntity> {
-    private final ModelPart feet;
-    private final ModelPart legs;
-    private final ModelPart head;
+public class LanderModel extends EntityModel<EntityRenderState> {
 
     public LanderModel(ModelPart root) {
-        this.feet = root.getChild("feet");
-        this.legs = root.getChild("legs");
-        this.head = root.getChild("head");
+        super(root);
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -77,17 +70,5 @@ public class LanderModel extends EntityModel<LanderEntity> {
                 .texOffs(116, 0).addBox(-16.0F, -56.0F, 14.0F, 32.0F, 26.0F, 10.0F, CubeDeformation.NONE), PartPose.offset(0.0F, 23.0F, 0.0F));
 
         return LayerDefinition.create(meshDefinition, 256, 128);
-    }
-
-    @Override
-    public void setupAnim(LanderEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-
-    }
-
-    @Override
-    public void renderToBuffer(PoseStack matrices, VertexConsumer vertices, int light, int overlay, int color) {
-        this.feet.render(matrices, vertices, light, overlay, color);
-        this.legs.render(matrices, vertices, light, overlay, color);
-        this.head.render(matrices, vertices, overlay, overlay, color);
     }
 }

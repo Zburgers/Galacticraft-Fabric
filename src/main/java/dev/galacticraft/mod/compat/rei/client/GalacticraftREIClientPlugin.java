@@ -81,10 +81,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 public class GalacticraftREIClientPlugin implements REIClientPlugin {
-    private static final CraftingRecipeFiller<?>[] CRAFTING_RECIPE_FILLERS = new CraftingRecipeFiller[]{
-            new EmergencyKitRecipeFiller(),
-    };
-
     @Override
     public void registerCategories(CategoryRegistry registry) {
         registry.add(new DefaultFabricationCategory());
@@ -105,33 +101,13 @@ public class GalacticraftREIClientPlugin implements REIClientPlugin {
         registry.addWorkstations(BuiltinPlugin.FUEL, EntryStacks.of(GCBlocks.COMPRESSOR));
         registry.addWorkstations(BuiltinPlugin.CRAFTING, EntryStacks.of(GCBlocks.MAGNETIC_CRAFTING_TABLE));
 
-        for (CraftingRecipeFiller<?> filler : CRAFTING_RECIPE_FILLERS) {
-            filler.registerCategories(registry);
-        }
     }
 
     @Override
     public void registerDisplays(DisplayRegistry registry) {
-        /*
-         * This will need to be changed from 1.21.2 onwards, see the following for more details:
-         * https://hackmd.io/@shedaniel/rei17_primer#Recipe-Fillers
-         * https://github.com/shedaniel/RoughlyEnoughItems/commit/ddb48e2032d1986709cad973067693eec3118504
-         */
-        registry.registerRecipeFiller(FabricationRecipe.class, GCRecipes.FABRICATION_TYPE, DefaultFabricationDisplay::new);
-        registry.registerRecipeFiller(ShapedCompressingRecipe.class, GCRecipes.COMPRESSING_TYPE, DefaultShapedCompressingDisplay::new);
-        registry.registerRecipeFiller(ShapelessCompressingRecipe.class, GCRecipes.COMPRESSING_TYPE, DefaultShapelessCompressingDisplay::new);
-        registry.registerRecipeFiller(ShapedCompressingRecipe.class, GCRecipes.COMPRESSING_TYPE, ElectricShapedCompressingDisplay::new);
-        registry.registerRecipeFiller(ShapelessCompressingRecipe.class, GCRecipes.COMPRESSING_TYPE, ElectricShapelessCompressingDisplay::new);
-        registry.registerRecipeFiller(SmeltingRecipe.class, RecipeType.SMELTING, ElectricFurnaceDisplay::new);
-        registry.registerRecipeFiller(BlastingRecipe.class, RecipeType.BLASTING, ElectricArcFurnaceDisplay::new);
-        registry.registerRecipeFiller(RocketRecipe.class, GCRecipes.ROCKET_TYPE, DefaultRocketDisplay::new);
-
         registry.registerDisplayGenerator(GalacticraftREIServerPlugin.CANNING, new CanningDisplayGenerator());
         registry.registerDisplayGenerator(BuiltinPlugin.CRAFTING, new FlagDisplayGenerator());
 
-        for (CraftingRecipeFiller<?> filler : CRAFTING_RECIPE_FILLERS) {
-            filler.registerDisplays(registry);
-        }
 
         registry.registerVisibilityPredicate(new CompressingDisplayVisibilityPredicate());
     }

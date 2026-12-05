@@ -23,7 +23,6 @@
 package dev.galacticraft.mod.client.render.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.client.model.GCModel;
@@ -31,15 +30,17 @@ import dev.galacticraft.mod.client.model.GCModelLoader;
 import dev.galacticraft.mod.client.model.GCModelState;
 import dev.galacticraft.mod.client.model.GCRenderTypes;
 import dev.galacticraft.mod.content.entity.vehicle.Buggy;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
-public class BuggyRenderer extends EntityRenderer<Buggy> {
-    public static final ResourceLocation MODEL = Constant.id("models/misc/buggy.json");
+public class BuggyRenderer extends EntityRenderer<Buggy, BuggyRenderer.State> {
+    public static final Identifier MODEL = Constant.id("models/misc/buggy.json");
     public static final GCModelState MAIN_MODEL = new GCModelState("MainBody");
     public static final GCModelState RADAR_DISH = new GCModelState("RadarDish_Dish");
     public static final GCModelState WHEEL_LEFT_COVER = new GCModelState("Wheel_Left_Cover");
@@ -50,22 +51,32 @@ public class BuggyRenderer extends EntityRenderer<Buggy> {
     public static final GCModelState CARGO_MID = new GCModelState("CargoMid");
     public static final GCModelState CARGO_RIGHT = new GCModelState("CargoRight");
 
-    private GCModel buggyModel;
-
     public BuggyRenderer(EntityRendererProvider.Context context) {
         super(context);
     }
 
     @Override
-    public void render(Buggy buggy, float yaw, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light) {
-        if (this.buggyModel == null)
-            this.buggyModel = GCModelLoader.INSTANCE.getModel(MODEL);
-        float pitch = Mth.lerp(tickDelta, buggy.xRotO, buggy.getXRot());
-        VertexConsumer consumer = vertexConsumers.getBuffer(GCRenderTypes.obj(GCRenderTypes.OBJ_ATLAS));
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(Buggy buggy, State state, float partialTick) {
+        super.extractRenderState(buggy, state, partialTick);
+        state.pitch = Mth.lerp(partialTick, buggy.xRotO, buggy.getXRot());
+        state.yaw = buggy.getViewYRot(partialTick);
+        state.wheelRotation = buggy.wheelRotationX;
+        state.steering = buggy.wheelRotationZ;
+        state.radarTime = state.ageInTicks + buggy.getId() * 10000.0F;
+    }
+
+    @Override
+    public void submit(State state, PoseStack matrices, SubmitNodeCollector collector, CameraRenderState camera) {
+        GCModel model = GCModelLoader.INSTANCE.getModel(MODEL);
+        int light = state.lightCoords;
         matrices.pushPose();
-        matrices.scale(1.0F, 1.0F, 1.0F);
-        matrices.mulPose(Axis.YP.rotationDegrees(180.0F - yaw));
-        matrices.mulPose(Axis.ZP.rotationDegrees(-pitch));
+        matrices.mulPose(Axis.YP.rotationDegrees(180.0F - state.yaw));
+        matrices.mulPose(Axis.ZP.rotationDegrees(-state.pitch));
         matrices.scale(0.41F, 0.41F, 0.41F);
 
         // Front wheels
@@ -73,20 +84,20 @@ public class BuggyRenderer extends EntityRenderer<Buggy> {
         float dZ = -2.727F;
         float dY = 0.976F;
         float dX = 1.25F;
-        float rotation = buggy.wheelRotationX;
+        float rotation = state.wheelRotation;
         matrices.translate(dX, dY, dZ);
-        matrices.mulPose(Axis.YP.rotationDegrees(buggy.wheelRotationZ));
-        this.buggyModel.render(matrices, WHEEL_RIGHT_COVER, consumer, light, OverlayTexture.NO_OVERLAY);
+        matrices.mulPose(Axis.YP.rotationDegrees(state.steering));
+        model.submit(matrices, WHEEL_RIGHT_COVER, collector, GCRenderTypes.OBJ, light, OverlayTexture.NO_OVERLAY, -1);
         matrices.mulPose(Axis.XP.rotationDegrees(rotation));
-        this.buggyModel.render(matrices, WHEEL_RIGHT, consumer, light, OverlayTexture.NO_OVERLAY);
+        model.submit(matrices, WHEEL_RIGHT, collector, GCRenderTypes.OBJ, light, OverlayTexture.NO_OVERLAY, -1);
         matrices.popPose();
 
         matrices.pushPose();
         matrices.translate(-dX, dY, dZ);
-        matrices.mulPose(Axis.YP.rotationDegrees(buggy.wheelRotationZ));
-        this.buggyModel.render(matrices, WHEEL_LEFT_COVER, consumer, light, OverlayTexture.NO_OVERLAY);
+        matrices.mulPose(Axis.YP.rotationDegrees(state.steering));
+        model.submit(matrices, WHEEL_LEFT_COVER, collector, GCRenderTypes.OBJ, light, OverlayTexture.NO_OVERLAY, -1);
         matrices.mulPose(Axis.XP.rotationDegrees(rotation));
-        this.buggyModel.render(matrices, WHEEL_LEFT, consumer, light, OverlayTexture.NO_OVERLAY);
+        model.submit(matrices, WHEEL_LEFT, collector, GCRenderTypes.OBJ, light, OverlayTexture.NO_OVERLAY, -1);
         matrices.popPose();
 
         // Back wheels
@@ -94,46 +105,37 @@ public class BuggyRenderer extends EntityRenderer<Buggy> {
         dX = 1.9F;
         dZ = -dZ;
         matrices.translate(dX, dY, dZ);
-        matrices.mulPose(Axis.YP.rotationDegrees(-buggy.wheelRotationZ));
+        matrices.mulPose(Axis.YP.rotationDegrees(-state.steering));
         matrices.mulPose(Axis.XP.rotationDegrees(rotation));
-        this.buggyModel.render(matrices, WHEEL_RIGHT, consumer, light, OverlayTexture.NO_OVERLAY);
+        model.submit(matrices, WHEEL_RIGHT, collector, GCRenderTypes.OBJ, light, OverlayTexture.NO_OVERLAY, -1);
         matrices.popPose();
 
         matrices.pushPose();
         matrices.translate(-dX, dY, dZ);
-        matrices.mulPose(Axis.YP.rotationDegrees(-buggy.wheelRotationZ));
+        matrices.mulPose(Axis.YP.rotationDegrees(-state.steering));
         matrices.mulPose(Axis.XP.rotationDegrees(rotation));
-        this.buggyModel.render(matrices, WHEEL_LEFT, consumer, light, OverlayTexture.NO_OVERLAY);
+        model.submit(matrices, WHEEL_LEFT, collector, GCRenderTypes.OBJ, light, OverlayTexture.NO_OVERLAY, -1);
         matrices.popPose();
 
-        this.buggyModel.render(matrices, MAIN_MODEL, consumer, light, OverlayTexture.NO_OVERLAY);
+        model.submit(matrices, MAIN_MODEL, collector, GCRenderTypes.OBJ, light, OverlayTexture.NO_OVERLAY, -1);
 
         // Radar Dish
         matrices.pushPose();
         matrices.translate(-1.178F, 4.1F, -2.397F);
-        int ticks = buggy.tickCount + buggy.getId() * 10000;
+        float ticks = state.radarTime;
         matrices.mulPose(Axis.XP.rotationDegrees(Mth.sin(ticks * 0.05F) * 50.0F));
         matrices.mulPose(Axis.ZP.rotationDegrees(Mth.cos(ticks * 0.1F) * 50.0F));
-        this.buggyModel.render(matrices, RADAR_DISH, consumer, light, OverlayTexture.NO_OVERLAY);
+        model.submit(matrices, RADAR_DISH, collector, GCRenderTypes.OBJ, light, OverlayTexture.NO_OVERLAY, -1);
         matrices.popPose();
-
-//        if (buggy.buggyType > 0) {
-//            ClientUtil.drawBakedModel(this.cargoLeft);
-//
-//            if (entity.buggyType > 1) {
-//                ClientUtil.drawBakedModel(this.cargoMid);
-//
-//                if (entity.buggyType > 2) {
-//                    ClientUtil.drawBakedModel(this.cargoRight);
-//                }
-//            }
-//        }
 
         matrices.popPose();
     }
 
-    @Override
-    public ResourceLocation getTextureLocation(Buggy entity) {
-        return null;
+    public static final class State extends EntityRenderState {
+        float pitch;
+        float yaw;
+        float wheelRotation;
+        float steering;
+        float radarTime;
     }
 }

@@ -54,7 +54,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -71,12 +70,12 @@ public class OxygenDecompressorBlockEntity extends MachineBlockEntity {
                             .pos(8, 62)
                             .capacity(1)
                             .filter(ResourceFilters.CAN_EXTRACT_ENERGY)
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.ENERGY)),
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.ENERGY)),
                     ItemResourceSlot.builder(TransferType.PROCESSING)
                             .pos(80, 27)
                             .capacity(1)
                             .filter(ResourceFilters.canExtractFluid(Gases.OXYGEN))
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.OXYGEN_TANK))
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.OXYGEN_TANK))
             ),
             MachineEnergyStorage.spec(
                     Galacticraft.CONFIG.machineEnergyStorageSize(),

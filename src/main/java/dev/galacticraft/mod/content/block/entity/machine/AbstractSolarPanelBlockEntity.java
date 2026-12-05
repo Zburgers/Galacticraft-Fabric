@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.content.block.entity.machine;
 
+import dev.galacticraft.mod.util.CelestialTime;
 import dev.galacticraft.api.universe.celestialbody.CelestialBody;
 import dev.galacticraft.machinelib.api.block.entity.MachineBlockEntity;
 import dev.galacticraft.machinelib.api.machine.MachineStatus;
@@ -106,7 +107,7 @@ public abstract class AbstractSolarPanelBlockEntity extends MachineBlockEntity i
             if (status == null) status = GCMachineStatuses.PARTIALLY_GENERATING;
             multiplier *= 0.5;
         }
-        long time = level.getDayTime() % this.dayLength;
+        long time = level.getOverworldClockTime() % this.dayLength;
         // Don't use this.isDay() because it returns false when it is thundering
         if (time > this.dayLength / 2) status = GCMachineStatuses.NOT_GENERATING;
         if (time > this.dayLength / 4) time = this.dayLength / 2 - time;
@@ -127,7 +128,7 @@ public abstract class AbstractSolarPanelBlockEntity extends MachineBlockEntity i
 
         if (this.isActive()) {
             // Angle in radians - 0 noon, pi/2 sunset, pi midnight, 3pi/2 sunrise
-            angle = this.level.getSunAngle(tickDelta);
+            angle = CelestialTime.sunAngle(this.level, tickDelta);
 
             if (angle > DUSK && angle < DAWN) {
                 if (this.nightCollection()) {
@@ -163,7 +164,7 @@ public abstract class AbstractSolarPanelBlockEntity extends MachineBlockEntity i
     public SolarPanelSource getSource() {
         if (this.level.dimensionType().hasCeiling()) return SolarPanelSource.NO_LIGHT_SOURCE;
         // Don't use this.isDay() because it returns false when it is thundering
-        if ((this.level.getDayTime() % this.dayLength) > this.dayLength / 2) return SolarPanelSource.NIGHT;
+        if ((this.level.getOverworldClockTime() % this.dayLength) > this.dayLength / 2) return SolarPanelSource.NIGHT;
         if (this.level.isThundering()) return SolarPanelSource.STORMY;
         if (this.level.isRaining()) return SolarPanelSource.OVERCAST;
         return SolarPanelSource.DAY;

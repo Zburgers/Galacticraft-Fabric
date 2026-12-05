@@ -38,7 +38,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -61,10 +61,10 @@ public interface Galaxy {
     }
 
     static Registry<Galaxy> getRegistry(@NotNull RegistryAccess manager) {
-        return manager.registryOrThrow(AddonRegistries.GALAXY);
+        return manager.lookupOrThrow(AddonRegistries.GALAXY);
     }
 
-    static Galaxy getById(RegistryAccess manager, ResourceLocation id) {
+    static Galaxy getById(RegistryAccess manager, Identifier id) {
         return getById(getRegistry(manager), id);
     }
 
@@ -72,15 +72,15 @@ public interface Galaxy {
         return registry.getResourceKey(galaxy);
     }
 
-    static ResourceLocation getId(RegistryAccess manager, Galaxy galaxy) {
+    static Identifier getId(RegistryAccess manager, Galaxy galaxy) {
         return getId(getRegistry(manager), galaxy);
     }
 
-    static Galaxy getById(@NotNull Registry<Galaxy> registry, ResourceLocation id) {
-        return registry.get(id);
+    static Galaxy getById(@NotNull Registry<Galaxy> registry, Identifier id) {
+        return registry.getValue(id);
     }
 
-    static ResourceLocation getId(@NotNull Registry<Galaxy> registry, Galaxy galaxy) {
+    static Identifier getId(@NotNull Registry<Galaxy> registry, Galaxy galaxy) {
         return registry.getKey(galaxy);
     }
 

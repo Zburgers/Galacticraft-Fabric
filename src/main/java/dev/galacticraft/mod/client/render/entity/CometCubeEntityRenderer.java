@@ -28,17 +28,23 @@ import dev.galacticraft.mod.client.render.entity.model.GCEntityModelLayer;
 import dev.galacticraft.mod.content.entity.moon.CometCubeEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.resources.Identifier;
 
-public class CometCubeEntityRenderer extends MobRenderer<CometCubeEntity, CometCubeEntityModel<CometCubeEntity>> {
-    public static final ResourceLocation TEXTURE = Constant.id(Constant.EntityTexture.COMET_CUBE);
+public class CometCubeEntityRenderer extends MobRenderer<CometCubeEntity, LivingEntityRenderState, CometCubeEntityModel> {
+    public static final Identifier TEXTURE = Constant.id(Constant.EntityTexture.COMET_CUBE);
 
     public CometCubeEntityRenderer(EntityRendererProvider.Context context) {
-        super(context, new CometCubeEntityModel<>(context.bakeLayer(GCEntityModelLayer.COMET_CUBE)), 0.4f);
+        super(context, new CometCubeEntityModel(context.bakeLayer(GCEntityModelLayer.COMET_CUBE)), 0.4f);
     }
 
     @Override
-    public ResourceLocation getTextureLocation(CometCubeEntity entity) {
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
+    }
+
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
     }
 }

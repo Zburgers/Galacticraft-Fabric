@@ -31,12 +31,12 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 public record BubbleVisibilityPayload(boolean visible) implements C2SPayload {
     public static final StreamCodec<ByteBuf, BubbleVisibilityPayload> STREAM_CODEC = ByteBufCodecs.BOOL.map(BubbleVisibilityPayload::new, packet -> packet.visible);
-    public static final ResourceLocation ID = Constant.id("bubble_visible");
+    public static final Identifier ID = Constant.id("bubble_visible");
     public static final Type<BubbleVisibilityPayload> TYPE = new Type<>(ID);
 
     @Override

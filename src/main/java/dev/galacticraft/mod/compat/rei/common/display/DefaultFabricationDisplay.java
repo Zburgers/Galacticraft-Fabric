@@ -26,10 +26,13 @@ import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.compat.rei.common.GalacticraftREIServerPlugin;
 import dev.galacticraft.mod.recipe.FabricationRecipe;
 import me.shedaniel.rei.api.common.category.CategoryIdentifier;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import me.shedaniel.rei.api.common.display.DisplaySerializer;
 import me.shedaniel.rei.api.common.display.basic.BasicDisplay;
 import me.shedaniel.rei.api.common.entry.EntryIngredient;
 import me.shedaniel.rei.api.common.util.EntryIngredients;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.crafting.RecipeHolder;
 
 import java.util.ArrayList;
@@ -38,26 +41,30 @@ import java.util.List;
 import java.util.Optional;
 
 public class DefaultFabricationDisplay extends BasicDisplay {
-    public static final BasicDisplay.Serializer<DefaultFabricationDisplay> SERIALIZER = BasicDisplay.Serializer.of(
-            (inputs, outputs, id, tag) -> {
-                return new DefaultFabricationDisplay(inputs, outputs, id, tag.getInt(Constant.Nbt.PROCESSING_TIME));
-            },
-            (display, tag) -> {
-                tag.putInt(Constant.Nbt.PROCESSING_TIME, display.getProcessingTime());
-            }
-    );
+    public static final DisplaySerializer<DefaultFabricationDisplay> SERIALIZER = REIDisplayCodecs.serializer(
+            RecordCodecBuilder.mapCodec(instance -> instance.group(
+                    REIDisplayCodecs.INGREDIENTS.fieldOf("inputs").forGetter(DefaultFabricationDisplay::getInputEntries),
+                    REIDisplayCodecs.INGREDIENTS.fieldOf("outputs").forGetter(DefaultFabricationDisplay::getOutputEntries),
+                    Identifier.CODEC.optionalFieldOf("recipe").forGetter(DefaultFabricationDisplay::getDisplayLocation),
+                    Codec.INT.fieldOf("processing_time").forGetter(DefaultFabricationDisplay::getProcessingTime)
+            ).apply(instance, DefaultFabricationDisplay::new)));
+
+    @Override
+    public DisplaySerializer<DefaultFabricationDisplay> getSerializer() {
+        return SERIALIZER;
+    }
 
     private final int processingTime;
 
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-    protected DefaultFabricationDisplay(List<EntryIngredient> inputs, List<EntryIngredient> outputs, Optional<ResourceLocation> location, int processingTime) {
+    protected DefaultFabricationDisplay(List<EntryIngredient> inputs, List<EntryIngredient> outputs, Optional<Identifier> location, int processingTime) {
         super(inputs, outputs, location);
         this.processingTime = processingTime;
     }
 
     @SuppressWarnings("UnstableApiUsage")
     public DefaultFabricationDisplay(RecipeHolder<FabricationRecipe> recipe) {
-        super(getInputs(recipe), Collections.singletonList(EntryIngredients.of(recipe.value().getResultItem(registryAccess()))));
+        super(getInputs(recipe), Collections.singletonList(EntryIngredients.of(recipe.value().getResultItem(registryAccess()))), Optional.of(recipe.id().identifier()));
         this.processingTime = recipe.value().getProcessingTime();
     }
 
@@ -71,10 +78,10 @@ public class DefaultFabricationDisplay extends BasicDisplay {
     }
 
     private static List<EntryIngredient> getInputs(RecipeHolder<FabricationRecipe> recipe) {
-        int n = recipe.value().getIngredients().size();
+        int n = recipe.value().getIngredients(registryAccess()).size();
         List<EntryIngredient> list = new ArrayList<>(n);
         for (int i = 0; i < n; i++) {
-            list.add(EntryIngredients.ofIngredient(recipe.value().getIngredients().get(i)));
+            list.add(EntryIngredients.ofIngredient(recipe.value().getIngredients(registryAccess()).get(i)));
         }
         return list;
     }

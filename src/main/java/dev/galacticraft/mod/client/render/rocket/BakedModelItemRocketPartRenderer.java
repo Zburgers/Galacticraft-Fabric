@@ -23,47 +23,26 @@
 package dev.galacticraft.mod.client.render.rocket;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.galacticraft.api.entity.rocket.render.RocketPartRenderer;
 import dev.galacticraft.api.rocket.RocketData;
-import dev.galacticraft.api.rocket.entity.Rocket;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.Nullable;
 
-public class BakedModelItemRocketPartRenderer implements RocketPartRenderer {
-    private final ItemStack stack;
-    private final @Nullable BakedModel model;
-    private final RenderType layer;
-
-    public BakedModelItemRocketPartRenderer(ItemStack stack, @Nullable BakedModel model) {
-        this.stack = stack;
-        this.model = model;
-        if (model != null) {
-            this.layer = RenderType.entityTranslucent(model.getParticleIcon().atlasLocation());
-        } else {
-            this.layer = null;
-        }
+public record BakedModelItemRocketPartRenderer(ItemStack stack) implements RocketPartRenderer {
+    @Override
+    public void renderGUI(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY, float delta) {
+        graphics.fakeItem(this.stack, x, y);
     }
 
     @Override
-    public void renderGUI(GuiGraphics graphics, int x, int y, int mouseX, int mouseY, float delta) {
-        graphics.renderFakeItem(this.stack, x, y);
-    }
-
-    @Override
-    public void render(ClientLevel world, PoseStack matrices, Rocket rocket, MultiBufferSource vertices, float partialTick, int light, int overlay) {
-        if (this.model != null) {
-            PoseStack.Pose entry = matrices.last();
-            VertexConsumer consumer = vertices.getBuffer(layer);
-            RocketData data = rocket.getRocketData();
-            Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(entry, consumer, null, model,
-                    data.red() / 255f, data.blue() / 255f, data.green() / 255f, light, overlay);
-        }
+    public void submit(PoseStack matrices, RocketData data, SubmitNodeCollector collector, int light, int overlay) {
+        var minecraft = Minecraft.getInstance();
+        var item = new ItemStackRenderState();
+        minecraft.getItemModelResolver().updateForTopItem(item, this.stack, ItemDisplayContext.FIXED, minecraft.level, null, 0);
+        item.submit(matrices, collector, light, overlay, 0);
     }
 }

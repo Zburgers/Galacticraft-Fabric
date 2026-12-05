@@ -39,18 +39,20 @@ public final class EmergencyKitRecipeMaker {
 
     public static List<RecipeHolder<CraftingRecipe>> createRecipes() {
         List<ItemStack> emergencyItems = EmergencyKitItem.getContents(DyeColor.RED);
-        NonNullList<Ingredient> inputs = NonNullList.withSize(9, Ingredient.EMPTY);
+        List<Ingredient> inputs = new java.util.ArrayList<>(9);
+        var items = net.minecraft.client.Minecraft.getInstance().level.registryAccess()
+                .lookupOrThrow(net.minecraft.core.registries.Registries.ITEM);
         for (int i = 0; i < 9; ++i) {
             if (emergencyItems.get(i).getItem() instanceof ParachuteItem) {
-                inputs.set(i, Ingredient.of(GCItemTags.PARACHUTES));
+                inputs.add(Ingredient.of(items.getOrThrow(GCItemTags.PARACHUTES)));
             } else {
-                inputs.set(i, Ingredient.of(emergencyItems.get(i)));
+                inputs.add(Ingredient.of(emergencyItems.get(i).getItem()));
             }
         }
 
         ItemStack output = GCItems.EMERGENCY_KIT.getDefaultInstance();
-        CraftingRecipe recipe = new ShapelessRecipe(group, CraftingBookCategory.MISC, output, inputs);
-        return List.of(new RecipeHolder<>(Constant.id(group), recipe));
+        CraftingRecipe recipe = new ShapelessRecipe(new net.minecraft.world.item.crafting.Recipe.CommonInfo(false), new CraftingRecipe.CraftingBookInfo(CraftingBookCategory.MISC, group), net.minecraft.world.item.ItemStackTemplate.fromNonEmptyStack(output), inputs);
+        return List.of(new RecipeHolder<>(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Constant.id(group)), recipe));
     }
 
     private EmergencyKitRecipeMaker() {

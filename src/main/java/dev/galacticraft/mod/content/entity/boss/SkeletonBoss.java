@@ -47,7 +47,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -132,14 +132,14 @@ public class SkeletonBoss extends AbstractBossEntity implements RangedAttackMob,
     }
 
     @Override
-    public void knockback(double strength, double x, double z) {
+    public void knockback(double strength, double x, double z, DamageSource source, float damage, boolean fromEffect) {
     }
 
     @Override
     public void playerTouch(Player player) {
         if (!this.isNoAi() && this.getPassengers().isEmpty() && this.postThrowDelay == 0 && this.throwTimer == 0 && player.equals(this.targetEntity) && this.deathTime == 0) {
             level().playSound(player, getX(), getY(), getZ(), GCSounds.SKELETON_BOSS_LAUGH, SoundSource.HOSTILE, 10.0F, 0.2F);
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 player.startRiding(this);
             }
 
@@ -187,7 +187,7 @@ public class SkeletonBoss extends AbstractBossEntity implements RangedAttackMob,
             }
         }
 
-        if (!level().isClientSide && this.getHealth() <= 150.0F * Galacticraft.CONFIG.bossHealthMultiplier() / 2) {
+        if (!level().isClientSide() && this.getHealth() <= 150.0F * Galacticraft.CONFIG.bossHealthMultiplier() / 2) {
             this.getAttribute(Attributes.MOVEMENT_SPEED);
         }
 
@@ -215,7 +215,7 @@ public class SkeletonBoss extends AbstractBossEntity implements RangedAttackMob,
 
             this.thrownEntity = this.getPassengers().get(0);
 
-            if (!this.level().isClientSide) {
+            if (!this.level().isClientSide()) {
                 this.ejectPassengers();
             }
         }
@@ -240,18 +240,20 @@ public class SkeletonBoss extends AbstractBossEntity implements RangedAttackMob,
             );
             this.thrownEntity.animateHurt((float) Math.atan2(z, x) * Mth.RAD_TO_DEG - this.getYRot());
 
-            ((Player) this.thrownEntity).knockback(2.4F, x, z);
+            if (this.thrownEntity instanceof Player thrownPlayer) {
+                thrownPlayer.knockback(2.4F, x, z, this.damageSources().mobAttack(this), 0.0F);
+            }
         }
 
         super.aiStep();
     }
 
     @Override
-    public ItemEntity spawnAtLocation(ItemStack stack, float yOffset) {
+    public ItemEntity spawnAtLocation(net.minecraft.server.level.ServerLevel level, ItemStack stack, float yOffset) {
         final ItemEntity item = new ItemEntity(this.level(), this.getX(), this.getY() + yOffset, this.getZ(), stack);
         item.setDeltaMovement(new Vec3(0, -2.0D, 0));
         item.setDefaultPickUpDelay();
-        this.level().addFreshEntity(item);
+        level.addFreshEntity(item);
         return item;
     }
 

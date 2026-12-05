@@ -30,12 +30,12 @@ import dev.galacticraft.impl.rocket.recipe.RocketPartRecipeImpl;
 import net.minecraft.core.NonNullList;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeInput;
+import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
-public interface RocketPartRecipe<C extends RocketPartRecipeConfig, T extends RocketPartRecipeType<C>> extends Recipe<RecipeInput> {
+public interface RocketPartRecipe<C extends RocketPartRecipeConfig, T extends RocketPartRecipeType<C>> {
     Codec<RocketPartRecipe<?, ?>> DIRECT_CODEC = BuiltInRocketRegistries.ROCKET_PART_RECIPE_TYPE.byNameCodec().dispatch(RocketPartRecipe::type, RocketPartRecipeType::codec);
 
     @Contract("_, _ -> new")
@@ -53,8 +53,9 @@ public interface RocketPartRecipe<C extends RocketPartRecipeConfig, T extends Ro
 
     void place(@NotNull RocketPartRecipeType.SlotConsumer consumer, int leftEdge, int rightEdge, int bottomEdge);
 
-    @Override
     @NotNull NonNullList<Ingredient> getIngredients();
+
+    boolean matches(RecipeInput input, Level level);
 
     static void bootstrapRegistries(BootstrapContext<RocketPartRecipe<?, ?>> context) {
 

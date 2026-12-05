@@ -30,26 +30,27 @@ import dev.galacticraft.mod.content.item.GCItems;
 import dev.galacticraft.mod.tag.GCDamageTypeTags;
 import dev.galacticraft.mod.tag.GCItemTags;
 import dev.galacticraft.mod.world.dimension.GCDimensions;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricAdvancementProvider;
 import net.minecraft.advancements.*;
-import net.minecraft.advancements.critereon.ConsumeItemTrigger;
-import net.minecraft.advancements.critereon.DamagePredicate;
-import net.minecraft.advancements.critereon.DamageSourcePredicate;
-import net.minecraft.advancements.critereon.EnterBlockTrigger;
-import net.minecraft.advancements.critereon.EntityPredicate;
-import net.minecraft.advancements.critereon.InventoryChangeTrigger;
-import net.minecraft.advancements.critereon.ItemPredicate;
-import net.minecraft.advancements.critereon.LocationPredicate;
-import net.minecraft.advancements.critereon.NbtPredicate;
-import net.minecraft.advancements.critereon.PlayerHurtEntityTrigger;
-import net.minecraft.advancements.critereon.PlayerInteractTrigger;
-import net.minecraft.advancements.critereon.PlayerTrigger;
-import net.minecraft.advancements.critereon.TagPredicate;
+import net.minecraft.advancements.triggers.ConsumeItemTrigger;
+import net.minecraft.advancements.predicates.DamagePredicate;
+import net.minecraft.advancements.predicates.DamageSourcePredicate;
+import net.minecraft.advancements.triggers.EnterBlockTrigger;
+import net.minecraft.advancements.predicates.entity.EntityPredicate;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
+import net.minecraft.advancements.predicates.ItemPredicate;
+import net.minecraft.advancements.predicates.LocationPredicate;
+import net.minecraft.advancements.predicates.NbtPredicate;
+import net.minecraft.advancements.triggers.PlayerHurtEntityTrigger;
+import net.minecraft.advancements.triggers.PlayerInteractTrigger;
+import net.minecraft.advancements.triggers.PlayerTrigger;
+import net.minecraft.advancements.predicates.TagPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 
@@ -63,7 +64,7 @@ public class GCAdvancementProvider extends FabricAdvancementProvider {
     private final CompoundTag PARROT_ON_LEFT_SHOULDER = new CompoundTag();
     private final CompoundTag PARROT_ON_RIGHT_SHOULDER = new CompoundTag();
 
-    public GCAdvancementProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> registryLookup) {
+    public GCAdvancementProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registryLookup) {
         super(output, registryLookup);
         CompoundTag parrot = new CompoundTag();
         parrot.putString("id", "minecraft:parrot");
@@ -73,6 +74,8 @@ public class GCAdvancementProvider extends FabricAdvancementProvider {
 
     @Override
     public void generateAdvancement(HolderLookup.Provider registries, Consumer<AdvancementHolder> consumer) {
+        var items = registries.lookupOrThrow(net.minecraft.core.registries.Registries.ITEM);
+        var entityTypes = registries.lookupOrThrow(net.minecraft.core.registries.Registries.ENTITY_TYPE);
         AdvancementHolder rootAdvancement = Advancement.Builder.advancement()
                 .display(
                         GCItems.ROCKET, // The display icon
@@ -282,13 +285,13 @@ public class GCAdvancementProvider extends FabricAdvancementProvider {
                 )
                 .requirements(AdvancementRequirements.Strategy.OR)
                 .addCriterion("fill_small_oxygen_tank", InventoryChangeTrigger.TriggerInstance.hasItems(
-                        fullTank(GCItems.SMALL_OXYGEN_TANK)
+                        fullTank(items, GCItems.SMALL_OXYGEN_TANK)
                 ))
                 .addCriterion("fill_medium_oxygen_tank", InventoryChangeTrigger.TriggerInstance.hasItems(
-                        fullTank(GCItems.MEDIUM_OXYGEN_TANK)
+                        fullTank(items, GCItems.MEDIUM_OXYGEN_TANK)
                 ))
                 .addCriterion("fill_large_oxygen_tank", InventoryChangeTrigger.TriggerInstance.hasItems(
-                        fullTank(GCItems.LARGE_OXYGEN_TANK)
+                        fullTank(items, GCItems.LARGE_OXYGEN_TANK)
                 ))
                 .save(consumer, Constant.MOD_ID + "/fill_tank");
 
@@ -304,13 +307,13 @@ public class GCAdvancementProvider extends FabricAdvancementProvider {
                         false
                 )
                 .addCriterion("fill_small_oxygen_tank", InventoryChangeTrigger.TriggerInstance.hasItems(
-                        fullTank(GCItems.SMALL_OXYGEN_TANK)
+                        fullTank(items, GCItems.SMALL_OXYGEN_TANK)
                 ))
                 .addCriterion("fill_medium_oxygen_tank", InventoryChangeTrigger.TriggerInstance.hasItems(
-                        fullTank(GCItems.MEDIUM_OXYGEN_TANK)
+                        fullTank(items, GCItems.MEDIUM_OXYGEN_TANK)
                 ))
                 .addCriterion("fill_large_oxygen_tank", InventoryChangeTrigger.TriggerInstance.hasItems(
-                        fullTank(GCItems.LARGE_OXYGEN_TANK)
+                        fullTank(items, GCItems.LARGE_OXYGEN_TANK)
                 ))
                 .save(consumer, Constant.MOD_ID + "/fill_all_tanks");
 
@@ -454,7 +457,7 @@ public class GCAdvancementProvider extends FabricAdvancementProvider {
                         true,
                         false
                 )
-                .addCriterion("eat_moon_cheese_curd", ConsumeItemTrigger.TriggerInstance.usedItem(GCItems.MOON_CHEESE_CURD))
+                .addCriterion("eat_moon_cheese_curd", ConsumeItemTrigger.TriggerInstance.usedItem(items, GCItems.MOON_CHEESE_CURD))
                 .save(consumer, Constant.MOD_ID + "/eat_moon_cheese_curd");
 
         AdvancementHolder cheeseAndCrackersAdvancement = Advancement.Builder.advancement().parent(eatMoonCheeseCurdAdvancement)
@@ -468,7 +471,7 @@ public class GCAdvancementProvider extends FabricAdvancementProvider {
                         true,
                         false
                 )
-                .addCriterion("eat_cheese_cracker", ConsumeItemTrigger.TriggerInstance.usedItem(GCItems.CHEESE_CRACKER))
+                .addCriterion("eat_cheese_cracker", ConsumeItemTrigger.TriggerInstance.usedItem(items, GCItems.CHEESE_CRACKER))
                 .save(consumer, Constant.MOD_ID + "/cheese_and_crackers");
 
         AdvancementHolder cheeseTaxAdvancement = Advancement.Builder.advancement().parent(eatMoonCheeseCurdAdvancement)
@@ -483,8 +486,8 @@ public class GCAdvancementProvider extends FabricAdvancementProvider {
                         false
                 )
                 .addCriterion("feed_wolf_cheese", PlayerInteractTrigger.TriggerInstance.itemUsedOnEntity(
-                        ItemPredicate.Builder.item().of(GCItemTags.CHEESE_FOODS),
-                        Optional.of(EntityPredicate.wrap(EntityPredicate.Builder.entity().of(EntityType.WOLF)))
+                        ItemPredicate.Builder.item().of(items, GCItemTags.CHEESE_FOODS),
+                        Optional.of(EntityPredicate.wrap(EntityPredicate.Builder.entity().of(entityTypes, EntityTypes.WOLF)))
                 ))
                 .save(consumer, Constant.MOD_ID + "/cheese_tax");
 
@@ -585,11 +588,10 @@ public class GCAdvancementProvider extends FabricAdvancementProvider {
         return Component.translatable(translationKey + ".description");
     }
 
-    private static ItemPredicate.Builder fullTank(ItemLike item) {
-        return ItemPredicate.Builder.item().of(item)
-                .withSubPredicate(
-                        GCItemSubPredicates.FULL_TANK,
-                        ItemFullTankPredicate.any()
-                );
+    private static ItemPredicate.Builder fullTank(net.minecraft.core.HolderGetter<net.minecraft.world.item.Item> items, ItemLike item) {
+        return ItemPredicate.Builder.item().of(items, item)
+                .withComponents(net.minecraft.advancements.predicates.DataComponentMatchers.Builder.components()
+                        .partial(GCItemSubPredicates.FULL_TANK, ItemFullTankPredicate.any())
+                        .build());
     }
 }

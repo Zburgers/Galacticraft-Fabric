@@ -67,7 +67,7 @@ public abstract class SkinCustomizationScreenMixin extends Screen {
         list.removeLast();
         list.add(
                 Button.builder(Component.translatable(Translations.Ui.CAPE_BUTTON),b ->
-                                Minecraft.getInstance().setScreen(new CapeRootScreen((SkinCustomizationScreen)(Object)this)))
+                                Minecraft.getInstance().gui.setScreen(new CapeRootScreen((SkinCustomizationScreen)(Object)this)))
                         .width(150)
                         .build()
         );

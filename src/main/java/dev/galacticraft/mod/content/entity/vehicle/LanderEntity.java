@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.entity.vehicle;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.mojang.datafixers.util.Pair;
 import dev.galacticraft.api.entity.ControllableEntity;
 import dev.galacticraft.api.entity.IgnoreShift;
@@ -38,17 +40,16 @@ import dev.galacticraft.mod.particle.GCParticleTypes;
 import dev.galacticraft.mod.screen.ParachestMenu;
 import dev.galacticraft.mod.util.FluidUtil;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage;
-import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
@@ -71,10 +72,10 @@ import java.util.List;
 
 import static dev.galacticraft.mod.content.entity.damage.GCDamageTypes.CRASH_LANDING;
 
-public class LanderEntity extends AbstractLanderEntity implements Container, ScalableFuelLevel, ControllableEntity, HasCustomInventoryScreen, IgnoreShift, ExtendedScreenHandlerFactory<ParachestMenu.OpeningData> {
+public class LanderEntity extends AbstractLanderEntity implements Container, ScalableFuelLevel, ControllableEntity, HasCustomInventoryScreen, IgnoreShift, ExtendedMenuProvider<ParachestMenu.OpeningData> {
     public static final float NO_PARTICLES = 0.0000001F;
     protected NonNullList<ItemStack> inventory;
-    protected InventoryStorage storage;
+    protected ContainerStorage storage;
     private final SingleFluidStorage tank = SingleFluidStorage.withFixedCapacity(FluidUtil.bucketsToDroplets(100), () -> {
     });
     private final float turnFactor = 2.0F;
@@ -92,7 +93,7 @@ public class LanderEntity extends AbstractLanderEntity implements Container, Sca
 
         GCServerPlayer gcPlayer = GCServerPlayer.get(player);
         this.inventory = NonNullList.withSize(gcPlayer.getRocketStacks().size() + 1, ItemStack.EMPTY);
-        this.storage = InventoryStorage.of(this, null);
+        this.storage = ContainerStorage.of(this, null);
         this.tank.variant = FluidVariant.of(GCFluids.FUEL);
         this.tank.amount = gcPlayer.getFuel();
 
@@ -104,25 +105,25 @@ public class LanderEntity extends AbstractLanderEntity implements Container, Sca
             }
         }
 
-        moveTo(player.getX(), player.getY(), player.getZ(), 0, 0);
+        snapTo(player.getX(), player.getY(), player.getZ(), 0, 0);
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        tank.readNbt(tag, this.registryAccess());
-        this.inventory = NonNullList.withSize(tag.getInt("size"), ItemStack.EMPTY);
-        this.storage = InventoryStorage.of(this, null);
-        ContainerHelper.loadAllItems(tag, this.inventory, this.registryAccess());
+    protected void readAdditionalSaveData(ValueInput input) {
+        tank.readValue(input);
+        this.inventory = NonNullList.withSize(input.getIntOr("size", 0), ItemStack.EMPTY);
+        this.storage = ContainerStorage.of(this, null);
+        ContainerHelper.loadAllItems(input, this.inventory);
 
         this.lastDeltaY = this.getDeltaMovement().y;
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        tank.writeNbt(tag, this.registryAccess());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        tank.writeValue(output);
 
-        tag.putInt("size", this.inventory.size());
-        ContainerHelper.saveAllItems(tag, this.inventory, this.registryAccess());
+        output.putInt("size", this.inventory.size());
+        ContainerHelper.saveAllItems(output, this.inventory);
     }
 
     public Pair<Vec3, Vec3> getParticlePosition() {
@@ -151,7 +152,7 @@ public class LanderEntity extends AbstractLanderEntity implements Container, Sca
         setDeltaMovement(getLanderDeltaMovement());
 
         if (shouldSpawnParticles()) {
-            if (level.isClientSide) {
+            if (level.isClientSide()) {
                 var particlePos = getParticlePosition();
                 final Vec3 posVec = particlePos.getFirst();
                 final Vec3 motionVec = particlePos.getSecond();
@@ -175,8 +176,8 @@ public class LanderEntity extends AbstractLanderEntity implements Container, Sca
             }
         }
 
-        if (!level.isClientSide) {
-            ContainerItemContext context = ContainerItemContext.ofSingleSlot(InventoryStorage.of(this, null).getSlot(this.inventory.size() - 1));
+        if (!level.isClientSide()) {
+            ContainerItemContext context = ContainerItemContext.ofSingleSlot(ContainerStorage.of(this, null).getSlot(this.inventory.size() - 1));
             Storage<FluidVariant> fluidStorage = context.find(FluidStorage.ITEM);
             if (fluidStorage != null && !tank.isResourceBlank() && tank.getAmount() > 0) {
                 try (Transaction tx = Transaction.openOuter()) {
@@ -233,7 +234,7 @@ public class LanderEntity extends AbstractLanderEntity implements Container, Sca
     }
 
     public void onGroundHit() {
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             if (Math.abs(this.lastDeltaY) > Constant.Landing.SAFE_VELOCITY) {
                 for (Entity entity : this.getPassengers()) {
                     entity.removeVehicle();
@@ -311,8 +312,8 @@ public class LanderEntity extends AbstractLanderEntity implements Container, Sca
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
-        if (this.level().isClientSide) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 hitLocation) {
+        if (this.level().isClientSide()) {
             if (!this.onGround()) {
                 return InteractionResult.FAIL;
             }

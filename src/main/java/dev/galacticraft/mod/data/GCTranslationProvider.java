@@ -35,7 +35,7 @@ import dev.galacticraft.mod.content.item.GCItems;
 import dev.galacticraft.mod.tag.GCFluidTags;
 import dev.galacticraft.mod.tag.GCItemTags;
 import dev.galacticraft.mod.world.biome.GCBiomes;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.damagesource.DamageType;
@@ -53,7 +53,7 @@ import static dev.galacticraft.mod.Constant.Cape;
 import static dev.galacticraft.mod.util.Translations.*;
 
 public class GCTranslationProvider extends TranslationProvider {
-    public GCTranslationProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
+    public GCTranslationProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
         super(output, registriesFuture);
     }
 
@@ -1397,7 +1397,7 @@ public class GCTranslationProvider extends TranslationProvider {
 
     protected void deathBy(ResourceKey<DamageType> key, String translation) {
         if (!translation.contains("%s")) throw new IllegalArgumentException("Death message must contain %s");
-        this.add("death.attack." + key.location().getPath(), translation);
+        this.add("death.attack." + key.identifier().getPath(), translation);
     }
 
     protected void deathBy(ResourceKey<DamageType> key, String translation, String playerTranslation) {
@@ -1405,7 +1405,7 @@ public class GCTranslationProvider extends TranslationProvider {
         Matcher matcher = Pattern.compile("%s").matcher(playerTranslation);
         if (matcher.results().count() < 2)
             throw new IllegalArgumentException(".player death message must contain two instances of %s");
-        this.add("death.attack." + key.location().getPath() + ".player", playerTranslation);
+        this.add("death.attack." + key.identifier().getPath() + ".player", playerTranslation);
     }
 
     protected void rocketPart(ResourceKey<? extends RocketPart<?, ?>> key, String translation) {

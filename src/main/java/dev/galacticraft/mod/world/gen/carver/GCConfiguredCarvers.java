@@ -26,7 +26,6 @@ import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.tag.GCBlockTags;
 import dev.galacticraft.mod.world.gen.carver.config.CraterCarverConfig;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
@@ -52,13 +51,14 @@ public class GCConfiguredCarvers {
     }
 
     public static void bootstrapRegistries(BootstrapContext<ConfiguredWorldCarver<?>> context) {
+        var blocks = context.lookup(Registries.BLOCK);
         context.register(MOON_CANYON_CARVER, WorldCarver.CANYON.configured(new CanyonCarverConfiguration(
                 0.05f,
                 UniformHeight.of(VerticalAnchor.absolute(10), VerticalAnchor.absolute(67)),
                 ConstantFloat.of(3.0f),
                 VerticalAnchor.aboveBottom(8),
                 CarverDebugSettings.DEFAULT,
-                BuiltInRegistries.BLOCK.getOrCreateTag(GCBlockTags.MOON_CARVER_REPLACEABLES),
+                blocks.getOrThrow(GCBlockTags.MOON_CARVER_REPLACEABLES),
                 UniformFloat.of(-0.125f, 0.125f),
                 new CanyonCarverConfiguration.CanyonShapeConfiguration(
                         UniformFloat.of(0.75f, 1.0f),
@@ -73,6 +73,7 @@ public class GCConfiguredCarvers {
                 ConstantHeight.of(VerticalAnchor.absolute(128)),
                 UniformFloat.of(0.4f, 0.6f),
                 CarverDebugSettings.DEFAULT,
+                blocks.getOrThrow(GCBlockTags.MOON_CRATER_CARVER_REPLACEABLES),
                 27,
                 8,
                 8

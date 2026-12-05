@@ -26,7 +26,7 @@ import dev.galacticraft.mod.Constant;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 
 public class GCSounds {
@@ -72,7 +72,7 @@ public class GCSounds {
         return register(Constant.id(id));
     }
 
-    private static SoundEvent register(ResourceLocation id) {
+    private static SoundEvent register(Identifier id) {
         return Registry.register(BuiltInRegistries.SOUND_EVENT, id, SoundEvent.createVariableRangeEvent(id));
     }
 

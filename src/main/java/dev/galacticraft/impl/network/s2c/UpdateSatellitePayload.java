@@ -31,11 +31,11 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 public record UpdateSatellitePayload(SatelliteConfig config) implements S2CPayload {
-    public static final ResourceLocation ID = Constant.id("update_satellite");
+    public static final Identifier ID = Constant.id("update_satellite");
     public static final Type<UpdateSatellitePayload> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, UpdateSatellitePayload> CODEC = StreamCodec.composite(
             SatelliteConfig.STREAM_CODEC,

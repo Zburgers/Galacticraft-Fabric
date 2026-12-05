@@ -28,13 +28,13 @@ import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
-public record RemoveSatellitePayload(ResourceLocation id) implements S2CPayload {
-    public static final ResourceLocation ID = Constant.id("remove_satellite");
+public record RemoveSatellitePayload(Identifier id) implements S2CPayload {
+    public static final Identifier ID = Constant.id("remove_satellite");
     public static final Type<RemoveSatellitePayload> TYPE = new Type<>(ID);
-    public static final StreamCodec<ByteBuf, RemoveSatellitePayload> CODEC = ResourceLocation.STREAM_CODEC.map(RemoveSatellitePayload::new, RemoveSatellitePayload::id);
+    public static final StreamCodec<ByteBuf, RemoveSatellitePayload> CODEC = Identifier.STREAM_CODEC.map(RemoveSatellitePayload::new, RemoveSatellitePayload::id);
 
     @Override
     public Runnable handle(ClientPlayNetworking.@NotNull Context context) {

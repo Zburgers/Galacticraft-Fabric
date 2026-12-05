@@ -62,7 +62,7 @@ public abstract class DirectionalPiece extends DungeonPiece {
         super.readAdditionalSaveData(tag);
 
         if (tag.contains("direction")) {
-            this.direction = Direction.from3DDataValue(tag.getInt("direction"));
+            this.direction = Direction.from3DDataValue(tag.getIntOr("direction", 0));
         } else {
             this.direction = Direction.NORTH;
         }

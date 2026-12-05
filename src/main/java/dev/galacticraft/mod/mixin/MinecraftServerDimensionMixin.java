@@ -28,7 +28,7 @@ import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.config.GCConfigUtil;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.dimension.LevelStem;
 import org.spongepowered.asm.mixin.Mixin;
@@ -64,7 +64,7 @@ public abstract class MinecraftServerDimensionMixin {
 
         Set<Map.Entry<ResourceKey<LevelStem>, LevelStem>> entries = original.call(registry);
 
-        Set<ResourceLocation> disabled = GCConfigUtil.disabledDimensions(server);
+        Set<Identifier> disabled = GCConfigUtil.disabledDimensions(server);
 
         if (disabled.isEmpty()) {
             return entries;
@@ -83,10 +83,10 @@ public abstract class MinecraftServerDimensionMixin {
                 continue;
             }
 
-            if (disabled.contains(stemKey.location())) {
+            if (disabled.contains(stemKey.identifier())) {
                 Constant.LOGGER.info(
                         "Dimension {} is disabled; its ServerLevel will not be created.",
-                        stemKey.location()
+                        stemKey.identifier()
                 );
                 continue;
             }

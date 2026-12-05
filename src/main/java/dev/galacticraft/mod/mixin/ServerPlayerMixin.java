@@ -28,9 +28,10 @@ import dev.galacticraft.mod.accessor.ServerPlayerAccessor;
 import dev.galacticraft.mod.content.block.special.CryogenicChamberBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -62,7 +63,7 @@ public abstract class ServerPlayerMixin extends LivingEntityMixin implements Ser
      * deserialized.</p>
      */
     @Unique
-    private @Nullable ResourceLocation galacticraft$savedLoginDimension = null;
+    private @Nullable Identifier galacticraft$savedLoginDimension = null;
 
     public ServerPlayerMixin(EntityType<?> entityType, Level level) {
         super(entityType, level);
@@ -91,7 +92,7 @@ public abstract class ServerPlayerMixin extends LivingEntityMixin implements Ser
     }
 
     @Override
-    public @Nullable ResourceLocation galacticraft$getSavedLoginDimension() {
+    public @Nullable Identifier galacticraft$getSavedLoginDimension() {
         return this.galacticraft$savedLoginDimension;
     }
 
@@ -101,49 +102,16 @@ public abstract class ServerPlayerMixin extends LivingEntityMixin implements Ser
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("RETURN"))
-    private void writeCelestialData(CompoundTag nbt, CallbackInfo ci) {
-        nbt.putBoolean("CelestialActive", this.celestialActive);
-
-        if (this.rocketData != null) {
-            CompoundTag nbt1 = new CompoundTag();
-            RocketData.CODEC.encode(this.rocketData, NbtOps.INSTANCE, nbt1);
-            nbt.put("CelestialState", nbt1);
-        }
+    private void writeCelestialData(ValueOutput output, CallbackInfo ci) {
+        output.putBoolean("CelestialActive", this.celestialActive);
+        output.storeNullable("CelestialState", RocketData.CODEC, this.rocketData);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("RETURN"))
-    private void readCelestialData(CompoundTag nbt, CallbackInfo ci) {
-        this.celestialActive = nbt.getBoolean("CelestialActive");
-
-        if (nbt.contains("CelestialState")) {
-            this.rocketData = RocketData.CODEC
-                    .decode(
-                            NbtOps.INSTANCE,
-                            nbt.getCompound("CelestialState")
-                    )
-                    .getOrThrow()
-                    .getFirst();
-        }
-
-        /*
-         * Vanilla's Entity data contains the dimension as a resource location.
-         *
-         * Do not teleport from inside the NBT loading process. Merely record
-         * the value and let the server JOIN event perform recovery once the
-         * connection/player is fully established.
-         */
-        if (nbt.contains("Dimension")) {
-            String dimension = nbt.getString("Dimension");
-
-            if (!dimension.isBlank()) {
-                try {
-                    this.galacticraft$savedLoginDimension =
-                            ResourceLocation.parse(dimension);
-                } catch (Exception ignored) {
-                    this.galacticraft$savedLoginDimension = null;
-                }
-            }
-        }
+    private void readCelestialData(ValueInput input, CallbackInfo ci) {
+        this.celestialActive = input.getBooleanOr("CelestialActive", false);
+        this.rocketData = input.read("CelestialState", RocketData.CODEC).orElse(null);
+        this.galacticraft$savedLoginDimension = input.read("Dimension", Identifier.CODEC).orElse(null);
     }
 
     @Inject(method = "rideTick", at = @At("HEAD"))
@@ -165,6 +133,15 @@ public abstract class ServerPlayerMixin extends LivingEntityMixin implements Ser
                 && ignoreShift.shouldIgnoreShiftExit()) {
             ci.cancel();
         }
+    }
+
+    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(
+            method = "startSleepInBed",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/attribute/EnvironmentAttributeReader;getValue(Lnet/minecraft/world/attribute/EnvironmentAttribute;Lnet/minecraft/core/BlockPos;)Ljava/lang/Object;"))
+    private Object galacticraft$allowCryogenicSleep(Object original) {
+        if (!this.isInCryoSleep()) return original;
+        return new net.minecraft.world.attribute.BedRule(net.minecraft.world.attribute.BedRule.Rule.ALWAYS,
+                net.minecraft.world.attribute.BedRule.Rule.NEVER, false, java.util.Optional.empty());
     }
 
     @Inject(method = "bedBlocked", at = @At("HEAD"), cancellable = true)

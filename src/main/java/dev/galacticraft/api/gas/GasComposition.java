@@ -31,7 +31,7 @@ import it.unimi.dsi.fastutil.objects.Object2DoubleMap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -83,7 +83,7 @@ public interface GasComposition {
             return this;
         }
 
-        public Builder gas(ResourceLocation gas, double ppm) {
+        public Builder gas(Identifier gas, double ppm) {
             return this.gas(ResourceKey.create(Registries.FLUID, gas), ppm);
         }
 

@@ -351,4 +351,10 @@ public class AirlockControllerBlockEntity extends BlockEntity implements MenuPro
     public AirlockControllerMenu createMenu(int syncId, Inventory inventory, Player player) {
         return new AirlockControllerMenu(syncId, inventory);
     }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        this.unsealAirLock();
+        super.preRemoveSideEffects(pos, state);
+    }
 }

@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.content.block.special;
 
+import net.minecraft.server.level.ServerLevel;
 import com.mojang.serialization.MapCodec;
 import dev.galacticraft.mod.api.block.MultiBlockBase;
 import dev.galacticraft.mod.content.GCBlocks;
@@ -66,7 +67,7 @@ public class CryogenicChamberPart extends BaseEntityBlock {
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader levelReader, BlockPos blockPos, BlockState blockState) {
+    public ItemStack getCloneItemStack(LevelReader levelReader, BlockPos blockPos, BlockState blockState, boolean includeData) {
         return new ItemStack(GCBlocks.CRYOGENIC_CHAMBER);
     }
 
@@ -113,7 +114,7 @@ public class CryogenicChamberPart extends BaseEntityBlock {
     }
 
     @Override
-    public void wasExploded(Level level, BlockPos pos, Explosion explosion) {
+    public void wasExploded(ServerLevel level, BlockPos pos, Explosion explosion) {
         boolean foundValidBlock = false;
         BlockPos validPartPos = null;
         for (BlockPos posTest : BlockPos.betweenClosed(pos.below(), pos.above())) {
@@ -195,7 +196,7 @@ public class CryogenicChamberPart extends BaseEntityBlock {
     }
 
     @Override
-    public boolean propagatesSkylightDown(BlockState blockState, BlockGetter blockGetter, BlockPos blockPos) {
+    public boolean propagatesSkylightDown(BlockState blockState) {
         return true;
     }
 

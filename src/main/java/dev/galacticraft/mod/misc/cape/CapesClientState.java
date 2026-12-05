@@ -24,7 +24,7 @@ package dev.galacticraft.mod.misc.cape;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -50,7 +50,7 @@ public final class CapesClientState {
     public static synchronized Entry forPlayer(AbstractClientPlayer player) {
         if (player == null || player.getGameProfile() == null) return null;
 
-        String id = player.getGameProfile().getId().toString().toLowerCase(Locale.ROOT);
+        String id = player.getGameProfile().id().toString().toLowerCase(Locale.ROOT);
         Entry entry = ASSIGN.get(id);
 
         if (entry != null) {
@@ -59,7 +59,7 @@ public final class CapesClientState {
 
         var mc = Minecraft.getInstance();
 
-        if (mc.player != null && mc.player.getGameProfile().getId().equals(player.getGameProfile().getId())) {
+        if (mc.player != null && mc.player.getGameProfile().id().equals(player.getGameProfile().id())) {
             ClientCapePrefs prefs = ClientCapePrefs.load();
             return new Entry(
                     prefs.mode,
@@ -70,7 +70,7 @@ public final class CapesClientState {
         return null;
     }
 
-    public static ResourceLocation gcCapeTexture(String gcCapeId) {
+    public static Identifier gcCapeTexture(String gcCapeId) {
         var def = CapeRegistry.get(gcCapeId);
         return def != null ? def.texture : null;
     }

@@ -29,7 +29,7 @@ import dev.galacticraft.mod.Galacticraft;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -51,7 +51,7 @@ public final class GCConfigUtil {
      * already running must not suddenly make an already-loaded ServerLevel
      * "disabled". Changes therefore take effect on the next server start.</p>
      */
-    private static final Map<MinecraftServer, Set<ResourceLocation>> ACTIVE_DISABLED_DIMENSIONS = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<MinecraftServer, Set<Identifier>> ACTIVE_DISABLED_DIMENSIONS = Collections.synchronizedMap(new WeakHashMap<>());
 
     private static final Set<String> WARNED_INVALID_DIMENSION_IDS = ConcurrentHashMap.newKeySet();
 
@@ -65,7 +65,7 @@ public final class GCConfigUtil {
      * <p>The set is created the first time this method is called for the server
      * and remains unchanged for that server's lifetime.</p>
      */
-    public static Set<ResourceLocation> disabledDimensions(MinecraftServer server) {
+    public static Set<Identifier> disabledDimensions(MinecraftServer server) {
         synchronized (ACTIVE_DISABLED_DIMENSIONS) {
             return ACTIVE_DISABLED_DIMENSIONS.computeIfAbsent(
                     server,
@@ -78,12 +78,12 @@ public final class GCConfigUtil {
             MinecraftServer server,
             ResourceKey<Level> dimension
     ) {
-        return dimension != null && isDimensionDisabled(server, dimension.location());
+        return dimension != null && isDimensionDisabled(server, dimension.identifier());
     }
 
     public static boolean isDimensionDisabled(
             MinecraftServer server,
-            ResourceLocation dimension
+            Identifier dimension
     ) {
         if (dimension == null) {
             return false;
@@ -94,7 +94,7 @@ public final class GCConfigUtil {
          * player recovery, respawning, etc. Never allow Galacticraft's
          * dimension blacklist to remove it.
          */
-        if (Level.OVERWORLD.location().equals(dimension)) {
+        if (Level.OVERWORLD.identifier().equals(dimension)) {
             return false;
         }
 
@@ -120,7 +120,7 @@ public final class GCConfigUtil {
 
     public static boolean isDimensionUnavailable(
             MinecraftServer server,
-            ResourceLocation dimension
+            Identifier dimension
     ) {
         if (dimension == null) {
             return true;
@@ -151,13 +151,13 @@ public final class GCConfigUtil {
      * <p>This contains both the existing celestial-screen-only blacklist and
      * every physically disabled dimension.</p>
      */
-    public static List<ResourceLocation> disabledCelestialScreenDestinations(
+    public static List<Identifier> disabledCelestialScreenDestinations(
             MinecraftServer server
     ) {
-        Set<ResourceLocation> destinations = new LinkedHashSet<>();
+        Set<Identifier> destinations = new LinkedHashSet<>();
 
         for (String rawId : Galacticraft.CONFIG.disabledCelestialScreenDimensions()) {
-            ResourceLocation id = parseDimensionId(rawId, "disabled celestial screen destination");
+            Identifier id = parseDimensionId(rawId, "disabled celestial screen destination");
 
             if (id != null) {
                 destinations.add(id);
@@ -235,17 +235,17 @@ public final class GCConfigUtil {
         }
     }
 
-    private static Set<ResourceLocation> readConfiguredDisabledDimensions() {
-        Set<ResourceLocation> dimensions = new LinkedHashSet<>();
+    private static Set<Identifier> readConfiguredDisabledDimensions() {
+        Set<Identifier> dimensions = new LinkedHashSet<>();
 
         for (String rawId : Galacticraft.CONFIG.disabledDimensions()) {
-            ResourceLocation id = parseDimensionId(rawId, "disabled dimension");
+            Identifier id = parseDimensionId(rawId, "disabled dimension");
 
             if (id == null) {
                 continue;
             }
 
-            if (Level.OVERWORLD.location().equals(id)) {
+            if (Level.OVERWORLD.identifier().equals(id)) {
                 if (WARNED_PROTECTED_DIMENSION_IDS.add(id.toString())) {
                     Constant.LOGGER.warn(
                             "Ignoring '{}' in disabled_dimensions because the overworld " +
@@ -267,7 +267,7 @@ public final class GCConfigUtil {
         return dimensions;
     }
 
-    private static ResourceLocation parseDimensionId(
+    private static Identifier parseDimensionId(
             String rawId,
             String description
     ) {
@@ -278,7 +278,7 @@ public final class GCConfigUtil {
         String trimmed = rawId.trim();
 
         try {
-            return ResourceLocation.parse(trimmed);
+            return Identifier.parse(trimmed);
         } catch (Exception e) {
             if (WARNED_INVALID_DIMENSION_IDS.add(trimmed)) {
                 Constant.LOGGER.warn(

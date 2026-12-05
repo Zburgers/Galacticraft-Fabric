@@ -27,7 +27,7 @@ import dev.galacticraft.mod.client.render.dimension.star.data.CelestialBodyType;
 import dev.galacticraft.mod.client.render.dimension.star.data.Planet3DData;
 import dev.galacticraft.mod.client.render.dimension.star.data.PlanetData;
 import dev.galacticraft.mod.client.render.dimension.star.data.StarData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
  * Factory for creating different types of celestial bodies.
@@ -59,7 +59,7 @@ public class CelestialBodyFactory {
      * @param texture Texture to use for the planet
      * @return The created planet
      */
-    public PlanetData createPlanet(int x, int y, int z, double size, double rotation, ResourceLocation texture) {
+    public PlanetData createPlanet(int x, int y, int z, double size, double rotation, Identifier texture) {
         return new PlanetData(x, y, z, size, rotation, texture);
     }
 
@@ -75,7 +75,7 @@ public class CelestialBodyFactory {
      * @param opacity Opacity of the planet (0.0f to 1.0f)
      * @return The created 3D planet
      */
-    public Planet3DData create3DPlanet(int x, int y, int z, double size, double rotation, ResourceLocation texture, float opacity) {
+    public Planet3DData create3DPlanet(int x, int y, int z, double size, double rotation, Identifier texture, float opacity) {
         return new Planet3DData(x, y, z, size, rotation, texture, opacity);
     }
 
@@ -92,7 +92,7 @@ public class CelestialBodyFactory {
      * @return The created 3D planet
      */
     public Planet3DData create3DPlanet(int x, int y, int z, double size, double rotation,
-                                      java.util.Map<Planet3DData.Face, ResourceLocation> textures, float opacity) {
+                                      java.util.Map<Planet3DData.Face, Identifier> textures, float opacity) {
         return new Planet3DData(x, y, z, size, rotation, textures, opacity);
     }
 }

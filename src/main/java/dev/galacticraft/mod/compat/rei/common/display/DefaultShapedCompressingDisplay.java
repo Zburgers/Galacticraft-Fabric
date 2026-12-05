@@ -45,7 +45,7 @@ public class DefaultShapedCompressingDisplay implements DefaultCompressingDispla
 
     @SuppressWarnings("UnstableApiUsage")
     public DefaultShapedCompressingDisplay(RecipeHolder<ShapedCompressingRecipe> recipe) {
-        this.input = recipe.value().getIngredients().stream().map(EntryIngredients::ofIngredient).toList();
+        this.input = recipe.value().getIngredients().stream().map(ingredient -> ingredient.map(EntryIngredients::ofIngredient).orElseGet(EntryIngredient::empty)).toList();
         ItemStack stack = recipe.value().getResultItem(BasicDisplay.registryAccess());
         this.output = Collections.singletonList(EntryIngredients.of(stack));
         this.processingTime = recipe.value().getTime();

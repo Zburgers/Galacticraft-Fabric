@@ -29,6 +29,7 @@ import dev.galacticraft.api.accessor.SatelliteAccessor;
 import dev.galacticraft.api.registry.AddonRegistries;
 import dev.galacticraft.api.universe.celestialbody.CelestialBody;
 import dev.galacticraft.dynamicdimensions.api.event.DynamicDimensionLoadCallback;
+import dev.galacticraft.dynamicdimensions.impl.DynamicDimensionRegistryImpl.DimensionRejectedException;
 import dev.galacticraft.dynamicdimensions.impl.registry.RegistryUtil;
 import dev.galacticraft.impl.universe.celestialbody.type.SatelliteType;
 import dev.galacticraft.impl.universe.position.config.SatelliteConfig;
@@ -38,7 +39,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.*;
 import net.minecraft.resources.RegistryOps;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.storage.LevelResource;
@@ -60,7 +61,10 @@ import java.util.Map;
 @Mixin(MinecraftServer.class)
 public abstract class MinecraftServerMixin implements SatelliteAccessor {
     @Unique
-    private final Map<ResourceLocation, CelestialBody<SatelliteConfig, SatelliteType>> satellites = new HashMap<>();
+    private final Map<Identifier, CelestialBody<SatelliteConfig, SatelliteType>> satellites = new HashMap<>();
+
+    @Unique
+    private final ListTag skippedSatellites = new ListTag();
 
     @Shadow
     @Final
@@ -70,31 +74,33 @@ public abstract class MinecraftServerMixin implements SatelliteAccessor {
     public abstract RegistryAccess.Frozen registryAccess();
 
     @Override
-    public @Unmodifiable Map<ResourceLocation, CelestialBody<SatelliteConfig, SatelliteType>> galacticraft$getSatellites() {
+    public @Unmodifiable Map<Identifier, CelestialBody<SatelliteConfig, SatelliteType>> galacticraft$getSatellites() {
         return ImmutableMap.copyOf(this.satellites);
     }
 
     @Override
     public void galacticraft$addSatellite(CelestialBody<SatelliteConfig, SatelliteType> satellite, boolean newlyCreated) {
-        ResourceLocation id = satellite.config().getId();
+        Identifier id = satellite.config().getId();
+        Registry<CelestialBody<?, ?>> registry = this.registryAccess().lookupOrThrow(AddonRegistries.CELESTIAL_BODY);
+        if (registry.containsKey(id)) throw new IllegalStateException("Celestial body already exists: " + id);
+        RegistryUtil.registerUnfreeze(registry, id, satellite);
         this.satellites.put(id, satellite);
-        RegistryUtil.registerUnfreeze(this.registryAccess().registryOrThrow(AddonRegistries.CELESTIAL_BODY), id, satellite);
         Constant.LOGGER.info("Added satellite with id {}", id);
     }
 
     @Override
-    public void galacticraft$removeSatellite(ResourceLocation id) {
+    public void galacticraft$removeSatellite(Identifier id) {
         this.satellites.remove(id);
-        RegistryUtil.unregister(this.registryAccess().registryOrThrow(AddonRegistries.CELESTIAL_BODY), id);
+        RegistryUtil.unregister(this.registryAccess().lookupOrThrow(AddonRegistries.CELESTIAL_BODY), id);
         Constant.LOGGER.info("Removed satellite with id {}", id);
     }
 
     @Override
     public void galacticraft$updateSatellite(CelestialBody<SatelliteConfig, SatelliteType> satellite) {
-        ResourceLocation id = satellite.config().getId();
+        Identifier id = satellite.config().getId();
         this.satellites.replace(id, satellite);
-        RegistryUtil.unregister(this.registryAccess().registryOrThrow(AddonRegistries.CELESTIAL_BODY), id);
-        RegistryUtil.registerUnfreeze(this.registryAccess().registryOrThrow(AddonRegistries.CELESTIAL_BODY), id, satellite);
+        RegistryUtil.unregister(this.registryAccess().lookupOrThrow(AddonRegistries.CELESTIAL_BODY), id);
+        RegistryUtil.registerUnfreeze(this.registryAccess().lookupOrThrow(AddonRegistries.CELESTIAL_BODY), id, satellite);
         Constant.LOGGER.info("Updated satellite with id {}", id);
     }
 
@@ -103,12 +109,13 @@ public abstract class MinecraftServerMixin implements SatelliteAccessor {
         Path path = this.storageSource.getLevelPath(LevelResource.ROOT);
         ListTag nbt = new ListTag();
         RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, this.registryAccess());
-        for (Map.Entry<ResourceLocation, CelestialBody<SatelliteConfig, SatelliteType>> entry : this.satellites.entrySet()) {
+        for (Map.Entry<Identifier, CelestialBody<SatelliteConfig, SatelliteType>> entry : this.satellites.entrySet()) {
             CompoundTag compound = (CompoundTag) SatelliteConfig.CODEC.encode(entry.getValue().config(), ops, new CompoundTag()).getOrThrow();
             compound.putString("id", entry.getKey().toString());
             nbt.add(compound);
         }
         CompoundTag compound = new CompoundTag();
+        nbt.addAll(this.skippedSatellites);
         compound.put("satellites", nbt);
         try {
             NbtIo.writeCompressed(compound, path.resolve("satellites.dat"));
@@ -132,26 +139,31 @@ public abstract class MinecraftServerMixin implements SatelliteAccessor {
 
         try {
             ListTag nbt = NbtIo.readCompressed(worldFile.resolve("satellites.dat"), NbtAccounter.unlimitedHeap())
-                    .getList("satellites", Tag.TAG_COMPOUND);
+                    .getListOrEmpty("satellites");
 
             RegistryOps<Tag> ops = RegistryOps.create(NbtOps.INSTANCE, this.registryAccess());
 
-            Registry<CelestialBody<?, ?>> celestialBodies = this.registryAccess().registryOrThrow(AddonRegistries.CELESTIAL_BODY);
+            Registry<CelestialBody<?, ?>> celestialBodies = this.registryAccess().lookupOrThrow(AddonRegistries.CELESTIAL_BODY);
 
             Constant.LOGGER.info("Loading {} satellites", nbt.size());
 
             for (Tag tag : nbt) {
                 if (!(tag instanceof CompoundTag compound)) {
                     Constant.LOGGER.warn("Skipping invalid non-compound satellite data entry.");
+                    this.skippedSatellites.add(tag.copy());
                     continue;
                 }
 
-                ResourceLocation id;
-
-                try {
-                    id = ResourceLocation.parse(compound.getString("id"));
-                } catch (Exception e) {
-                    Constant.LOGGER.error("Skipping satellite with invalid id '{}'.", compound.getString("id"));
+                String savedId = compound.getStringOr("id", "");
+                Identifier id = savedId.isEmpty() ? null : Identifier.tryParse(savedId);
+                if (id == null || id.getPath().isEmpty()) {
+                    Constant.LOGGER.warn("Skipping satellite with invalid id '{}'.", savedId);
+                    this.skippedSatellites.add(compound.copy());
+                    continue;
+                }
+                if (celestialBodies.containsKey(id)) {
+                    Constant.LOGGER.warn("Skipping satellite '{}': a celestial body already has this id.", id);
+                    this.skippedSatellites.add(compound.copy());
                     continue;
                 }
 
@@ -160,6 +172,7 @@ public abstract class MinecraftServerMixin implements SatelliteAccessor {
                  */
                 if (GCConfigUtil.isDimensionDisabled(server, id)) {
                     Constant.LOGGER.info("Skipping disabled satellite dimension {}.", id);
+                    this.skippedSatellites.add(compound.copy());
                     continue;
                 }
 
@@ -167,10 +180,16 @@ public abstract class MinecraftServerMixin implements SatelliteAccessor {
 
                 if (decode.error().isPresent()) {
                     Constant.LOGGER.error("Skipping satellite '{}' - {}", id, decode.error().get().message());
+                    this.skippedSatellites.add(compound.copy());
                     continue;
                 }
 
                 SatelliteConfig config = decode.getOrThrow().getFirst();
+                if (!id.equals(config.getWorld().identifier())) {
+                    Constant.LOGGER.warn("Skipping satellite '{}': its world id is '{}'.", id, config.getWorld().identifier());
+                    this.skippedSatellites.add(compound.copy());
+                    continue;
+                }
 
                 CelestialBody<SatelliteConfig, SatelliteType> satellite = new CelestialBody<>(SatelliteType.INSTANCE, config);
 
@@ -188,6 +207,7 @@ public abstract class MinecraftServerMixin implements SatelliteAccessor {
                                     "body is unavailable.",
                             id
                     );
+                    this.skippedSatellites.add(compound.copy());
                     continue;
                 }
 
@@ -195,11 +215,18 @@ public abstract class MinecraftServerMixin implements SatelliteAccessor {
 
                 LevelStem levelStem = satellite.config().getOptions();
 
-                dynamicDimensionLoader.loadDynamicDimension(
-                        id,
-                        levelStem.generator(),
-                        levelStem.type().value()
-                );
+                boolean loaded = false;
+                try {
+                    loaded = dynamicDimensionLoader.loadDynamicDimension(id, levelStem.generator(), levelStem.type().value()) != null;
+                    if (!loaded) Constant.LOGGER.warn("Skipping satellite '{}': DynamicDimensions rejected it.", id);
+                } catch (DimensionRejectedException exception) {
+                    Constant.LOGGER.warn("Skipping satellite '{}': {}", id, exception.getMessage());
+                } finally {
+                    if (!loaded) {
+                        this.galacticraft$removeSatellite(id);
+                        this.skippedSatellites.add(compound.copy());
+                    }
+                }
             }
         } catch (Throwable exception) {
             throw new RuntimeException(

@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.content.block.environment;
 
+import dev.galacticraft.mod.api.block.BlockItemTooltip;
 import com.mojang.serialization.MapCodec;
 import dev.galacticraft.mod.util.TooltipUtil;
 import net.minecraft.core.BlockPos;
@@ -36,7 +37,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 
-public class GlowstoneWallTorchBlock extends WallTorchBlock {
+public class GlowstoneWallTorchBlock extends WallTorchBlock implements BlockItemTooltip {
     public static final MapCodec<GlowstoneWallTorchBlock> CODEC = simpleCodec(GlowstoneWallTorchBlock::new);
 
     public GlowstoneWallTorchBlock(Properties settings) {
@@ -50,6 +51,5 @@ public class GlowstoneWallTorchBlock extends WallTorchBlock {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag options) {
         TooltipUtil.appendLshiftTooltip(this.getDescriptionId() + ".description", tooltip);
-        super.appendHoverText(stack, context, tooltip, options);
     }
 }

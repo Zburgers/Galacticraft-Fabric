@@ -32,7 +32,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -46,7 +46,7 @@ public record FootprintRemovedPacket(long chunk, BlockPos pos) implements S2CPay
             p -> p.pos,
             FootprintRemovedPacket::new
     );
-    public static final ResourceLocation ID = Constant.id("footprint_removed");
+    public static final Identifier ID = Constant.id("footprint_removed");
     public static final Type<FootprintRemovedPacket> TYPE = new Type<>(ID);
 
     @Override

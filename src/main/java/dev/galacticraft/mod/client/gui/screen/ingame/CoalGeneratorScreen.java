@@ -29,7 +29,7 @@ import dev.galacticraft.mod.screen.CoalGeneratorMenu;
 import dev.galacticraft.mod.util.DrawableUtil;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
@@ -48,12 +48,12 @@ public class CoalGeneratorScreen extends MachineScreen<CoalGeneratorBlockEntity,
     }
 
     @Override
-    protected void renderMachineBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    protected void renderMachineBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.renderMachineBackground(graphics, mouseX, mouseY, delta);
         if (this.menu.getFuelLength() > 0) {
             float scale = 1.0F - (float) this.menu.getFuelTime() / (float) this.menu.getFuelLength();
             int height = Mth.ceil((FIRE_HEIGHT - 1) * scale) + 1;
-            DrawableUtil.drawProgressTexture(graphics.pose(), this.leftPos + FIRE_X, this.topPos + FIRE_Y + FIRE_HEIGHT - height, 0, FIRE_U, FIRE_V + FIRE_HEIGHT - height, FIRE_WIDTH, height);
+            DrawableUtil.drawProgressTexture(graphics, Constant.ScreenTexture.COAL_GENERATOR_SCREEN, this.leftPos + FIRE_X, this.topPos + FIRE_Y + FIRE_HEIGHT - height, FIRE_U, FIRE_V + FIRE_HEIGHT - height, FIRE_WIDTH, height);
         }
     }
 }

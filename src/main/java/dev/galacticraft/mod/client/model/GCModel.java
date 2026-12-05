@@ -24,9 +24,20 @@ package dev.galacticraft.mod.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import org.jetbrains.annotations.Nullable;
 
 public interface GCModel extends AutoCloseable {
+    default void submit(PoseStack matrices, @Nullable GCModelState state, SubmitNodeCollector collector, RenderType type,
+                        int light, int overlay, int color) {
+        collector.submitCustomGeometry(matrices, type, (pose, buffer) -> {
+            PoseStack draw = new PoseStack();
+            draw.last().set(pose);
+            this.render(draw, state, buffer, light, overlay, color);
+        });
+    }
+
     default void render(PoseStack modelStack, @Nullable GCModelState state, VertexConsumer consumer, int light, int overlay) {
         this.render(modelStack, state, consumer, light, overlay, 0xFFFFFFFF);
     }

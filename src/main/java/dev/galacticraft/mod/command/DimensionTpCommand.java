@@ -58,7 +58,7 @@ import java.util.Collections;
 public class DimensionTpCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralCommandNode<CommandSourceStack> literalCommandNode = dispatcher.register(Commands.literal(Constant.Command.DIMENSION_TP)
-                .requires(stack -> stack.hasPermission(2))
+                .requires(net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS))
                 .executes(DimensionTpCommand::openCelestialScreen)
                 .then(Commands.argument("dimension", DimensionArgument.dimension())
                         .executes(ctx -> teleportToDimension(ctx, Collections.singleton(ctx.getSource().getPlayerOrException()), null))
@@ -73,7 +73,7 @@ public class DimensionTpCommand {
         );
 
         dispatcher.register(Commands.literal(Constant.Command.DIMTP)
-                .requires(stack -> stack.hasPermission(2))
+                .requires(net.minecraft.commands.Commands.hasPermission(net.minecraft.commands.Commands.LEVEL_GAMEMASTERS))
                 .executes(DimensionTpCommand::openCelestialScreen)
                 .redirect(literalCommandNode)
         );
@@ -89,10 +89,10 @@ public class DimensionTpCommand {
 
         if (success > 0) {
             if (success == 1) {
-                context.getSource().sendSuccess(() -> Component.translatable(Translations.DimensionTp.SUCCESS_SINGLE, level.dimension().location().toString()), true);
+                context.getSource().sendSuccess(() -> Component.translatable(Translations.DimensionTp.SUCCESS_SINGLE, level.dimension().identifier().toString()), true);
             } else {
                 int tmp = success;
-                context.getSource().sendSuccess(() -> Component.translatable(Translations.DimensionTp.SUCCESS_MULTIPLE, tmp, level.dimension().location().toString()), true);
+                context.getSource().sendSuccess(() -> Component.translatable(Translations.DimensionTp.SUCCESS_MULTIPLE, tmp, level.dimension().identifier().toString()), true);
             }
             return success;
         }
@@ -106,8 +106,10 @@ public class DimensionTpCommand {
                 pos.x,
                 pos.y,
                 pos.z,
+                java.util.Set.of(),
                 player.getYRot(),
-                player.getXRot()
+                player.getXRot(),
+                true
         );
         return true;
     }
@@ -119,7 +121,7 @@ public class DimensionTpCommand {
         Holder<CelestialBody<?, ?>> body = player.level().galacticraft$getCelestialBody();
         ServerPlayNetworking.send(player, new OpenCelestialScreenPayload(
                 null,
-                body != null ? body : player.registryAccess().registryOrThrow(AddonRegistries.CELESTIAL_BODY).getHolderOrThrow(GCCelestialBodies.EARTH),
+                body != null ? body : player.registryAccess().lookupOrThrow(AddonRegistries.CELESTIAL_BODY).getOrThrow(GCCelestialBodies.EARTH),
                 Galacticraft.CONFIG.enableSpaceStationCreation(),
                 GCConfigUtil.disabledCelestialScreenDestinations(context.getSource().getServer())
         ));
@@ -145,7 +147,7 @@ public class DimensionTpCommand {
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         pos.set(entity.blockPosition());
 
-        for (int y = level.getMaxBuildHeight(); y > level.getMinBuildHeight(); y--) {
+        for (int y = (level.getMaxY() + 1); y > level.getMinY(); y--) {
             pos.setY(y);
             if (!level.getBlockState(pos).isAir()) {
                 return new Vec3(entity.getX(), y + 1.0, entity.getZ());

@@ -22,7 +22,7 @@
 
 package dev.galacticraft.mod.data;
 
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
@@ -34,7 +34,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 public class GCOxygenBlockProvider extends OxygenBlockProvider {
-    public GCOxygenBlockProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+    public GCOxygenBlockProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
         super(output, registries);
     }
 

@@ -23,7 +23,7 @@
 package dev.galacticraft.mod.misc.cape;
 
 import dev.galacticraft.mod.Constant;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.*;
 
@@ -31,7 +31,7 @@ public final class CapeRegistry {
     public static final class CapeDef {
         public final String id;
         public final CapeRole minRole;
-        public final ResourceLocation texture;
+        public final Identifier texture;
 
         public CapeDef(String id, CapeRole minRole) {
             this.id = id;

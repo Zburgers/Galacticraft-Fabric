@@ -23,19 +23,20 @@
 package dev.galacticraft.mod.client.render.entity.feature;
 
 import dev.galacticraft.mod.Constant;
-import dev.galacticraft.mod.content.entity.evolved.EvolvedSpiderEntity;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.model.SpiderModel;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.model.monster.spider.SpiderModel;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.EyesLayer;
 
 @Environment(EnvType.CLIENT)
-public class EvolvedSpiderEyesRenderLayer<T extends EvolvedSpiderEntity, M extends SpiderModel<T>> extends EyesLayer<T, M> {
-    private static final RenderType LAYER = RenderType.eyes(Constant.id(Constant.EntityTexture.EVOLVED_SPIDER_EYES));
+public class EvolvedSpiderEyesRenderLayer extends EyesLayer<LivingEntityRenderState, SpiderModel> {
+    private static final RenderType LAYER = RenderTypes.eyes(Constant.id(Constant.EntityTexture.EVOLVED_SPIDER_EYES));
 
-    public EvolvedSpiderEyesRenderLayer(RenderLayerParent<T, M> featureRendererContext) {
+    public EvolvedSpiderEyesRenderLayer(RenderLayerParent<LivingEntityRenderState, SpiderModel> featureRendererContext) {
         super(featureRendererContext);
     }
 

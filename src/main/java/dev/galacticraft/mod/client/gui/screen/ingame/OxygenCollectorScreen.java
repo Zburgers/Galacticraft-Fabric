@@ -31,10 +31,11 @@ import dev.galacticraft.mod.util.Translations;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.player.Inventory;
 
 @Environment(EnvType.CLIENT)
@@ -50,16 +51,16 @@ public class OxygenCollectorScreen extends MachineScreen<OxygenCollectorBlockEnt
     }
 
     @Override
-    protected void renderMachineBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    protected void renderMachineBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.renderMachineBackground(graphics, mouseX, mouseY, delta);
-        graphics.drawString(this.font, Component.translatable(Translations.Ui.MACHINE_STATUS, Component.empty()), this.leftPos + 60, this.topPos + 19, ChatFormatting.DARK_GRAY.getColor(), false);
+        graphics.text(this.font, Component.translatable(Translations.Ui.MACHINE_STATUS, Component.empty()), this.leftPos + 60, this.topPos + 19, ARGB.opaque(TextColor.DARK_GRAY.getValue()), false);
 
         MutableComponent statusText = this.menu.state.getStatusText(this.menu.redstoneMode).copy();
-        if (statusText.getStyle().getColor() == TextColor.fromLegacyFormat(ChatFormatting.GREEN)) {
+        if (statusText.getStyle().getColor() == TextColor.GREEN) {
             statusText.withStyle(ChatFormatting.DARK_GREEN);
         }
-        graphics.drawString(this.font, statusText, this.leftPos + 60, this.topPos + 29, -1, false);
+        graphics.text(this.font, statusText, this.leftPos + 60, this.topPos + 29, -1, false);
 
-        graphics.drawString(this.font, Component.translatable(Translations.Ui.COLLECTING, DisplayUtil.formatFluid(this.menu.collectionAmount, false)), this.leftPos + 60, this.topPos + 44, ChatFormatting.DARK_GRAY.getColor(), false);
+        graphics.text(this.font, Component.translatable(Translations.Ui.COLLECTING, DisplayUtil.formatFluid(this.menu.collectionAmount, false)), this.leftPos + 60, this.topPos + 44, ARGB.opaque(TextColor.DARK_GRAY.getValue()), false);
     }
 }

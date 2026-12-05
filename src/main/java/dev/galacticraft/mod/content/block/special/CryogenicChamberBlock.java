@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.content.block.special;
 
+import net.minecraft.server.level.ServerLevel;
 import com.mojang.serialization.MapCodec;
 import dev.galacticraft.mod.api.block.MultiBlockBase;
 import dev.galacticraft.mod.api.block.MultiBlockPart;
@@ -49,7 +50,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -62,7 +63,7 @@ import java.util.List;
 public class CryogenicChamberBlock extends BaseEntityBlock implements MultiBlockBase {
     public static final MapCodec<CryogenicChamberBlock> CODEC = simpleCodec(CryogenicChamberBlock::new);
     private static final List<BlockPos> PARTS = List.of(new BlockPos(0, 1, 0), new BlockPos(0, 2, 0));
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty OCCUPIED = BlockStateProperties.OCCUPIED;
     private static final VoxelShape SHAPE = Shapes.box(0, 0, 0, 1, 3, 1);
     public static final TickRateManager TICKS = new TickRateManager();
@@ -116,7 +117,7 @@ public class CryogenicChamberBlock extends BaseEntityBlock implements MultiBlock
     @Override
     public void onMultiBlockPlaced(Level level, BlockPos blockPos, BlockState blockState) {
         var isTop = false;
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             for (var otherPart : this.getOtherParts(blockState)) {
                 otherPart = otherPart.immutable().offset(blockPos);
                 level.setBlockAndUpdate(otherPart, GCBlocks.CRYOGENIC_CHAMBER_PART.defaultBlockState().setValue(FACING, blockState.getValue(FACING)).setValue(CryogenicChamberPart.TOP, isTop));
@@ -157,7 +158,7 @@ public class CryogenicChamberBlock extends BaseEntityBlock implements MultiBlock
     }
 
     @Override
-    public void wasExploded(Level level, BlockPos blockPos, Explosion explosion) {
+    public void wasExploded(ServerLevel level, BlockPos blockPos, Explosion explosion) {
         for (BlockPos otherPart : this.getOtherParts(level.getBlockState(blockPos))) {
             otherPart = otherPart.immutable().offset(blockPos);
             if (!(level.getBlockEntity(otherPart) instanceof MultiBlockPart)) {
@@ -194,22 +195,18 @@ public class CryogenicChamberBlock extends BaseEntityBlock implements MultiBlock
         if (level.isClientSide()) return InteractionResult.CONSUME;
 
         if (baseState.getValue(OCCUPIED).booleanValue()) {
-            player.displayClientMessage(Component.translatable(Translations.Chat.CHAMBER_OCCUPIED), true);
+            player.sendOverlayMessage(Component.translatable(Translations.Chat.CHAMBER_OCCUPIED));
         } else if (player.isCreative() || player.getCryogenicChamberCooldown() == 0) {
             player.beginCryoSleep();
             level.setBlockAndUpdate(basePos, baseState.setValue(OCCUPIED, true));
 
             player.startSleepInBed(basePos.above()).ifLeft(problem -> {
-                switch (problem) {
-                    case Player.BedSleepingProblem.OBSTRUCTED:
-                        player.displayClientMessage(Component.translatable(Translations.Chat.CHAMBER_OBSTRUCTED), true);
-                        break;
-                    case Player.BedSleepingProblem.TOO_FAR_AWAY:
-                        player.displayClientMessage(Component.translatable(Translations.Chat.CHAMBER_TOO_FAR_AWAY), true);
-                        break;
-                    default:
-                        if (problem.getMessage() != null)
-                            player.displayClientMessage(problem.getMessage(), true);
+                if (problem == Player.BedSleepingProblem.OBSTRUCTED) {
+                    player.sendOverlayMessage(Component.translatable(Translations.Chat.CHAMBER_OBSTRUCTED));
+                } else if (problem == Player.BedSleepingProblem.TOO_FAR_AWAY) {
+                    player.sendOverlayMessage(Component.translatable(Translations.Chat.CHAMBER_TOO_FAR_AWAY));
+                } else if (problem.message() != null) {
+                    player.sendOverlayMessage(problem.message());
                 }
 
                 player.endCryoSleep();
@@ -217,7 +214,7 @@ public class CryogenicChamberBlock extends BaseEntityBlock implements MultiBlock
                 player.setYRot(baseState.getValue(CryogenicChamberBlock.FACING).toYRot());
             });
         } else {
-            player.displayClientMessage(Component.translatable(Translations.Chat.CHAMBER_HOT, (int) (player.getCryogenicChamberCooldown() / TICKS.tickrate())), false);
+            player.sendSystemMessage(Component.translatable(Translations.Chat.CHAMBER_HOT, (int) (player.getCryogenicChamberCooldown() / TICKS.tickrate())));
         }
 
         return InteractionResult.SUCCESS;
@@ -242,7 +239,7 @@ public class CryogenicChamberBlock extends BaseEntityBlock implements MultiBlock
     }
 
     @Override
-    public boolean propagatesSkylightDown(BlockState blockState, BlockGetter blockGetter, BlockPos blockPos) {
+    public boolean propagatesSkylightDown(BlockState blockState) {
         return true;
     }
 

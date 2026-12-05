@@ -22,15 +22,14 @@
 
 package dev.galacticraft.mod.screen;
 
-import com.mojang.datafixers.util.Pair;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.content.GCAccessorySlots;
 import dev.galacticraft.mod.screen.slot.AccessorySlot;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -57,7 +56,7 @@ public class GCPetInventoryMenu extends AbstractContainerMenu {
 
         @Override
         public void setTheItem(ItemStack itemStack) {
-            GCPetInventoryMenu.this.animal.setBodyArmorItem(itemStack);
+            GCPetInventoryMenu.this.animal.setItemSlot(EquipmentSlot.BODY, itemStack);
         }
 
         @Override
@@ -106,7 +105,7 @@ public class GCPetInventoryMenu extends AbstractContainerMenu {
         // Wolf armor
         if (animal instanceof Wolf wolf) {
             this.wolfArmorSlot = this.addSlot(new Slot(this.armorContainer, 0, 8, 36) {
-                private final Pair<ResourceLocation, ResourceLocation> background = Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.WOLF_ARMOR);
+                private final Identifier background = Constant.SlotSprite.WOLF_ARMOR;
 
                 @Override
                 public boolean mayPlace(ItemStack itemStack) {
@@ -119,7 +118,7 @@ public class GCPetInventoryMenu extends AbstractContainerMenu {
                 }
 
                 @Override
-                public @Nullable Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
+                public @Nullable Identifier getNoItemIcon() {
                     return this.background;
                 }
             });
@@ -130,7 +129,7 @@ public class GCPetInventoryMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return player.getUUID().equals(this.player.getUUID()) && player.canInteractWithEntity(this.animal, 4.0);
+        return player.getUUID().equals(this.player.getUUID()) && player.isWithinEntityInteractionRange(this.animal, 4.0);
     }
 
     @Override

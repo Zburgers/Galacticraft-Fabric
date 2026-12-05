@@ -49,8 +49,8 @@ public class FixedCelestialTeleporterType extends CelestialTeleporterType<FixedC
         }
         if (y <= -10000) {
             y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, entity.getBlockX(), entity.getBlockZ());
-            if (y == level.getMinBuildHeight()) {
-                y = level.getMaxBuildHeight() * 2;
+            if (y == level.getMinY()) {
+                y = (level.getMaxY() + 1) * 2;
             }
         }
         if (z > Level.MAX_LEVEL_SIZE || z < -Level.MAX_LEVEL_SIZE) {
@@ -62,6 +62,6 @@ public class FixedCelestialTeleporterType extends CelestialTeleporterType<FixedC
         if (pitch == 360.0f) {
             pitch = entity.getXRot();
         }
-        entity.teleportTo(level, x, y, z, NO_RELATIVE_MOVEMENT, yaw, pitch);
+        entity.teleportTo(level, x, y, z, NO_RELATIVE_MOVEMENT, yaw, pitch, true);
     }
 }

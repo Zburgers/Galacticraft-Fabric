@@ -57,6 +57,6 @@ public final class BuiltInAddonRegistries {
     public static final WritableRegistry<CelestialTeleporterType<?>> CELESTIAL_TELEPORTER_TYPE = FabricRegistryBuilder.createDefaulted(
             AddonRegistries.CELESTIAL_TELEPORTER_TYPE, Constant.id("direct")).buildAndRegister();
 
-    public static final WritableRegistry<CelestialHandler> CELESTIAL_HANDLER = FabricRegistryBuilder.createSimple(AddonRegistries.CELESTIAL_HANDLER)
+    public static final WritableRegistry<CelestialHandler> CELESTIAL_HANDLER = FabricRegistryBuilder.create(AddonRegistries.CELESTIAL_HANDLER)
             .buildAndRegister();
 }

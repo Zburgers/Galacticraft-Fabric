@@ -22,24 +22,21 @@
 
 package dev.galacticraft.mod.world.poi;
 
-import com.google.common.collect.ImmutableSet;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.content.GCBlocks;
-import net.fabricmc.fabric.api.object.builder.v1.world.poi.PointOfInterestHelper;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.village.poi.PoiType;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 
-public class GCPointOfInterestTypes {
-    public static final ResourceKey<PoiType> LUNAR_CARTOGRAPHER = register(Constant.id("lunar_cartographer"), 1, 1, ImmutableSet.copyOf(GCBlocks.LUNAR_CARTOGRAPHY_TABLE.getStateDefinition().getPossibleStates()));
+import java.util.Set;
+
+public final class GCPointOfInterestTypes {
+    public static final ResourceKey<PoiType> LUNAR_CARTOGRAPHER = Constant.key(Registries.POINT_OF_INTEREST_TYPE, "lunar_cartographer");
 
     public static void register() {
-    }
-
-    private static ResourceKey<PoiType> register(ResourceLocation id, int ticketCount, int searchDistance, Iterable<BlockState> blocks) {
-        PointOfInterestHelper.register(id, ticketCount, searchDistance, blocks);
-        return ResourceKey.create(Registries.POINT_OF_INTEREST_TYPE, id);
+        PoiTypes.register(BuiltInRegistries.POINT_OF_INTEREST_TYPE, LUNAR_CARTOGRAPHER,
+                Set.copyOf(GCBlocks.LUNAR_CARTOGRAPHY_TABLE.getStateDefinition().getPossibleStates()), 1, 1);
     }
 }

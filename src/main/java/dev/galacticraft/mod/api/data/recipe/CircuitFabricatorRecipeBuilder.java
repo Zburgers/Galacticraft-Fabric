@@ -23,8 +23,7 @@
 package dev.galacticraft.mod.api.data.recipe;
 
 import dev.galacticraft.mod.recipe.FabricationRecipe;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -47,8 +46,9 @@ public class CircuitFabricatorRecipeBuilder extends GCRecipeBuilder<CircuitFabri
         return new CircuitFabricatorRecipeBuilder(itemLike, i);
     }
 
-    public CircuitFabricatorRecipeBuilder requires(TagKey<Item> tagKey) {
-        this.ingredient = Ingredient.of(tagKey);
+
+    public CircuitFabricatorRecipeBuilder requires(Ingredient ingredient) {
+        this.ingredient = ingredient;
         return this;
     }
 
@@ -63,7 +63,7 @@ public class CircuitFabricatorRecipeBuilder extends GCRecipeBuilder<CircuitFabri
     }
 
     @Override
-    public Recipe<?> createRecipe(ResourceLocation id) {
+    public Recipe<?> createRecipe(Identifier id) {
         return new FabricationRecipe(this.group, this.ingredient, new ItemStack(this.result, this.count), this.time > 1 ? this.time : 300);
     }
 }

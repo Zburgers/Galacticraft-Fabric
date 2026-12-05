@@ -33,7 +33,7 @@ import dev.galacticraft.api.block.OxygenProvidingBlock;
 import dev.galacticraft.mod.Constant;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.GsonHelper;
@@ -53,7 +53,7 @@ import java.util.Map;
  */
 public class OxygenBlockDataManager implements SimpleSynchronousResourceReloadListener {
     public static final OxygenBlockDataManager INSTANCE = new OxygenBlockDataManager();
-    public static final ResourceLocation ID = Constant.id("oxygen_block_data_manager");
+    public static final Identifier ID = Constant.id("oxygen_block_data_manager");
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     private final Map<BlockState, Float> blocks = new HashMap<>();
@@ -79,7 +79,7 @@ public class OxygenBlockDataManager implements SimpleSynchronousResourceReloadLi
     }
 
     @Override
-    public ResourceLocation getFabricId() {
+    public Identifier getFabricId() {
         return ID;
     }
 
@@ -87,7 +87,7 @@ public class OxygenBlockDataManager implements SimpleSynchronousResourceReloadLi
     public void onResourceManagerReload(ResourceManager manager) {
         blocks.clear();
         for (String namespace : manager.getNamespaces()) {
-            ResourceLocation path = ResourceLocation.fromNamespaceAndPath(namespace, "oxygen/blocks.json");
+            Identifier path = Identifier.fromNamespaceAndPath(namespace, "oxygen/blocks.json");
             List<Resource> resources = manager.getResourceStack(path);
             for (Resource resource : resources) {
                 try {

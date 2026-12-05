@@ -27,7 +27,7 @@ import dev.galacticraft.machinelib.api.gametest.annotation.TestSuite;
 import dev.galacticraft.mod.content.GCBlocks;
 import dev.galacticraft.mod.content.block.entity.machine.AdvancedSolarPanelBlockEntity;
 import dev.galacticraft.mod.content.item.GCItems;
-import net.minecraft.gametest.framework.GameTestGenerator;
+import net.fabricmc.fabric.api.gametest.v1.GameTestGenerator;
 import net.minecraft.gametest.framework.TestFunction;
 import org.jetbrains.annotations.NotNull;
 

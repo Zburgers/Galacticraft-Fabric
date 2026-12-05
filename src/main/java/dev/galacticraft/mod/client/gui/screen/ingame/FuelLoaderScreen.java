@@ -22,9 +22,6 @@
 
 package dev.galacticraft.mod.client.gui.screen.ingame;
 
-import com.google.common.collect.Lists;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import dev.galacticraft.machinelib.api.storage.slot.FluidResourceSlot;
 import dev.galacticraft.machinelib.client.api.screen.MachineScreen;
 import dev.galacticraft.machinelib.client.api.util.DisplayUtil;
@@ -37,7 +34,8 @@ import dev.galacticraft.mod.util.DrawableUtil;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -78,25 +76,25 @@ public class FuelLoaderScreen extends MachineScreen<FuelLoaderBlockEntity, FuelL
     }
 
     @Override
-    protected void renderMachineBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    protected void renderMachineBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.renderMachineBackground(graphics, mouseX, mouseY, delta);
 
         if (this.menu.rocketCapacity == 0) {
-            graphics.blit(Constant.ScreenTexture.FUEL_LOADER_SCREEN, this.leftPos + RED_CROSS_X, this.topPos + RED_CROSS_Y, RED_CROSS_U, RED_CROSS_V, RED_CROSS_WIDTH, RED_CROSS_HEIGHT);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, Constant.ScreenTexture.FUEL_LOADER_SCREEN, this.leftPos + RED_CROSS_X, this.topPos + RED_CROSS_Y, RED_CROSS_U, RED_CROSS_V, RED_CROSS_WIDTH, RED_CROSS_HEIGHT, 256, 256);
         }
 
         GraphicsUtil.drawFluid(graphics, this.leftPos + ROCKET_FACE_X, this.topPos + ROCKET_FACE_Y, ROCKET_FACE_WIDTH, ROCKET_FACE_HEIGHT, this.menu.rocketCapacity, FluidVariant.of(GCFluids.FUEL), this.menu.rocketAmount);
 
         if (!DrawableUtil.mouseIn(mouseX, mouseY, this.leftPos + ROCKET_FACE_X, this.topPos + ROCKET_FACE_Y, ROCKET_FACE_WIDTH, ROCKET_FACE_HEIGHT)) {
-            graphics.blit(Constant.ScreenTexture.FUEL_LOADER_SCREEN, this.leftPos + ROCKET_FACE_X, this.topPos + ROCKET_FACE_Y, ROCKET_FACE_U, ROCKET_FACE_V, ROCKET_FACE_WIDTH, ROCKET_FACE_HEIGHT);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, Constant.ScreenTexture.FUEL_LOADER_SCREEN, this.leftPos + ROCKET_FACE_X, this.topPos + ROCKET_FACE_Y, ROCKET_FACE_U, ROCKET_FACE_V, ROCKET_FACE_WIDTH, ROCKET_FACE_HEIGHT, 256, 256);
         }
 
-        this.drawProgressBar(graphics.pose());
+        this.drawProgressBar(graphics);
     }
 
     @Override
-    public void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
-        super.renderTooltip(graphics, mouseX, mouseY);
+    public void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        super.extractTooltip(graphics, mouseX, mouseY);
         List<Component> list = new ArrayList<>();
         if (DrawableUtil.mouseIn(mouseX, mouseY, this.leftPos + TANK_OVERLAY_X, this.topPos + TANK_OVERLAY_Y, TANK_OVERLAY_WIDTH, TANK_OVERLAY_HEIGHT)) {
             FluidResourceSlot slot = this.menu.fluidStorage.slot(FuelLoaderBlockEntity.FUEL_TANK);
@@ -106,48 +104,48 @@ public class FuelLoaderScreen extends MachineScreen<FuelLoaderBlockEntity, FuelL
         }
 
         if (!list.isEmpty()) {
-            setTooltipForNextRenderPass(Lists.transform(list, Component::getVisualOrderText));
+            graphics.setComponentTooltipForNextFrame(this.font, list, mouseX, mouseY);
         }
     }
 
     @Override
-    protected void drawTanks(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void drawTanks(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         super.drawTanks(graphics, mouseX, mouseY);
 
         FluidResourceSlot slot = this.menu.fluidStorage.slot(FuelLoaderBlockEntity.FUEL_TANK);
         if (!slot.isEmpty()) {
-            graphics.blit(Constant.ScreenTexture.FUEL_LOADER_SCREEN, this.leftPos + TANK_OVERLAY_X, this.topPos + TANK_OVERLAY_Y, TANK_OVERLAY_U, TANK_OVERLAY_V, TANK_OVERLAY_WIDTH, TANK_OVERLAY_HEIGHT);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, Constant.ScreenTexture.FUEL_LOADER_SCREEN, this.leftPos + TANK_OVERLAY_X, this.topPos + TANK_OVERLAY_Y, TANK_OVERLAY_U, TANK_OVERLAY_V, TANK_OVERLAY_WIDTH, TANK_OVERLAY_HEIGHT, 256, 256);
         }
     }
 
-    private void drawProgressBar(PoseStack matrices) {
+    private void drawProgressBar(GuiGraphicsExtractor graphics) {
         assert this.minecraft != null;
-        RenderSystem.setShaderTexture(0, Constant.ScreenTexture.FUEL_LOADER_SCREEN);
+
 
         if (this.menu.getProgress() == 0) {
             return;
         } else if (this.menu.getProgress() == FuelLoaderBlockEntity.MAX_PROGRESS) {
-            DrawableUtil.drawProgressTexture(matrices, this.leftPos + 86, this.topPos + 56, 176, 83, 56, 21);
+            DrawableUtil.drawProgressTexture(graphics, Constant.ScreenTexture.FUEL_LOADER_SCREEN, this.leftPos + 86, this.topPos + 56, 176, 83, 56, 21);
             return;
         }
 
         float progress = 0.5F * this.menu.getProgress();
-        DrawableUtil.drawProgressTexture(matrices, this.leftPos + 86, this.topPos + 69, 238, 96, 3, Math.min(L1, progress));
+        DrawableUtil.drawProgressTexture(graphics, Constant.ScreenTexture.FUEL_LOADER_SCREEN, this.leftPos + 86, this.topPos + 69, 238, 96, 3, Math.min(L1, progress));
 
         progress -= L1;
         if (progress > 0) {
-            DrawableUtil.drawProgressTexture(matrices, this.leftPos + 88, this.topPos + 74, 178, 101, Math.min(L2, progress), 3);
+            DrawableUtil.drawProgressTexture(graphics, Constant.ScreenTexture.FUEL_LOADER_SCREEN, this.leftPos + 88, this.topPos + 74, 178, 101, Math.min(L2, progress), 3);
         } else return;
 
         progress -= L2;
         if (progress > 0) {
             float min = Math.min(L3, progress);
-            DrawableUtil.drawProgressTexture(matrices, this.leftPos + 121, this.topPos + 74 - min, 247, 101 - min, 3, min);
+            DrawableUtil.drawProgressTexture(graphics, Constant.ScreenTexture.FUEL_LOADER_SCREEN, this.leftPos + 121, this.topPos + 74 - min, 247, 101 - min, 3, min);
         } else return;
 
         progress -= L3;
         if (progress > 0) {
-            DrawableUtil.drawProgressTexture(matrices, this.leftPos + 123, this.topPos + 56, 213, 83, Math.min(L4, progress), 3);
+            DrawableUtil.drawProgressTexture(graphics, Constant.ScreenTexture.FUEL_LOADER_SCREEN, this.leftPos + 123, this.topPos + 56, 213, 83, Math.min(L4, progress), 3);
         }
     }
 }

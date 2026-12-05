@@ -24,7 +24,7 @@ package dev.galacticraft.mod.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.galacticraft.mod.data.model.GCModelProvider;
-import net.minecraft.data.models.ModelProvider;
+import net.minecraft.client.data.models.ModelProvider;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 

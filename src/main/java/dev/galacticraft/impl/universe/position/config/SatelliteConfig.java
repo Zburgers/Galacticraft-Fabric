@@ -37,14 +37,14 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.dimension.LevelStem;
 
 import java.util.Optional;
 
 public class SatelliteConfig implements CelestialBodyConfig {
-    private ResourceLocation id;
+    private Identifier id;
     private String customName;
     private Optional<ResourceKey<CelestialBody<?, ?>>> parent;
     private CelestialPosition<?, ?> position;
@@ -59,7 +59,7 @@ public class SatelliteConfig implements CelestialBodyConfig {
     private LevelStem options;
 
     public static final Codec<SatelliteConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ResourceLocation.CODEC.fieldOf("id").forGetter(SatelliteConfig::getId),
+            Identifier.CODEC.fieldOf("id").forGetter(SatelliteConfig::getId),
             Codec.STRING.fieldOf("custom_name").forGetter(SatelliteConfig::getCustomName),
             CelestialBody.CODEC.optionalFieldOf("parent").forGetter(SatelliteConfig::getParent),
             CelestialPosition.CODEC.fieldOf("position").forGetter(SatelliteConfig::getPosition),
@@ -76,7 +76,7 @@ public class SatelliteConfig implements CelestialBodyConfig {
     public static final StreamCodec<RegistryFriendlyByteBuf, SatelliteConfig> STREAM_CODEC = StreamCodecs.wrapCodec(CODEC);
 
     public SatelliteConfig(
-            ResourceLocation id,
+            Identifier id,
             String customName,
             Optional<ResourceKey<CelestialBody<?, ?>>> parent,
             CelestialPosition<?, ?> position,
@@ -105,7 +105,7 @@ public class SatelliteConfig implements CelestialBodyConfig {
     }
 
     // Getters
-    public ResourceLocation getId() { return id; }
+    public Identifier getId() { return id; }
     public String getCustomName() { return customName; }
     public Optional<ResourceKey<CelestialBody<?, ?>>> getParent() { return parent; }
     public CelestialPosition<?, ?> getPosition() { return position; }
@@ -120,7 +120,7 @@ public class SatelliteConfig implements CelestialBodyConfig {
     public LevelStem getOptions() { return options; }
 
     // Setters (optional, use as needed)
-    public void setId(ResourceLocation id) { this.id = id; }
+    public void setId(Identifier id) { this.id = id; }
     public void setCustomName(String customName) { this.customName = customName; }
     public void setParent(Optional<ResourceKey<CelestialBody<?, ?>>> parent) { this.parent = parent; }
     public void setPosition(CelestialPosition<?, ?> position) { this.position = position; }

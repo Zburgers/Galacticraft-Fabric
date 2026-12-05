@@ -110,7 +110,7 @@ public abstract class LivingEntityMixin extends Entity implements CryogenicAcces
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"))
     private void gc$readCryoData(CompoundTag tag, CallbackInfo ci) {
-        this.cryogenicChamberCooldown = tag.getInt(Constant.Nbt.CRYOGENIC_COOLDOWN);
+        this.cryogenicChamberCooldown = tag.getIntOr(Constant.Nbt.CRYOGENIC_COOLDOWN, 0);
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
@@ -133,10 +133,9 @@ public abstract class LivingEntityMixin extends Entity implements CryogenicAcces
     @Inject(method = "setPosToBed", at = @At("HEAD"), cancellable = true)
     private void gc$setCryoSleepPos(BlockPos blockPos, CallbackInfo ci) {
         if (isInCryoSleep()) {
-            Vec3 pos = blockPos.below().getBottomCenter();
+            Vec3 pos = Vec3.atBottomCenterOf(blockPos.below());
             this.setPos(pos.x, pos.y, pos.z);
             this.setDeltaMovement(Vec3.ZERO);
-            this.hasImpulse = false;
             ci.cancel();
         }
     }

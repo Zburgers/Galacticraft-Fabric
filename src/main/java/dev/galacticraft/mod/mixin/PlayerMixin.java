@@ -25,17 +25,42 @@ package dev.galacticraft.mod.mixin;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.accessor.CryogenicAccessor;
 import dev.galacticraft.mod.accessor.PetInventoryOpener;
+import dev.galacticraft.mod.accessor.ShoulderParrotGear;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import dev.galacticraft.mod.content.entity.vehicle.AdvancedVehicle;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Player.class)
-public abstract class PlayerMixin extends LivingEntity implements CryogenicAccessor, PetInventoryOpener {
+public abstract class PlayerMixin extends LivingEntity implements CryogenicAccessor, PetInventoryOpener, ShoulderParrotGear {
+    @Unique
+    private static final EntityDataAccessor<Integer> GALACTICRAFT_LEFT_SHOULDER_GEAR = SynchedEntityData.defineId(Player.class, EntityDataSerializers.INT);
+    @Unique
+    private static final EntityDataAccessor<Integer> GALACTICRAFT_RIGHT_SHOULDER_GEAR = SynchedEntityData.defineId(Player.class, EntityDataSerializers.INT);
+
+    @Inject(method = "defineSynchedData", at = @At("TAIL"))
+    private void galacticraft$defineShoulderGear(SynchedEntityData.Builder builder, CallbackInfo ci) {
+        builder.define(GALACTICRAFT_LEFT_SHOULDER_GEAR, 0);
+        builder.define(GALACTICRAFT_RIGHT_SHOULDER_GEAR, 0);
+    }
+
+    @Override
+    public int galacticraft$shoulderGear(boolean left) {
+        return this.entityData.get(left ? GALACTICRAFT_LEFT_SHOULDER_GEAR : GALACTICRAFT_RIGHT_SHOULDER_GEAR);
+    }
+
+    @Override
+    public void galacticraft$setShoulderGear(boolean left, int gear) {
+        this.entityData.set(left ? GALACTICRAFT_LEFT_SHOULDER_GEAR : GALACTICRAFT_RIGHT_SHOULDER_GEAR, gear);
+    }
 
     PlayerMixin() {
         super(null, null);

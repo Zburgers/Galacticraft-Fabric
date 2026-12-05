@@ -25,7 +25,7 @@ package dev.galacticraft.mod.data.content;
 import dev.galacticraft.impl.data.GCDynamicRegistryProvider;
 import dev.galacticraft.impl.data.GeneratingBootstrapContext;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.worldgen.BootstrapContext;
 import org.jetbrains.annotations.Contract;
@@ -43,7 +43,7 @@ public class BootstrapDataProvider<T> extends GCDynamicRegistryProvider {
         return (output, registriesFuture) -> new BootstrapDataProvider<>(output, registriesFuture, name, bootstrap);
     }
 
-    private BootstrapDataProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> future, String name, Consumer<BootstrapContext<T>> consumer) {
+    private BootstrapDataProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> future, String name, Consumer<BootstrapContext<T>> consumer) {
         super(output, future);
         this.name = name;
         this.consumer = consumer;

@@ -22,15 +22,13 @@
 
 package dev.galacticraft.mod.machine.storage;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeInput;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -174,26 +172,16 @@ public class VariableSizedContainer implements Container {
         this.setChanged();
     }
 
-    public CompoundTag toTag(HolderLookup.Provider provider) {
-        CompoundTag tag = new CompoundTag();
-        tag.putInt("TargetSize", this.targetSize);
-        ListTag list = new ListTag();
-        for (ItemStack stack : this.stacks) {
-            list.add(stack.saveOptional(provider));
-        }
-        tag.put("Items", list);
-        return tag;
+    public void save(ValueOutput output) {
+        output.putInt("TargetSize", this.targetSize);
+        output.store("Items", ItemStack.OPTIONAL_CODEC.listOf(), this.stacks);
     }
 
-    public void readTag(CompoundTag tag, HolderLookup.Provider provider) {
-        this.targetSize = tag.getInt("TargetSize");
-        ListTag items = tag.getList("Items", Tag.TAG_COMPOUND);
+    public void load(ValueInput input) {
+        this.targetSize = input.getIntOr("TargetSize", this.targetSize);
         this.stacks.clear();
-        this.stacks.ensureCapacity(items.size());
-        for (int i = 0; i < items.size(); i++) {
-            this.stacks.add(ItemStack.parseOptional(provider, items.getCompound(i)));
-        }
-        while (this.stacks.size() < this.targetSize - 1) {
+        input.read("Items", ItemStack.OPTIONAL_CODEC.listOf()).ifPresent(this.stacks::addAll);
+        while (this.stacks.size() < this.targetSize) {
             this.stacks.add(ItemStack.EMPTY);
         }
     }

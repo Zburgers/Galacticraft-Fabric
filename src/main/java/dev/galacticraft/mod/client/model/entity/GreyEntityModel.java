@@ -22,18 +22,15 @@
 
 package dev.galacticraft.mod.client.model.entity;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartNames;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-public class GreyEntityModel<T extends Entity> extends EntityModel<T> {
-    private final ModelPart root;
+public class GreyEntityModel extends EntityModel<LivingEntityRenderState> {
     private final ModelPart body;
     private final ModelPart leftArm;
     private final ModelPart rightArm;
@@ -42,7 +39,7 @@ public class GreyEntityModel<T extends Entity> extends EntityModel<T> {
     private final ModelPart head;
 
     public GreyEntityModel(ModelPart root) {
-        this.root = root;
+        super(root);
         this.body = root.getChild(PartNames.BODY);
         this.leftArm = root.getChild(PartNames.LEFT_ARM);
         this.rightArm = root.getChild(PartNames.RIGHT_ARM);
@@ -67,9 +64,10 @@ public class GreyEntityModel<T extends Entity> extends EntityModel<T> {
     }
 
     @Override
-    public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+    public void setupAnim(LivingEntityRenderState state) {
+        super.setupAnim(state);
         // Calculate the angle to swing the arms and legs based on the limb swing amount
-        float armSwingAngle = Mth.cos(limbSwing * 0.6662F) * limbSwingAmount;
+        float armSwingAngle = Mth.cos(state.walkAnimationPos * 0.6662F) * state.walkAnimationSpeed;
         float legSwingAngle = 1.4F * armSwingAngle;
 
         this.leftArm.xRot = armSwingAngle;
@@ -78,8 +76,4 @@ public class GreyEntityModel<T extends Entity> extends EntityModel<T> {
         this.rightLeg.xRot = -legSwingAngle;
     }
 
-    @Override
-    public void renderToBuffer(PoseStack matrices, VertexConsumer vertices, int light, int overlay, int color) {
-        this.root.render(matrices, vertices, light, overlay, color);
-    }
 }

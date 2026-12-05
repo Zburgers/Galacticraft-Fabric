@@ -36,7 +36,7 @@ import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -83,19 +83,19 @@ public class JEIFabricationCategory implements IRecipeCategory<FabricationRecipe
     public void setRecipe(IRecipeLayoutBuilder builder, FabricationRecipe recipe, IFocusGroup focuses) {
         builder.addInputSlot(DIAMOND_X - RECIPE_VIEWER_X, DIAMOND_Y - RECIPE_VIEWER_Y)
                 .setStandardSlotBackground()
-                .addIngredients(recipe.getIngredients().get(0));
+                .addIngredients(recipe.getIngredients(net.minecraft.client.Minecraft.getInstance().level.registryAccess()).get(0));
         builder.addInputSlot(SILICON_X_1 - RECIPE_VIEWER_X, SILICON_Y_1 - RECIPE_VIEWER_Y)
                 .setStandardSlotBackground()
-                .addIngredients(recipe.getIngredients().get(1));
+                .addIngredients(recipe.getIngredients(net.minecraft.client.Minecraft.getInstance().level.registryAccess()).get(1));
         builder.addInputSlot(SILICON_X_2 - RECIPE_VIEWER_X, SILICON_Y_2 - RECIPE_VIEWER_Y)
                 .setStandardSlotBackground()
-                .addIngredients(recipe.getIngredients().get(2));
+                .addIngredients(recipe.getIngredients(net.minecraft.client.Minecraft.getInstance().level.registryAccess()).get(2));
         builder.addInputSlot(REDSTONE_X - RECIPE_VIEWER_X, REDSTONE_Y - RECIPE_VIEWER_Y)
                 .setStandardSlotBackground()
-                .addIngredients(recipe.getIngredients().get(3));
+                .addIngredients(recipe.getIngredients(net.minecraft.client.Minecraft.getInstance().level.registryAccess()).get(3));
         builder.addInputSlot(INGREDIENT_X - RECIPE_VIEWER_X, INGREDIENT_Y - RECIPE_VIEWER_Y)
                 .setStandardSlotBackground()
-                .addIngredients(recipe.getIngredients().get(4));
+                .addIngredients(recipe.getIngredients(net.minecraft.client.Minecraft.getInstance().level.registryAccess()).get(4));
 
         builder.addOutputSlot(OUTPUT_X - RECIPE_VIEWER_X, OUTPUT_Y - RECIPE_VIEWER_Y)
                 .setStandardSlotBackground()
@@ -117,8 +117,8 @@ public class JEIFabricationCategory implements IRecipeCategory<FabricationRecipe
     }
 
     @Override
-    public void draw(FabricationRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
-        graphics.blit(SCREEN_TEXTURE, PROGRESS_BAR_X, PROGRESS_BAR_Y, PROGRESS_BACKGROUND_U, PROGRESS_BACKGROUND_V, PROGRESS_WIDTH, PROGRESS_HEIGHT);
+    public void draw(FabricationRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SCREEN_TEXTURE, PROGRESS_BAR_X, PROGRESS_BAR_Y, PROGRESS_BACKGROUND_U, PROGRESS_BACKGROUND_V, PROGRESS_WIDTH, PROGRESS_HEIGHT, 256, 256);
         this.progressBar.draw(graphics, PROGRESS_BAR_X, PROGRESS_BAR_Y);
     }
 }

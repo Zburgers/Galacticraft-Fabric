@@ -89,7 +89,7 @@ public class DungeonStructure extends Structure {
 
         int k = chunkX / numChunks;
         int l = chunkZ / numChunks;
-        long seed = (long) k * 341873128712L + (long) l * 132897987541L + worldSeed + (long) (10387340 + world.registryAccess().registryOrThrow(Registries.DIMENSION_TYPE).getId(world.dimensionType()));
+        long seed = (long) k * 341873128712L + (long) l * 132897987541L + worldSeed + (long) (10387340 + world.registryAccess().lookupOrThrow(Registries.DIMENSION_TYPE).getId(world.dimensionType()));
         Random random = new Random();
         random.setSeed(seed);
         k = k * numChunks + random.nextInt(numChunks);

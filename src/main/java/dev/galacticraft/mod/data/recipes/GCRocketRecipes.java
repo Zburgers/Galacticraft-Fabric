@@ -22,34 +22,36 @@
 
 package dev.galacticraft.mod.data.recipes;
 
+import net.minecraft.world.item.DyeColor;
 import dev.galacticraft.api.rocket.RocketPrefabs;
 import dev.galacticraft.mod.api.data.recipe.GCShapedRecipeBuilder;
 import dev.galacticraft.mod.api.data.recipe.RocketRecipeBuilder;
 import dev.galacticraft.mod.content.GCBlocks;
+import net.minecraft.world.level.block.Blocks;
 import dev.galacticraft.mod.content.item.GCItems;
 import dev.galacticraft.mod.tag.GCItemTags;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.concurrent.CompletableFuture;
 
-public class GCRocketRecipes extends FabricRecipeProvider {
-    public GCRocketRecipes(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> lookup) {
-        super(output, lookup);
+public class GCRocketRecipes extends RecipeProvider {
+    public GCRocketRecipes(HolderLookup.Provider lookup, RecipeOutput output) {
+        super(lookup, output);
     }
 
     @Override
-    public void buildRecipes(RecipeOutput output) {
+    public void buildRecipes() {
+        RecipeOutput output = this.output;
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.ROCKET_WORKBENCH)
                 .define('S', GCItems.COMPRESSED_STEEL)
-                .define('C', ConventionalItemTags.PLAYER_WORKSTATIONS_CRAFTING_TABLES)
+                .define('C', tagIngredient(ConventionalItemTags.PLAYER_WORKSTATIONS_CRAFTING_TABLES))
                 .define('L', Items.LEVER)
                 .define('W', GCItems.ADVANCED_WAFER)
                 .define('R', Items.REDSTONE_TORCH)
@@ -111,10 +113,10 @@ public class GCRocketRecipes extends FabricRecipeProvider {
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.TRANSPORTATION, GCItems.ROCKET_ENGINE)
                 .define('F', Items.FLINT_AND_STEEL)
-                .define('B', ItemTags.STONE_BUTTONS)
+                .define('B', Ingredient.of(Blocks.STONE_BUTTON, Blocks.POLISHED_BLACKSTONE_BUTTON))
                 .define('V', GCItems.OXYGEN_VENT)
                 .define('P', GCItems.TIER_1_HEAVY_DUTY_PLATE)
-                .define('T', GCItemTags.TIN_CANISTERS)
+                .define('T', tagIngredient(GCItemTags.TIN_CANISTERS))
                 .pattern(" FB")
                 .pattern("PTP")
                 .pattern("PVP")
@@ -124,10 +126,10 @@ public class GCRocketRecipes extends FabricRecipeProvider {
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.TRANSPORTATION, GCItems.HEAVY_ROCKET_ENGINE)
                 .define('F', Items.FLINT_AND_STEEL)
-                .define('B', ItemTags.STONE_BUTTONS)
+                .define('B', Ingredient.of(Blocks.STONE_BUTTON, Blocks.POLISHED_BLACKSTONE_BUTTON))
                 .define('V', GCItems.OXYGEN_VENT)
                 .define('P', GCItems.TIER_3_HEAVY_DUTY_PLATE)
-                .define('T', GCItemTags.TIN_CANISTERS)
+                .define('T', tagIngredient(GCItemTags.TIN_CANISTERS))
                 .pattern(" FB")
                 .pattern("PTP")
                 .pattern("PVP")
@@ -137,8 +139,8 @@ public class GCRocketRecipes extends FabricRecipeProvider {
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.TRANSPORTATION, GCItems.ROCKET_BOOSTER)
                 .define('M', GCItems.COMPRESSED_METEORIC_IRON)
-                .define('Y', Items.YELLOW_WOOL)
-                .define('F', GCItemTags.FUEL_BUCKETS)
+                .define('Y', Items.WOOL.pick(DyeColor.YELLOW))
+                .define('F', tagIngredient(GCItemTags.FUEL_BUCKETS))
                 .define('P', GCItems.TIER_1_HEAVY_DUTY_PLATE)
                 .define('V', GCItems.OXYGEN_VENT)
                 .pattern("MYM")
@@ -165,13 +167,12 @@ public class GCRocketRecipes extends FabricRecipeProvider {
                 .bodyHeight(4)
                 .fins(GCItems.ROCKET_FIN)
                 .engine(GCItems.ROCKET_ENGINE)
-                .storage(GCItemTags.ROCKET_STORAGE_UPGRADE_ITEMS)
+                .storage(tagIngredient(GCItemTags.ROCKET_STORAGE_UPGRADE_ITEMS))
                 .unlockedBy(getHasName(GCItems.TIER_1_HEAVY_DUTY_PLATE), has(GCItems.TIER_1_HEAVY_DUTY_PLATE))
                 .save(output, getItemName(GCItems.ROCKET) + "_with_storage_upgrade");
     }
 
-    @Override
-    public @NotNull String getName() {
-        return "Rocket Recipes";
+    private Ingredient tagIngredient(net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tag) {
+        return Ingredient.of(this.registries.getOrThrow(tag));
     }
 }

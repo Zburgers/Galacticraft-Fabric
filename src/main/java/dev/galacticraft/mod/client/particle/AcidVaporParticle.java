@@ -22,17 +22,16 @@
 
 package dev.galacticraft.mod.client.particle;
 
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.galacticraft.mod.particle.ScaleParticleType;
-import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.client.particle.*;
 
-public class AcidVaporParticle extends TextureSheetParticle {
+public class AcidVaporParticle extends SingleQuadParticle {
     private final SpriteSet sprites;
 
     protected AcidVaporParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet sprites, float scale) {
-        super(level, x, y, z, 0.0D, 0.0D, 0.0D);
+        super(level, x, y, z, 0.0D, 0.0D, 0.0D, sprites.get(0, 1));
         this.sprites = sprites;
         this.xd *= 0.10000000149011612D;
         this.yd *= 0.10000000149011612D;
@@ -52,8 +51,8 @@ public class AcidVaporParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+    protected Layer getLayer() {
+        return Layer.TRANSLUCENT;
     }
 
     @Override
@@ -64,13 +63,8 @@ public class AcidVaporParticle extends TextureSheetParticle {
     }
 
     @Override
-    public void render(VertexConsumer buffer, Camera renderInfo, float partialTicks) {
-        this.alpha = this.alpha * 0.994F;
-        super.render(buffer, renderInfo, partialTicks);
-    }
-
-    @Override
     public void tick() {
+        this.alpha *= 0.994F;
         this.xo = this.x;
         this.yo = this.y;
         this.zo = this.z;
@@ -97,7 +91,7 @@ public class AcidVaporParticle extends TextureSheetParticle {
 
     public record Provider(SpriteSet sprites) implements ParticleProvider<ScaleParticleType> {
         @Override
-        public Particle createParticle(ScaleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(ScaleParticleType type, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             return new AcidVaporParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, sprites, type.getScale());
         }
     }

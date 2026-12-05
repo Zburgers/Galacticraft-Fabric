@@ -22,6 +22,8 @@
 
 package dev.galacticraft.impl.internal.mixin.gear;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.galacticraft.api.accessor.GearInventoryProvider;
 import dev.galacticraft.api.entity.attribute.GcApiEntityAttributes;
@@ -43,14 +45,14 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.transfer.v1.context.ContainerItemContext;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.fabricmc.fabric.api.transfer.v1.item.InventoryStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Container;
@@ -63,7 +65,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -125,19 +127,19 @@ public abstract class LivingEntityMixin extends Entity implements GearInventoryP
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("TAIL"), cancellable = true)
-    protected void galacticraft$readOxygenSetupData(CompoundTag tag, CallbackInfo ci) {
-        this.entityData.set(DATA_HAS_MASK_ID, tag.getBoolean(Constant.Nbt.HAS_MASK));
-        this.entityData.set(DATA_HAS_GEAR_ID, tag.getBoolean(Constant.Nbt.HAS_GEAR));
-        this.entityData.set(DATA_TANK_1_SIZE_ID, tag.getString(Constant.Nbt.OXYGEN_TANK_1));
-        this.entityData.set(DATA_TANK_2_SIZE_ID, tag.getString(Constant.Nbt.OXYGEN_TANK_2));
+    protected void galacticraft$readOxygenSetupData(ValueInput saveInput, CallbackInfo ci) {
+        this.entityData.set(DATA_HAS_MASK_ID, saveInput.getBooleanOr(Constant.Nbt.HAS_MASK, false));
+        this.entityData.set(DATA_HAS_GEAR_ID, saveInput.getBooleanOr(Constant.Nbt.HAS_GEAR, false));
+        this.entityData.set(DATA_TANK_1_SIZE_ID, saveInput.getStringOr(Constant.Nbt.OXYGEN_TANK_1, ""));
+        this.entityData.set(DATA_TANK_2_SIZE_ID, saveInput.getStringOr(Constant.Nbt.OXYGEN_TANK_2, ""));
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"), cancellable = true)
-    protected void galacticraft$addOxygenSetupData(CompoundTag tag, CallbackInfo ci) {
-        tag.putBoolean(Constant.Nbt.HAS_MASK, this.galacticraft$hasMask());
-        tag.putBoolean(Constant.Nbt.HAS_GEAR, this.galacticraft$hasGear());
-        tag.putString(Constant.Nbt.OXYGEN_TANK_1, this.galacticraft$tankSize(0));
-        tag.putString(Constant.Nbt.OXYGEN_TANK_2, this.galacticraft$tankSize(1));
+    protected void galacticraft$addOxygenSetupData(ValueOutput saveOutput, CallbackInfo ci) {
+        saveOutput.putBoolean(Constant.Nbt.HAS_MASK, this.galacticraft$hasMask());
+        saveOutput.putBoolean(Constant.Nbt.HAS_GEAR, this.galacticraft$hasGear());
+        saveOutput.putString(Constant.Nbt.OXYGEN_TANK_1, this.galacticraft$tankSize(0));
+        saveOutput.putString(Constant.Nbt.OXYGEN_TANK_2, this.galacticraft$tankSize(1));
     }
 
     @Inject(method = "baseTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isEyeInFluid(Lnet/minecraft/tags/TagKey;)Z"))
@@ -191,7 +193,7 @@ public abstract class LivingEntityMixin extends Entity implements GearInventoryP
             this.lastHurtBySuffocationTimestamp = this.tickCount;
             cir.setReturnValue(this.increaseAirSupply(air));
         } else if (this.galacticraft$hasMaskAndGear()) {
-            InventoryStorage tankInv = InventoryStorage.of(this.galacticraft$getOxygenTanks(), null);
+            ContainerStorage tankInv = ContainerStorage.of(this.galacticraft$getOxygenTanks(), null);
             for (int i = 1; i < tankInv.getSlotCount(); i++) {
                 ItemStack stack = tankInv.getSlot(i).getResource().toStack();
                 if (stack.getItem() instanceof InfiniteOxygenTankItem) {
@@ -228,8 +230,8 @@ public abstract class LivingEntityMixin extends Entity implements GearInventoryP
     }
 
     @Inject(method = "dropEquipment", at = @At(value = "RETURN"))
-    private void galacticraft_dropGearInventory(CallbackInfo ci) {
-        if (!this.level().getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) {
+    private void galacticraft_dropGearInventory(ServerLevel level, CallbackInfo ci) {
+        if (!level.getGameRules().get(GameRules.KEEP_INVENTORY)) {
             Container gearInv = this.galacticraft$getGearInv();
             for (int i = 0; i < gearInv.getContainerSize(); ++i) {
                 ItemStack itemStack = gearInv.getItem(i);
@@ -239,7 +241,7 @@ public abstract class LivingEntityMixin extends Entity implements GearInventoryP
                     if (((Object) this) instanceof Player player) {
                         player.drop(itemStack, true, false);
                     } else {
-                        this.spawnAtLocation(itemStack);
+                        this.spawnAtLocation(level, itemStack);
                     }
                 }
             }
@@ -269,15 +271,14 @@ public abstract class LivingEntityMixin extends Entity implements GearInventoryP
 
     @Override
     public SimpleContainer galacticraft_createGearInventory() {
-        SimpleContainer inv = new GearInventory();
-        inv.addListener((inventory) -> this.syncGearToClients(inventory));
+        SimpleContainer inv = new GearInventory(this::syncGearToClients);
         this.syncGearToClients(inv);
         return inv;
     }
 
     @Unique
     private void syncGearToClients(Container inventory) {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             return;
         }
 
@@ -290,7 +291,7 @@ public abstract class LivingEntityMixin extends Entity implements GearInventoryP
                 ItemStack itemStack = tankInv.getItem(0);
                 String tankSize = "";
                 if (itemStack.is(GCItemTags.OXYGEN_TANKS)) {
-                    tankSize = itemStack.getDescriptionId().replace("item.galacticraft.", "");
+                    tankSize = itemStack.getItem().builtInRegistryHolder().key().identifier().getPath();
                 }
                 this.entityData.set(DATA_TANK_1_SIZE_ID, tankSize);
             }
@@ -299,7 +300,7 @@ public abstract class LivingEntityMixin extends Entity implements GearInventoryP
                 ItemStack itemStack = tankInv.getItem(1);
                 String tankSize = "";
                 if (itemStack.is(GCItemTags.OXYGEN_TANKS)) {
-                    tankSize = itemStack.getDescriptionId().replace("item.galacticraft.", "");
+                    tankSize = itemStack.getItem().builtInRegistryHolder().key().identifier().getPath();
                 }
                 this.entityData.set(DATA_TANK_2_SIZE_ID, tankSize);
             }
@@ -372,20 +373,13 @@ public abstract class LivingEntityMixin extends Entity implements GearInventoryP
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("HEAD"))
-    private void galacticraft_writeGearInventory(CompoundTag nbt, CallbackInfo ci) {
-        this.galacticraft$writeGearToNbt(nbt);
+    private void galacticraft_writeGearInventory(ValueOutput saveOutput, CallbackInfo ci) {
+        this.galacticraft$saveGear(saveOutput);
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("HEAD"))
-    private void galacticraft_readGearInventory(CompoundTag tag, CallbackInfo ci) {
-        this.galacticraft$readGearFromNbt(tag);
+    private void galacticraft_readGearInventory(ValueInput saveInput, CallbackInfo ci) {
+        this.galacticraft$loadGear(saveInput);
     }
 
-    @Override
-    public void galacticraft$writeGearToNbt(CompoundTag tag) {
-    }
-
-    @Override
-    public void galacticraft$readGearFromNbt(CompoundTag tag) {
-    }
 }

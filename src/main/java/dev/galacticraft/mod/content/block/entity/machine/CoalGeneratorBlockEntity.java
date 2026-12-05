@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.block.entity.machine;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.google.common.annotations.VisibleForTesting;
 import com.mojang.datafixers.util.Pair;
 import dev.galacticraft.machinelib.api.block.entity.MachineBlockEntity;
@@ -43,10 +45,8 @@ import dev.galacticraft.mod.machine.GCMachineStatuses;
 import dev.galacticraft.mod.screen.CoalGeneratorMenu;
 import it.unimi.dsi.fastutil.objects.Object2IntArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -55,7 +55,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -82,7 +81,7 @@ public class CoalGeneratorBlockEntity extends MachineBlockEntity implements Coal
                             .pos(8, 62)
                             .capacity(1)
                             .filter(ResourceFilters.CAN_INSERT_ENERGY)
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.ENERGY)),
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.ENERGY)),
                     ItemResourceSlot.builder(TransferType.INPUT)
                             .pos(80, 44)
                             .filter((item, tag) -> CoalGeneratorBlockEntity.FUEL_MAP.containsKey(item))
@@ -264,20 +263,20 @@ public class CoalGeneratorBlockEntity extends MachineBlockEntity implements Coal
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.loadAdditional(tag, lookup);
-        this.fuelLength = tag.getInt(Constant.Nbt.FUEL_LENGTH);
-        this.fuelTime = tag.getInt(Constant.Nbt.FUEL_TIME);
-        this.heat = tag.getDouble(Constant.Nbt.HEAT);
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.fuelLength = input.getIntOr(Constant.Nbt.FUEL_LENGTH, 0);
+        this.fuelTime = input.getIntOr(Constant.Nbt.FUEL_TIME, 0);
+        this.heat = input.getDoubleOr(Constant.Nbt.HEAT, 0.0);
 
         this.lit = this.fuelLength > 0;
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.saveAdditional(tag, lookup);
-        tag.putInt(Constant.Nbt.FUEL_LENGTH, this.fuelLength);
-        tag.putInt(Constant.Nbt.FUEL_TIME, this.fuelTime);
-        tag.putDouble(Constant.Nbt.HEAT, this.heat);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt(Constant.Nbt.FUEL_LENGTH, this.fuelLength);
+        output.putInt(Constant.Nbt.FUEL_TIME, this.fuelTime);
+        output.putDouble(Constant.Nbt.HEAT, this.heat);
     }
 }

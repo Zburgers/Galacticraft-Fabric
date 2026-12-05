@@ -22,49 +22,54 @@
 
 package dev.galacticraft.mod.world.inventory;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
+import dev.galacticraft.mod.Constant;
+import net.minecraft.world.Container;
+import net.minecraft.world.ItemStackWithSlot;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.NotNull;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import org.jetbrains.annotations.Nullable;
 
-/**
- * Vanilla copy of {@link net.minecraft.world.inventory.PlayerEnderChestContainer} save methods
- */
+import java.util.function.Consumer;
+
 public class GearInventory extends SimpleContainer {
+    private final @Nullable Consumer<Container> changeListener;
+
     public GearInventory() {
+        this(null);
+    }
+
+    public GearInventory(@Nullable Consumer<Container> changeListener) {
         super(12);
+        this.changeListener = changeListener;
     }
 
-    @Override
-    public void fromTag(ListTag list, HolderLookup.Provider lookup) {
-        for (int i = 0; i < this.getContainerSize(); i++) {
-            this.setItem(i, ItemStack.EMPTY);
-        }
-
-        for (int i = 0; i < list.size(); i++) {
-            CompoundTag tag = list.getCompound(i);
-            int j = tag.getByte("Slot") & 255;
-            if (j < this.getContainerSize()) {
-                this.setItem(j, ItemStack.parse(lookup, tag).orElse(ItemStack.EMPTY));
+    public void load(ValueInput input) {
+        this.getItems().clear();
+        for (ItemStackWithSlot entry : input.listOrEmpty(Constant.Nbt.GEAR_INV, ItemStackWithSlot.CODEC)) {
+            if (entry.isValidInContainer(this.getContainerSize())) {
+                this.getItems().set(entry.slot(), entry.stack());
             }
         }
+        this.setChanged();
     }
 
-    @Override
-    public @NotNull ListTag createTag(HolderLookup.Provider lookup) {
-        ListTag listTag = new ListTag();
-
-        for (int i = 0; i < this.getContainerSize(); i++) {
-            ItemStack stack = this.getItem(i);
+    public void save(ValueOutput output) {
+        var list = output.list(Constant.Nbt.GEAR_INV, ItemStackWithSlot.CODEC);
+        for (int slot = 0; slot < this.getContainerSize(); slot++) {
+            ItemStack stack = this.getItem(slot);
             if (!stack.isEmpty()) {
-                CompoundTag compoundTag = new CompoundTag();
-                compoundTag.putByte("Slot", (byte) i);
-                listTag.add(stack.save(lookup, compoundTag));
+                list.add(new ItemStackWithSlot(slot, stack));
             }
         }
+    }
 
-        return listTag;
+    @Override
+    public void setChanged() {
+        super.setChanged();
+        if (this.changeListener != null) {
+            this.changeListener.accept(this);
+        }
     }
 }

@@ -24,13 +24,13 @@ package dev.galacticraft.mod.content;
 
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.api.block.entity.SolarPanel.SolarPanelSource;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
 import java.util.Map;
 
 public class GCSolarPanelStates {
-    public static final Map<SolarPanelSource, ResourceLocation> DEFAULT_SOLAR_PANELS = new HashMap<>();
+    public static final Map<SolarPanelSource, Identifier> DEFAULT_SOLAR_PANELS = new HashMap<>();
 
     public static void register() {
         DEFAULT_SOLAR_PANELS.put(SolarPanelSource.DAY, Constant.ScreenTexture.SOLAR_PANEL_DAY);

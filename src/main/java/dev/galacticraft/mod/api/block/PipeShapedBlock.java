@@ -22,6 +22,10 @@
 
 package dev.galacticraft.mod.api.block;
 
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import dev.galacticraft.mod.api.block.entity.Connected;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -73,7 +77,9 @@ public abstract class PipeShapedBlock<BE extends BlockEntity & Connected> extend
 
             boolean currentlyConnected = pipe.getConnections()[side.get3DDataValue()];
             pipe.getConnections()[side.get3DDataValue()] = canConnect;
-            level.sendBlockUpdated(pos, currentState, currentState, Block.UPDATE_IMMEDIATE);
+            if (canConnect != currentlyConnected) {
+                level.sendBlockUpdated(pos, currentState, currentState, Block.UPDATE_IMMEDIATE);
+            }
             return canConnect != currentlyConnected;
         } else {
             return false;
@@ -90,20 +96,19 @@ public abstract class PipeShapedBlock<BE extends BlockEntity & Connected> extend
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos neighborPos, boolean notify) {
-        super.neighborChanged(state, level, pos, block, neighborPos, notify);
-
-        Direction direction = Direction.fromDelta(neighborPos.getX() - pos.getX(), neighborPos.getY() - pos.getY(), neighborPos.getZ() - pos.getZ());
-        if (direction == null)
-            return;
-
-        if (this.updateConnection(state, pos, direction, neighborPos, level)) {
-            this.onConnectionChanged(level, pos, direction, neighborPos);
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean notify) {
+        super.neighborChanged(state, level, pos, block, orientation, notify);
+        for (Direction direction : Direction.values()) {
+            BlockPos neighbor = pos.relative(direction);
+            if (this.updateConnection(state, pos, direction, neighbor, level)) {
+                this.onConnectionChanged(level, pos, direction, neighbor);
+            }
         }
     }
 
     @Override
-    protected @NotNull BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor levelAccessor, BlockPos pos, BlockPos neighborPos) {
+    protected @NotNull BlockState updateShape(BlockState state, LevelReader levelAccessor, ScheduledTickAccess ticks, BlockPos pos,
+                                    Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
         if (levelAccessor instanceof Level level) {
             if (this.updateConnection(state, pos, direction, neighborPos, level)) {
                 this.onConnectionChanged(level, pos, direction, neighborPos);

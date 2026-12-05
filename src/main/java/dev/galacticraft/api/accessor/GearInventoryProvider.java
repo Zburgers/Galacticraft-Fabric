@@ -22,7 +22,9 @@
 
 package dev.galacticraft.api.accessor;
 
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
+import dev.galacticraft.mod.world.inventory.GearInventory;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
@@ -72,11 +74,15 @@ public interface GearInventoryProvider {
         throw new RuntimeException("This should be overridden by mixin!");
     }
 
-    default void galacticraft$writeGearToNbt(CompoundTag tag) {
-        throw new RuntimeException("This should be overridden by mixin!");
+    default void galacticraft$saveGear(ValueOutput output) {
+        if (this.galacticraft$getGearInv() instanceof GearInventory gear) {
+            gear.save(output);
+        }
     }
 
-    default void galacticraft$readGearFromNbt(CompoundTag tag) {
-        throw new RuntimeException("This should be overridden by mixin!");
+    default void galacticraft$loadGear(ValueInput input) {
+        if (this.galacticraft$getGearInv() instanceof GearInventory gear) {
+            gear.load(input);
+        }
     }
 }

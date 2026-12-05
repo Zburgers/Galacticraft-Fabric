@@ -27,6 +27,7 @@ import dev.galacticraft.mod.particle.GCParticleTypes;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.client.particle.DripParticle;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
@@ -38,10 +39,9 @@ import org.jetbrains.annotations.Nullable;
 public record DrippingFuelProvider(SpriteSet spriteProvider) implements ParticleProvider<SimpleParticleType> {
     @Override
     @Nullable
-    public Particle createParticle(SimpleParticleType particleOptions, ClientLevel clientLevel, double x, double y, double z, double velocityX, double velocityY, double velocityZ) {
-        var particle = new DripParticle.DripHangParticle(clientLevel, x, y, z, GCFluids.FUEL, GCParticleTypes.FALLING_FUEL);
+    public Particle createParticle(SimpleParticleType particleOptions, ClientLevel clientLevel, double x, double y, double z, double velocityX, double velocityY, double velocityZ, RandomSource random) {
+        var particle = new DripParticle.DripHangParticle(clientLevel, x, y, z, GCFluids.FUEL, GCParticleTypes.FALLING_FUEL, this.spriteProvider.get(random));
         particle.setColor(146f / 255f, 140f / 255f, 74f / 255f);
-        particle.pickSprite(this.spriteProvider);
         return particle;
     }
 }

@@ -33,7 +33,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RangedBowAttackGoal;
-import net.minecraft.world.entity.monster.Skeleton;
+import net.minecraft.world.entity.monster.skeleton.Skeleton;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -53,7 +53,7 @@ public class EvolvedSkeletonEntity extends Skeleton {
     public void reassessWeaponGoal() {
         RangedBowAttackGoal<?> bowAttackGoal = ((AbstractSkeletonEntityAccessor) this).getBowAttackGoal();
         MeleeAttackGoal meleeAttackGoal = ((AbstractSkeletonEntityAccessor) this).getMeleeAttackGoal();
-        if (this.level() != null && !this.level().isClientSide && bowAttackGoal != null) {
+        if (this.level() != null && !this.level().isClientSide() && bowAttackGoal != null) {
             this.goalSelector.removeGoal(meleeAttackGoal);
             this.goalSelector.removeGoal(bowAttackGoal);
             ItemStack main = this.getItemInHand(InteractionHand.MAIN_HAND);
@@ -72,10 +72,6 @@ public class EvolvedSkeletonEntity extends Skeleton {
         }
     }
 
-    @Override
-    protected boolean isSunBurnTick() {
-        return super.isSunBurnTick() && this.level().getBiome(this.blockPosition()).is(GCBiomes.Moon.BASALTIC_MARE);
-    }
 
     @Override
     public boolean galacticraft$hasMask() {

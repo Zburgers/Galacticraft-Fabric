@@ -23,12 +23,11 @@
 package dev.galacticraft.api.entity.rocket.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import dev.galacticraft.api.rocket.entity.Rocket;
+import dev.galacticraft.api.rocket.RocketData;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 
 @FunctionalInterface
 @Environment(EnvType.CLIENT)
@@ -43,8 +42,8 @@ public interface RocketPartRenderer {
      * @param mouseY   the y position of the mouse
      * @param delta    time in-between ticks
      */
-    default void renderGUI(GuiGraphics graphics, int x, int y, int mouseX, int mouseY, float delta) {
+    default void renderGUI(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY, float delta) {
     }
 
-    void render(ClientLevel world, PoseStack matrices, Rocket rocket, MultiBufferSource vertices, float partialTick, int light, int overlay);
+    void submit(PoseStack matrices, RocketData data, SubmitNodeCollector collector, int light, int overlay);
 }

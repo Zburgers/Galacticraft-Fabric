@@ -27,7 +27,6 @@ import dev.galacticraft.impl.accessor.SoundSystemAccessor;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.core.Holder;
@@ -44,7 +43,7 @@ public abstract class MinecraftClientMixin {
     public abstract SoundManager getSoundManager();
 
     @Inject(method = "setLevel", at = @At("RETURN"))
-    private void updateSoundMultiplier(ClientLevel level, ReceivingLevelScreen.Reason reason, CallbackInfo ci) {
+    private void updateSoundMultiplier(ClientLevel level, CallbackInfo ci) {
         float volume = 1.0F;
         if (level != null) {
             Holder<CelestialBody<?, ?>> holder = level.galacticraft$getCelestialBody();

@@ -31,17 +31,18 @@ import dev.galacticraft.mod.network.c2s.CreativeGcTransferItemPayload;
 import dev.galacticraft.mod.screen.slot.AccessorySlot;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
-import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -58,13 +59,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Mixin(CreativeModeInventoryScreen.class)
-public abstract class CreativeScreenMixin extends EffectRenderingInventoryScreen implements GCCreativeGuiSlots {
+public abstract class CreativeScreenMixin extends AbstractContainerScreen<CreativeModeInventoryScreen.ItemPickerMenu> implements GCCreativeGuiSlots {
 
-    @Unique private static final ResourceLocation GC_GUIBG_TEX = Constant.id("textures/gui/creative_tab_inventory.png");
+    @Unique private static final Identifier GC_GUIBG_TEX = Constant.id("textures/gui/creative_tab_inventory.png");
 
     @Shadow private static CreativeModeTab selectedTab;
 
-    @Shadow protected abstract void selectTab(CreativeModeTab group);
+    @Shadow private void selectTab(CreativeModeTab group) { throw new AssertionError(); }
 
     @Shadow @Nullable private Slot destroyItemSlot;
     @Shadow @Final private static SimpleContainer CONTAINER;
@@ -89,12 +90,12 @@ public abstract class CreativeScreenMixin extends EffectRenderingInventoryScreen
         super(null, null, null);
     }
 
-    @ModifyArg(method = "renderBg", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;blit(Lnet/minecraft/resources/ResourceLocation;IIIIII)V"), index = 0)
-    private ResourceLocation gc$changeBackground(ResourceLocation original) {
+    @ModifyArg(method = "extractBackground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"), index = 1)
+    private Identifier gc$changeBackground(Identifier original) {
         return isGCInventoryEnabled() ? GC_GUIBG_TEX : original;
     }
 
-    @ModifyArg(method = "renderBg", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/InventoryScreen;renderEntityInInventoryFollowsMouse(Lnet/minecraft/client/gui/GuiGraphics;IIIIIFFFLnet/minecraft/world/entity/LivingEntity;)V"), index = 1)
+    @ModifyArg(method = "extractBackground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/InventoryScreen;extractEntityInInventoryFollowsMouse(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIIIIFFFLnet/minecraft/world/entity/LivingEntity;)V"), index = 1)
     private int gc$shiftEntityLeft(int original) {
         return isGCInventoryEnabled() ? leftPos + 55 : original;
     }
@@ -130,7 +131,7 @@ public abstract class CreativeScreenMixin extends EffectRenderingInventoryScreen
     }
 
     @Inject(method = "resize", at = @At(value = "TAIL"))
-    private void resize(Minecraft client, int width, int height, CallbackInfo ci) {
+    private void resize(int width, int height, CallbackInfo ci) {
         if (isGCInventoryEnabled()) {
             regenerateSlots();
             creativeSwitchButton.setIsBottomButtonActive(true);
@@ -138,19 +139,19 @@ public abstract class CreativeScreenMixin extends EffectRenderingInventoryScreen
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void onMouseClicked(double mouseX, double mouseY, int button, CallbackInfoReturnable<Boolean> cir) {
+    private void onMouseClicked(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         if (isGCInventoryEnabled() && selectedTab.getType() == CreativeModeTab.Type.INVENTORY) {
-            Slot slot = gc$findSlot(mouseX, mouseY);
+            Slot slot = gc$findSlot(event.x(), event.y());
             if (slot != null) {
                 ItemStack carried = getMenu().getCarried();
 
-                if (this.minecraft.options.keyPickItem.matchesMouse(button) && this.minecraft.gameMode.hasInfiniteItems()) {
+                if (this.minecraft.options.keyPickItem.matchesMouse(event) && this.minecraft.player.hasInfiniteMaterials()) {
                     // Item duplication support
                     if (carried.isEmpty()) {
                         ItemStack itemStack = slot.getItem();
                         getMenu().setCarried(itemStack.copyWithCount(itemStack.getMaxStackSize()));
                     }
-                } else if (Screen.hasShiftDown()) {
+                } else if (this.minecraft.hasShiftDown()) {
                     gcTryQuickStackToPlayerInv(slot);
                 } else if (carried.isEmpty() || slot.mayPlace(carried)) {
                     getMenu().setCarried(slot.getItem());
@@ -165,14 +166,14 @@ public abstract class CreativeScreenMixin extends EffectRenderingInventoryScreen
     }
 
     @Inject(method = "slotClicked", at = @At("HEAD"), cancellable = true)
-    private void onSlotClicked(Slot slot, int slotId, int button, ClickType clickType, CallbackInfo ci) {
+    private void onSlotClicked(Slot slot, int slotId, int button, ContainerInput clickType, CallbackInfo ci) {
         if (isGCInventoryEnabled() && selectedTab.getType() == CreativeModeTab.Type.INVENTORY) {
-            if (clickType == ClickType.QUICK_MOVE) {
+            if (clickType == ContainerInput.QUICK_MOVE) {
                 if (gcTryQuickStackToGCInv(slot)) {
                     ci.cancel();
                 }
             } else if (slot != null && slot.container == this.minecraft.player.galacticraft$getGearInv()) {
-                if (clickType == ClickType.THROW && slot.hasItem()) {
+                if (clickType == ContainerInput.THROW && slot.hasItem()) {
                     ItemStack dropped = slot.remove(button == 0 ? 1 : slot.getItem().getMaxStackSize());
                     ItemStack remaining = slot.getItem();
                     this.minecraft.player.drop(dropped, true);
@@ -192,7 +193,7 @@ public abstract class CreativeScreenMixin extends EffectRenderingInventoryScreen
             generatePlayerInventorySlots();
             generateGCSlots();
         } else {
-            selectTab(BuiltInRegistries.CREATIVE_MODE_TAB.get(CreativeModeTabs.INVENTORY));
+            selectTab(BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CreativeModeTabs.INVENTORY));
         }
     }
 
@@ -298,13 +299,14 @@ public abstract class CreativeScreenMixin extends EffectRenderingInventoryScreen
     }
 
     @Override
-    public void gc$renderGcSlots(GuiGraphics graphics, int mouseX, int mouseY) {
+    public void gc$renderGcSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         for (Slot slot : gc$slots) {
-            renderSlot(graphics, slot);
+            this.extractSlot(graphics, slot, mouseX, mouseY);
             if (isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY) && slot.isActive()) {
                 hoveredSlot = slot;
                 if (slot.isHighlightable()) {
-                    CreativeModeInventoryScreen.renderSlotHighlight(graphics, slot.x, slot.y, 0);
+                    graphics.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
+                            Identifier.withDefaultNamespace("container/slot_highlight_front"), slot.x - 4, slot.y - 4, 24, 24);
                 }
             }
         }

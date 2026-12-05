@@ -23,6 +23,7 @@
 package dev.galacticraft.mod.network.c2s;
 
 import dev.galacticraft.api.registry.AddonRegistries;
+import dev.galacticraft.dynamicdimensions.api.DynamicDimensionRegistry;
 import dev.galacticraft.api.satellite.SatelliteRecipe;
 import dev.galacticraft.api.universe.celestialbody.CelestialBody;
 import dev.galacticraft.api.universe.celestialbody.satellite.Orbitable;
@@ -39,17 +40,19 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Locale;
+import java.util.List;
+import net.minecraft.world.item.ItemStack;
 
 public record SatelliteCreationPayload(ResourceKey<CelestialBody<?, ?>> body) implements C2SPayload {
     public static final StreamCodec<RegistryFriendlyByteBuf, SatelliteCreationPayload> STREAM_CODEC =
             StreamCodecs.ofResourceKey(AddonRegistries.CELESTIAL_BODY)
                     .map(SatelliteCreationPayload::new, SatelliteCreationPayload::body);
 
-    public static final ResourceLocation ID = Constant.id("create_satellite");
+    public static final Identifier ID = Constant.id("create_satellite");
     public static final Type<SatelliteCreationPayload> TYPE = new Type<>(ID);
 
     @Override
@@ -65,20 +68,20 @@ public record SatelliteCreationPayload(ResourceKey<CelestialBody<?, ?>> body) im
         try {
             Registry<CelestialBody<?, ?>> celestialBodies = context.server()
                     .registryAccess()
-                    .registryOrThrow(AddonRegistries.CELESTIAL_BODY);
+                    .lookupOrThrow(AddonRegistries.CELESTIAL_BODY);
 
-            CelestialBody parentBody = celestialBodies.getOrThrow(body);
+            CelestialBody parentBody = celestialBodies.getValueOrThrow(body);
 
             if (!(parentBody.type() instanceof Orbitable orbitable)) {
                 Constant.LOGGER.warn(
                         "Blocked invalid satellite creation request from {} for non-orbitable body {}.",
                         context.player().getScoreboardName(),
-                        body.location()
+                        body.identifier()
                 );
                 return;
             }
 
-            ResourceLocation satelliteId = ResourceLocation.parse(this.body.location() + "_" + context.player().getScoreboardName().toLowerCase(Locale.ROOT));
+            Identifier satelliteId = Identifier.parse(this.body.identifier() + "_" + context.player().getScoreboardName().toLowerCase(Locale.ROOT));
 
             if (GCConfigUtil.isDimensionDisabled(
                     context.server(),
@@ -93,34 +96,43 @@ public record SatelliteCreationPayload(ResourceKey<CelestialBody<?, ?>> body) im
                 return;
             }
 
-            if (!context.player().hasInfiniteMaterials()) {
-                SatelliteRecipe recipe = orbitable.satelliteRecipe(parentBody.config());
-
-                if (recipe == null) {
-                    Constant.LOGGER.warn(
-                            "Blocked satellite creation request from {} because {} has no satellite recipe.",
-                            context.player().getScoreboardName(),
-                            body.location()
-                    );
-                    return;
-                }
-
-                if (!recipe.handle(context.player().getInventory())) {
-                    Constant.LOGGER.error(
-                            "Unable to remove the required ingredients for the satellite recipe from player {}.",
-                            context.player().getScoreboardName()
-                    );
-                    return;
-                }
+            if (celestialBodies.containsKey(satelliteId) || DynamicDimensionRegistry.from(context.server()).anyDimensionExists(satelliteId)) {
+                Constant.LOGGER.warn("Satellite '{}' already exists.", satelliteId);
+                return;
             }
 
-            SatelliteType.registerSatellite(
-                    context.server(),
-                    context.player(),
-                    this.body,
-                    context.server().getStructureManager().get(Constant.Structure.SPACE_STATION).orElseThrow(),
-                    celestialBodies
-            );
+            var structure = context.server().getStructureManager().get(Constant.Structure.SPACE_STATION).orElseThrow();
+            var inventory = context.player().getInventory();
+            List<ItemStack> inventoryBefore = null;
+            boolean created = false;
+            try {
+                if (!context.player().hasInfiniteMaterials()) {
+                    SatelliteRecipe recipe = orbitable.satelliteRecipe(parentBody.config());
+
+                    if (recipe == null) {
+                        Constant.LOGGER.warn("Satellite '{}' has no construction recipe.", satelliteId);
+                        return;
+                    }
+
+                    inventoryBefore = java.util.stream.IntStream.range(0, inventory.getContainerSize())
+                            .mapToObj(slot -> inventory.getItem(slot).copy())
+                            .toList();
+                    if (!recipe.handle(inventory)) {
+                        Constant.LOGGER.warn("Player {} lacks the ingredients for satellite '{}'.", context.player().getScoreboardName(), satelliteId);
+                        return;
+                    }
+                }
+
+                SatelliteType.registerSatellite(context.server(), context.player(), this.body, structure, celestialBodies);
+                created = true;
+            } finally {
+                if (!created && inventoryBefore != null) {
+                    for (int slot = 0; slot < inventoryBefore.size(); slot++) {
+                        inventory.setItem(slot, inventoryBefore.get(slot));
+                    }
+                    inventory.setChanged();
+                }
+            }
 
             GCTriggers.CREATE_SPACE_STATION.trigger(context.player());
         } catch (Exception e) {

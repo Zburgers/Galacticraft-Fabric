@@ -39,8 +39,4 @@ public class CannedFoodSubtypeInterpreter implements ISubtypeInterpreter<ItemSta
         return CannedFoodItem.getContents(itemStack);
     }
 
-    @Override
-    public String getLegacyStringSubtypeInfo(ItemStack itemStack, UidContext context) {
-        return "";
-    }
 }

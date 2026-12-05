@@ -41,8 +41,4 @@ public class RocketSubtypeInterpreter implements ISubtypeInterpreter<ItemStack> 
                 .build();
     }
 
-    @Override
-    public String getLegacyStringSubtypeInfo(ItemStack itemStack, UidContext context) {
-        return "";
-    }
 }

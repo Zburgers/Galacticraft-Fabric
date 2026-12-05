@@ -24,7 +24,7 @@ package dev.galacticraft.mod.tag;
 
 import dev.galacticraft.mod.Constant;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.material.Fluid;
 
@@ -41,7 +41,7 @@ public class GCFluidTags {
     public static final TagKey<Fluid> FLUID_CANISTER_EXCLUSIONS = galacticraftTag("fluid_canister_exclusions");
 
     public static TagKey<Fluid> commonTag(String path) {
-        return TagKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath(Constant.COMMON_NAMESPACE, path));
+        return TagKey.create(Registries.FLUID, Identifier.fromNamespaceAndPath(Constant.COMMON_NAMESPACE, path));
     }
 
     public static TagKey<Fluid> galacticraftTag(String path) {

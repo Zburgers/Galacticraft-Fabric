@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.client.gui.screen.ingame;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.galacticraft.impl.network.c2s.FlagDataPayload;
 import dev.galacticraft.impl.network.c2s.TeamNamePayload;
@@ -33,7 +34,7 @@ import io.netty.buffer.ByteBufAllocator;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
@@ -43,8 +44,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -61,7 +62,7 @@ public class SpaceRaceScreen extends Screen {
     private EditBox teamNameInput;
     private boolean animationCompleted = false;
     private int teamColor = 0xFF000000;
-    private final ResourceLocation teamFlag = Constant.id("team_name/id_here");
+    private final Identifier teamFlag = Constant.id("team_name/id_here");
 
     public SpaceRaceScreen() {
         super(Component.translatable(Translations.SpaceRace.SPACE_RACE_MANAGER));
@@ -118,13 +119,13 @@ public class SpaceRaceScreen extends Screen {
 
         int sliderWidth = 200;
         int sliderX = this.width / 2 - sliderWidth / 2;
-        this.addRenderableWidget(new ColorSlider(sliderX, this.getBottom() - 80, sliderWidth, 20, Component.translatable(Translations.SpaceRace.RED), FastColor.ARGB32.red(this.teamColor), value -> {
+        this.addRenderableWidget(new ColorSlider(sliderX, this.getBottom() - 80, sliderWidth, 20, Component.translatable(Translations.SpaceRace.RED), ARGB.red(this.teamColor), value -> {
             this.teamColor = (this.teamColor & 0xFF00FFFF) + (value << 16);
         }));
-        this.addRenderableWidget(new ColorSlider(sliderX, this.getBottom() - 55, sliderWidth, 20, Component.translatable(Translations.SpaceRace.GREEN), FastColor.ARGB32.green(this.teamColor), value -> {
+        this.addRenderableWidget(new ColorSlider(sliderX, this.getBottom() - 55, sliderWidth, 20, Component.translatable(Translations.SpaceRace.GREEN), ARGB.green(this.teamColor), value -> {
             this.teamColor = (this.teamColor & 0xFFFF00FF) + (value << 8);
         }));
-        this.addRenderableWidget(new ColorSlider(sliderX, this.getBottom() - 30, sliderWidth, 20, Component.translatable(Translations.SpaceRace.BLUE), FastColor.ARGB32.blue(this.teamColor), value -> {
+        this.addRenderableWidget(new ColorSlider(sliderX, this.getBottom() - 30, sliderWidth, 20, Component.translatable(Translations.SpaceRace.BLUE), ARGB.blue(this.teamColor), value -> {
             this.teamColor = (this.teamColor & 0xFFFFFF00) + value;
         }));
     }
@@ -133,7 +134,7 @@ public class SpaceRaceScreen extends Screen {
         addBackButton();
 
         this.addRenderableOnly((graphics, mouseX, mouseY, delta) -> {
-            graphics.drawCenteredString(this.minecraft.font, Component.translatable(Translations.SpaceRace.DRAG_AND_DROP_FLAG), this.width / 2, this.height / 2 - this.minecraft.font.lineHeight / 2, 0xFFFFFFFF);
+            graphics.centeredText(this.minecraft.font, Component.translatable(Translations.SpaceRace.DRAG_AND_DROP_FLAG), this.width / 2, this.height / 2 - this.minecraft.font.lineHeight / 2, 0xFFFFFFFF);
         });
     }
 
@@ -153,10 +154,10 @@ public class SpaceRaceScreen extends Screen {
     }
 
     @Override
-    public void resize(Minecraft client, int width, int height) {
+    public void resize(int width, int height) {
         this.backgroundWidth = (int) (width - ((this.getMarginPercent() * width) * 1.5D));
         this.backgroundHeight = (int) (height - ((this.getMarginPercent() * height) * 1.5D));
-        super.resize(client, width, height);
+        super.resize(width, height);
     }
 
     private void addButton(Component text, int x, int y, int width, int height, Button.OnPress onPress) {
@@ -172,7 +173,7 @@ public class SpaceRaceScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 
         int maxWidth = (int) (this.width - (getXMargins() * 1.5D));
         int maxHeight = (int) (this.height - (getYMargins() * 1.5D));
@@ -204,22 +205,22 @@ public class SpaceRaceScreen extends Screen {
         graphics.fill(getLeft(), getTop(), getRight(), getBottom(), 0x80000000);
     }
 
-    private void renderForeground(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawCenteredString(this.font, Component.translatable(Translations.SpaceRace.SPACE_RACE_MANAGER), this.width / 2, getTop() - 20, 0xFFFFFF);
+    private void renderForeground(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        graphics.centeredText(this.font, Component.translatable(Translations.SpaceRace.SPACE_RACE_MANAGER), this.width / 2, getTop() - 20, 0xFFFFFF);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int x, int y, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int x, int y, float delta) {
         if (this.animationCompleted) {
-            super.render(graphics, x, y, delta);
+            super.extractRenderState(graphics, x, y, delta);
             this.renderForeground(graphics, x, y);
             this.drawMouseoverTooltip(graphics, x, y);
         } else {
-            this.renderBackground(graphics, x, y, delta);
+            this.extractBackground(graphics, x, y, delta);
         }
     }
 
-    private void drawMouseoverTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void drawMouseoverTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
 
     }
 
@@ -288,15 +289,15 @@ public class SpaceRaceScreen extends Screen {
 
         if (image.getWidth() == 48 && image.getHeight() == 32) {
             final NativeImage finalImage = image;
-            final DynamicTexture texture = new DynamicTexture(finalImage);
-            ResourceLocation location = Constant.id("temp_flag");
+            final DynamicTexture texture = new DynamicTexture(() -> "Galacticraft space race flag", finalImage);
+            Identifier location = Constant.id("temp_flag");
             this.minecraft.getTextureManager().register(location, texture);
-            this.minecraft.setScreen(new ConfirmFlagScreen(yes -> {
+            this.minecraft.gui.setScreen(new ConfirmFlagScreen(yes -> {
                 if (yes) {
                     ByteBuf buf = ByteBufAllocator.DEFAULT.buffer(48 * 32 * 3, 48 * 32 * 3);
                     for (int y = 0; y < 32; y++) {
                         for (int x = 0; x < 48; x++) {
-                            int color = finalImage.getPixelRGBA(x, y);
+                            int color = finalImage.getPixel(x, y);
                             //ignore alpha channel
                             buf.writeByte((color >> 16) & 0xFF)
                                     .writeByte((color >> 8) & 0xFF)
@@ -317,7 +318,7 @@ public class SpaceRaceScreen extends Screen {
                 } else {
                     finalImage.close();
                 }
-                this.minecraft.setScreen(SpaceRaceScreen.this);
+                this.minecraft.gui.setScreen(SpaceRaceScreen.this);
             }, location, Component.translatable(Translations.SpaceRace.FLAG_CONFIRM), Component.translatable(Translations.SpaceRace.FLAG_CONFIRM_MESSAGE)));
         }
     }
@@ -337,13 +338,13 @@ public class SpaceRaceScreen extends Screen {
         }
 
         @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
             int x = this.getX(), y = this.getY();
             int backgroundColor = this.isHoveredOrFocused() ? 0xAA1e1e1e : 0xAA000000;
             int lineColor = this.isHoveredOrFocused() ? 0xFF3c3c3c : 0xFF2d2d2d;
             graphics.fill(x, y, x + width, y + height, backgroundColor);
-            graphics.renderOutline(x, y, width, height, lineColor);
-            this.renderString(graphics, Minecraft.getInstance().font, 0xFFFFFFFF);
+            graphics.outline(x, y, width, height, lineColor);
+            this.extractDefaultLabel(graphics.textRenderer());
         }
     }
 
@@ -357,35 +358,35 @@ public class SpaceRaceScreen extends Screen {
         }
 
         @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
             this.setMessage(this.isHoveredOrFocused() ? Component.translatable(Translations.SpaceRace.COMING_SOON) : this.originalMessage);
-            super.renderWidget(graphics, mouseX, mouseY, delta);
+            super.extractContents(graphics, mouseX, mouseY, delta);
         }
     }
 
     private static class CustomizeFlagButton extends AbstractButton {
         private final Runnable onPress;
-        private final ResourceLocation imageLocation;
+        private final Identifier imageLocation;
 
-        public CustomizeFlagButton(int x, int y, int width, int height, ResourceLocation imageLocation, Runnable onPress) {
+        public CustomizeFlagButton(int x, int y, int width, int height, Identifier imageLocation, Runnable onPress) {
             super(x, y, width, height, Component.translatable(Translations.SpaceRace.CUSTOMIZE_FLAG));
             this.onPress = onPress;
             this.imageLocation = imageLocation;
         }
 
         @Override
-        public void onPress() {
+        public void onPress(net.minecraft.client.input.InputWithModifiers input) {
             this.onPress.run();
         }
 
         @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-            graphics.blit(this.imageLocation, this.getX(), this.getY(), this.width, this.height, 0, 0, 48, 32, 48, 32);
+        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+            graphics.blit(RenderPipelines.GUI_TEXTURED, this.imageLocation, this.getX(), this.getY(), 0, 0, this.width, this.height, 48, 32, 48, 32);
 
-            graphics.renderOutline(this.getX(), this.getY(), this.width, this.height, this.isHoveredOrFocused() ? 0xFF3c3c3c : 0xFF2d2d2d);
+            graphics.outline(this.getX(), this.getY(), this.width, this.height, this.isHoveredOrFocused() ? 0xFF3c3c3c : 0xFF2d2d2d);
 
             Font font = Minecraft.getInstance().font;
-            graphics.drawCenteredString(font, Component.translatable(Translations.SpaceRace.CUSTOMIZE_FLAG), this.getX() + this.width / 2, this.getY() + this.height / 2 - font.lineHeight / 2, 0xFFFFFFFF);
+            graphics.centeredText(font, Component.translatable(Translations.SpaceRace.CUSTOMIZE_FLAG), this.getX() + this.width / 2, this.getY() + this.height / 2 - font.lineHeight / 2, 0xFFFFFFFF);
         }
 
         @Override
@@ -404,21 +405,21 @@ public class SpaceRaceScreen extends Screen {
         }
 
         @Override
-        public void onPress() {
+        public void onPress(net.minecraft.client.input.InputWithModifiers input) {
             setMenu(Menu.TEAM_COLOR);
         }
 
         @Override
-        protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
             Font font = Minecraft.getInstance().font;
             graphics.fill(this.getX(), this.getY(), this.getX() + this.getWidth(), this.getY() + this.getHeight(), teamColor);
             int centerX = this.getX() + this.getWidth() / 2;
             int centerY = this.getY() + this.getHeight() / 2 - font.lineHeight / 2;
-            graphics.drawCenteredString(font, line1, centerX, centerY - font.lineHeight, 0xFFFFFFFF);
-            graphics.drawCenteredString(font, line2, centerX, centerY, 0xFFFFFFFF);
-            graphics.drawCenteredString(font, line3, centerX, centerY + font.lineHeight, 0xFFFFFFFF);
+            graphics.centeredText(font, line1, centerX, centerY - font.lineHeight, 0xFFFFFFFF);
+            graphics.centeredText(font, line2, centerX, centerY, 0xFFFFFFFF);
+            graphics.centeredText(font, line3, centerX, centerY + font.lineHeight, 0xFFFFFFFF);
 
-            graphics.renderOutline(this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.isHoveredOrFocused() ? 0xFF3c3c3c : 0xFF2d2d2d);
+            graphics.outline(this.getX(), this.getY(), this.getWidth(), this.getHeight(), this.isHoveredOrFocused() ? 0xFF3c3c3c : 0xFF2d2d2d);
         }
 
         @Override

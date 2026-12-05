@@ -34,7 +34,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.ExtraCodecs;
 
 import java.util.function.UnaryOperator;
@@ -60,14 +60,14 @@ public class GCDataComponents {
     public static final DataComponentType<ResourceKey<?>> KEY = register("key", b -> b
             .persistent(RecordCodecBuilder.create(i ->
                     i.group(
-                            ResourceLocation.CODEC.fieldOf("registry").forGetter(ResourceKey::registry),
-                            ResourceLocation.CODEC.fieldOf("location").forGetter(ResourceKey::location)
+                            Identifier.CODEC.fieldOf("registry").forGetter(ResourceKey::registry),
+                            Identifier.CODEC.fieldOf("location").forGetter(ResourceKey::identifier)
                     ).apply(i, (r, l) -> ResourceKey.create(ResourceKey.createRegistryKey(r), l))
             )).networkSynchronized(StreamCodec.composite(
-                    ResourceLocation.STREAM_CODEC,
+                    Identifier.STREAM_CODEC,
                     ResourceKey::registry,
-                    ResourceLocation.STREAM_CODEC,
-                    ResourceKey::location,
+                    Identifier.STREAM_CODEC,
+                    ResourceKey::identifier,
                     (r, l) -> ResourceKey.create(ResourceKey.createRegistryKey(r), l)
             )));
 

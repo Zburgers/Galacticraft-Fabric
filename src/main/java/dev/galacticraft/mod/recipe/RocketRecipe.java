@@ -39,6 +39,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static dev.galacticraft.mod.Constant.RocketWorkbench.CENTER_X;
 
@@ -50,12 +51,12 @@ public class RocketRecipe implements Recipe<RecipeInput> {
     private final Ingredient engine;
     private final Ingredient body;
     private final Ingredient fins;
-    private final Ingredient boosters;
-    private final Ingredient storage;
+    private final Optional<Ingredient> boosters;
+    private final Optional<Ingredient> storage;
 
     private final int bodyHeight;
 
-    public RocketRecipe(String group, ItemStack result, int bodyHeight, Ingredient body, Ingredient cone, Ingredient engine, Ingredient fins, Ingredient boosters, Ingredient storage) {
+    public RocketRecipe(String group, ItemStack result, int bodyHeight, Ingredient body, Ingredient cone, Ingredient engine, Ingredient fins, Optional<Ingredient> boosters, Optional<Ingredient> storage) {
         this.group = group;
         this.result = result;
 
@@ -68,7 +69,6 @@ public class RocketRecipe implements Recipe<RecipeInput> {
         this.storage = storage;
     }
 
-    @Override
     public @NotNull NonNullList<Ingredient> getIngredients() {
         NonNullList<Ingredient> ingredients = NonNullList.create();
         ingredients.add(this.cone);
@@ -76,24 +76,21 @@ public class RocketRecipe implements Recipe<RecipeInput> {
         for (int i = 0; i < this.bodyHeight * 2; i++)
             ingredients.add(this.body);
 
-        if (!this.boosters.isEmpty()) {
-            ingredients.add(this.boosters);
-            ingredients.add(this.boosters);
-        }
+        this.boosters.ifPresent(booster -> {
+            ingredients.add(booster);
+            ingredients.add(booster);
+        });
 
         for (int i = 0; i < 4; i++)
             ingredients.add(this.fins);
 
         ingredients.add(this.engine);
 
-        if (!this.storage.isEmpty()) {
-            ingredients.add(this.storage);
-        }
+        this.storage.ifPresent(ingredients::add);
 
         return ingredients;
     }
 
-    @Override
     public @NotNull ItemStack getToastSymbol() {
         return new ItemStack(GCBlocks.ROCKET_WORKBENCH);
     }
@@ -114,33 +111,46 @@ public class RocketRecipe implements Recipe<RecipeInput> {
     }
 
     @Override
-    public @NotNull ItemStack assemble(RecipeInput input, HolderLookup.Provider lookup) {
-        return this.getResultItem(lookup).copy();
+    public @NotNull ItemStack assemble(RecipeInput input) {
+        return this.result.copy();
     }
 
-    @Override
     public boolean canCraftInDimensions(int width, int height) {
         return width * height > 0;
     }
 
-    @Override
     public @NotNull ItemStack getResultItem(HolderLookup.Provider registriesLookup) {
         return this.result;
     }
 
     @Override
-    public @NotNull RecipeSerializer<?> getSerializer() {
+    public @NotNull RecipeSerializer<RocketRecipe> getSerializer() {
         return GCRecipes.ROCKET_SERIALIZER;
     }
 
     @Override
-    public @NotNull RecipeType<?> getType() {
+    public @NotNull RecipeType<RocketRecipe> getType() {
         return GCRecipes.ROCKET_TYPE;
     }
 
     @Override
-    public @NotNull String getGroup() {
+    public @NotNull String group() {
         return this.group;
+    }
+
+    @Override
+    public boolean showNotification() {
+        return false;
+    }
+
+    @Override
+    public PlacementInfo placementInfo() {
+        return PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override
+    public RecipeBookCategory recipeBookCategory() {
+        return RecipeBookCategories.CRAFTING_MISC;
     }
 
     @Override
@@ -168,11 +178,11 @@ public class RocketRecipe implements Recipe<RecipeInput> {
         return this.fins;
     }
 
-    public Ingredient boosters() {
+    public Optional<Ingredient> boosters() {
         return this.boosters;
     }
 
-    public Ingredient storage() {
+    public Optional<Ingredient> storage() {
         return this.storage;
     }
 
@@ -220,8 +230,7 @@ public class RocketRecipe implements Recipe<RecipeInput> {
         }
     }
 
-    public static class Serializer implements RecipeSerializer<RocketRecipe> {
-        public static final Serializer INSTANCE = new Serializer();
+    public static class Serializer {
 
         public static final MapCodec<RocketRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.STRING.optionalFieldOf("group", "").forGetter(r -> r.group),
@@ -231,8 +240,8 @@ public class RocketRecipe implements Recipe<RecipeInput> {
                 Ingredient.CODEC.fieldOf("cone").forGetter(r -> r.cone),
                 Ingredient.CODEC.fieldOf("engine").forGetter(r -> r.engine),
                 Ingredient.CODEC.fieldOf("fins").forGetter(r -> r.fins),
-                Ingredient.CODEC.optionalFieldOf("boosters", Ingredient.EMPTY).forGetter(recipe -> recipe.boosters),
-                Ingredient.CODEC.optionalFieldOf("storage", Ingredient.EMPTY).forGetter(recipe -> recipe.storage)
+                Ingredient.CODEC.optionalFieldOf("boosters").forGetter(recipe -> recipe.boosters),
+                Ingredient.CODEC.optionalFieldOf("storage").forGetter(recipe -> recipe.storage)
         ).apply(instance, RocketRecipe::new));
 
         // RocketRecipe has too many fields for StreamCodec.composite oops
@@ -247,8 +256,8 @@ public class RocketRecipe implements Recipe<RecipeInput> {
                         Ingredient.CONTENTS_STREAM_CODEC.decode(buf),
                         Ingredient.CONTENTS_STREAM_CODEC.decode(buf),
                         Ingredient.CONTENTS_STREAM_CODEC.decode(buf),
-                        Ingredient.CONTENTS_STREAM_CODEC.decode(buf),
-                        Ingredient.CONTENTS_STREAM_CODEC.decode(buf)
+                        Ingredient.OPTIONAL_CONTENTS_STREAM_CODEC.decode(buf),
+                        Ingredient.OPTIONAL_CONTENTS_STREAM_CODEC.decode(buf)
                 );
             }
 
@@ -261,19 +270,11 @@ public class RocketRecipe implements Recipe<RecipeInput> {
                 Ingredient.CONTENTS_STREAM_CODEC.encode(buf, r.cone);
                 Ingredient.CONTENTS_STREAM_CODEC.encode(buf, r.engine);
                 Ingredient.CONTENTS_STREAM_CODEC.encode(buf, r.fins);
-                Ingredient.CONTENTS_STREAM_CODEC.encode(buf, r.boosters);
-                Ingredient.CONTENTS_STREAM_CODEC.encode(buf, r.storage);
+                Ingredient.OPTIONAL_CONTENTS_STREAM_CODEC.encode(buf, r.boosters);
+                Ingredient.OPTIONAL_CONTENTS_STREAM_CODEC.encode(buf, r.storage);
             }
         };
 
-        @Override
-        public @NotNull MapCodec<RocketRecipe> codec() {
-            return CODEC;
-        }
 
-        @Override
-        public @NotNull StreamCodec<RegistryFriendlyByteBuf, RocketRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
     }
 }

@@ -22,7 +22,6 @@
 
 package dev.galacticraft.mod.client.gui.screen.ingame;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import dev.galacticraft.machinelib.api.menu.RecipeMachineMenu;
 import dev.galacticraft.machinelib.client.api.screen.MachineScreen;
 import dev.galacticraft.mod.content.block.entity.machine.ElectricCompressorBlockEntity;
@@ -30,7 +29,7 @@ import dev.galacticraft.mod.recipe.CompressingRecipe;
 import dev.galacticraft.mod.util.DrawableUtil;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
@@ -45,15 +44,15 @@ public class ElectricCompressorScreen extends MachineScreen<ElectricCompressorBl
     }
 
     @Override
-    protected void renderMachineBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    protected void renderMachineBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.renderMachineBackground(graphics, mouseX, mouseY, delta);
         this.drawCraftProgressBar(graphics);
     }
 
-    protected void drawCraftProgressBar(GuiGraphics graphics) {
+    protected void drawCraftProgressBar(GuiGraphicsExtractor graphics) {
         float progressScale = (float) this.menu.getProgress() / (float) this.menu.getMaxProgress();
         int width = Mth.ceil(PROGRESS_WIDTH * progressScale);
-        RenderSystem.setShaderTexture(0, SCREEN_TEXTURE);
-        DrawableUtil.drawProgressTexture(graphics.pose(), this.leftPos + PROGRESS_X, this.topPos + PROGRESS_Y, PROGRESS_U, PROGRESS_V, width, PROGRESS_HEIGHT);
+
+        DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, this.leftPos + PROGRESS_X, this.topPos + PROGRESS_Y, PROGRESS_U, PROGRESS_V, width, PROGRESS_HEIGHT);
     }
 }

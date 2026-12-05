@@ -24,8 +24,8 @@ package dev.galacticraft.mod.client.model;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.Material;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.resources.model.sprite.SpriteId;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 
 import java.util.function.Function;
@@ -36,11 +36,11 @@ import java.util.function.Function;
 public interface GCUnbakedModel {
     GCModelType getType();
 
-    GCModel bake(ResourceManager resourceManager, Function<Material, TextureAtlasSprite> spriteGetter);
+    GCModel bake(ResourceManager resourceManager, Function<SpriteId, TextureAtlasSprite> spriteGetter);
 
     interface GCModelType {
         MapCodec<? extends GCUnbakedModel> codec();
 
-        ResourceLocation getId();
+        Identifier getId();
     }
 }

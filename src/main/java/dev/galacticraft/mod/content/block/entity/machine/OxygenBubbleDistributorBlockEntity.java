@@ -22,6 +22,10 @@
 
 package dev.galacticraft.mod.content.block.entity.machine;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.util.ProblemReporter;
 import com.mojang.datafixers.util.Pair;
 import dev.galacticraft.api.gas.Gases;
 import dev.galacticraft.machinelib.api.block.entity.MachineBlockEntity;
@@ -55,7 +59,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -74,12 +77,12 @@ public class OxygenBubbleDistributorBlockEntity extends MachineBlockEntity {
                             .pos(8, 72)
                             .capacity(1)
                             .filter(ResourceFilters.CAN_EXTRACT_ENERGY)
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.ENERGY)),
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.ENERGY)),
                     ItemResourceSlot.builder(TransferType.PROCESSING)
                             .pos(31, 72)
                             .capacity(1)
                             .filter(ResourceFilters.canExtractFluid(Gases.OXYGEN))
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.OXYGEN_TANK))
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.OXYGEN_TANK))
             ),
             MachineEnergyStorage.spec(
                     Galacticraft.CONFIG.machineEnergyStorageSize(),
@@ -242,21 +245,21 @@ public class OxygenBubbleDistributorBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.saveAdditional(tag, lookup);
-        tag.putByte(Constant.Nbt.MAX_SIZE, this.targetSize);
-        tag.putDouble(Constant.Nbt.SIZE, this.size);
-        tag.putBoolean(Constant.Nbt.VISIBLE, this.bubbleVisible);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putByte(Constant.Nbt.MAX_SIZE, this.targetSize);
+        output.putDouble(Constant.Nbt.SIZE, this.size);
+        output.putBoolean(Constant.Nbt.VISIBLE, this.bubbleVisible);
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.loadAdditional(tag, lookup);
-        this.size = tag.getDouble(Constant.Nbt.SIZE);
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.size = input.getDoubleOr(Constant.Nbt.SIZE, 0.0);
         if (this.size < 0) this.size = 0;
-        this.targetSize = tag.getByte(Constant.Nbt.MAX_SIZE);
+        this.targetSize = input.getByteOr(Constant.Nbt.MAX_SIZE, (byte) 0);
         if (this.targetSize < 1) this.targetSize = 1;
-        this.bubbleVisible = tag.getBoolean(Constant.Nbt.VISIBLE);
+        this.bubbleVisible = input.getBooleanOr(Constant.Nbt.VISIBLE, false);
     }
 
     public double getSize() {
@@ -288,8 +291,9 @@ public class OxygenBubbleDistributorBlockEntity extends MachineBlockEntity {
 
     @Override
     public @NotNull CompoundTag getUpdateTag(HolderLookup.Provider registryLookup) {
-        CompoundTag tag = new CompoundTag();
-        this.saveAdditional(tag, registryLookup);
+        TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, registryLookup);
+        this.saveAdditional(output);
+        CompoundTag tag = output.buildResult();
         this.populateUpdateTag(tag);
         return tag;
     }

@@ -27,7 +27,7 @@ import dev.galacticraft.api.universe.display.CelestialDisplayConfig;
 
 public class EmptyCelestialDisplayConfig implements CelestialDisplayConfig {
     public static final EmptyCelestialDisplayConfig INSTANCE = new EmptyCelestialDisplayConfig();
-    public static final Codec<EmptyCelestialDisplayConfig> CODEC = Codec.unit(EmptyCelestialDisplayConfig.INSTANCE);
+    public static final Codec<EmptyCelestialDisplayConfig> CODEC = com.mojang.serialization.MapCodec.unit(EmptyCelestialDisplayConfig.INSTANCE).codec();
 
     private EmptyCelestialDisplayConfig() {
     }

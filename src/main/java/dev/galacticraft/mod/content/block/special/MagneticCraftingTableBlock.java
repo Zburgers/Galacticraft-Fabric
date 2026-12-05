@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.content.block.special;
 
+import dev.galacticraft.mod.api.block.BlockItemTooltip;
 import com.mojang.serialization.MapCodec;
 import dev.galacticraft.mod.content.GCStats;
 import dev.galacticraft.mod.content.block.entity.MagneticCraftingTableBlockEntity;
@@ -47,16 +48,16 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class MagneticCraftingTableBlock extends BaseEntityBlock {
+public class MagneticCraftingTableBlock extends BaseEntityBlock implements BlockItemTooltip {
     public static final MapCodec<MagneticCraftingTableBlock> CODEC = simpleCodec(MagneticCraftingTableBlock::new);
-    public static final DirectionProperty FACING = DirectionalBlock.FACING;
+    public static final EnumProperty<Direction> FACING = DirectionalBlock.FACING;
 
     public MagneticCraftingTableBlock(Properties properties) {
         super(properties);
@@ -70,7 +71,7 @@ public class MagneticCraftingTableBlock extends BaseEntityBlock {
 
     @Override
     protected @NotNull InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
 
@@ -88,18 +89,12 @@ public class MagneticCraftingTableBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        Containers.dropContentsOnDestroy(state, newState, level, pos);
-        super.onRemove(state, level, pos, newState, moved);
-    }
-
-    @Override
     protected boolean hasAnalogOutputSignal(BlockState state) {
         return true;
     }
 
     @Override
-    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos, Direction direction) {
         return AbstractContainerMenu.getRedstoneSignalFromBlockEntity(level.getBlockEntity(pos));
     }
 
@@ -126,7 +121,6 @@ public class MagneticCraftingTableBlock extends BaseEntityBlock {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag options) {
         TooltipUtil.appendLshiftTooltip(this.getDescriptionId() + ".description", tooltip);
-        super.appendHoverText(stack, context, tooltip, options);
     }
 
     @Nullable

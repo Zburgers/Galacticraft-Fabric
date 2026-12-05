@@ -22,12 +22,12 @@
 
 package dev.galacticraft.impl.universe.display.type;
 
-import com.mojang.math.Axis;
+import net.minecraft.util.Mth;
 import com.mojang.serialization.Codec;
 import dev.galacticraft.impl.universe.display.config.IconCelestialDisplayConfig;
 import dev.galacticraft.mod.Galacticraft;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.joml.Vector4f;
 
 public class SpinningIconCelestialDisplayType extends IconCelestialDisplayType {
@@ -38,11 +38,11 @@ public class SpinningIconCelestialDisplayType extends IconCelestialDisplayType {
     }
 
     @Override
-    public Vector4f render(GuiGraphics graphics, int size, double mouseX, double mouseY, float delta, IconCelestialDisplayConfig config) {
+    public Vector4f render(GuiGraphicsExtractor graphics, int size, double mouseX, double mouseY, float delta, float alpha, IconCelestialDisplayConfig config) {
         float degrees = Galacticraft.CONFIG.disableCelestialMapAnimations() ? 0.0F : Minecraft.getInstance().level.getGameTime() * 66.666666666666F / 10.0F % 360.0f;
-        graphics.pose().mulPose(Axis.ZP.rotationDegrees(degrees));
-        Vector4f render = super.render(graphics, size, mouseX, mouseY, delta, config);
-        graphics.pose().mulPose(Axis.ZN.rotationDegrees(degrees)); // revert changes to the pose for position tracking
+        graphics.pose().pushMatrix().rotate(degrees * Mth.DEG_TO_RAD);
+        Vector4f render = super.render(graphics, size, mouseX, mouseY, delta, alpha, config);
+        graphics.pose().popMatrix();
         return render;
     }
 }

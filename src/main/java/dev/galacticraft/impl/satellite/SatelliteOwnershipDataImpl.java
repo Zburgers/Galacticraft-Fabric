@@ -48,8 +48,8 @@ public class SatelliteOwnershipDataImpl implements SatelliteOwnershipData {
     }
 
     public static @NotNull SatelliteOwnershipDataImpl fromNbt(@NotNull CompoundTag nbt) {
-        long[] trusted = nbt.getLongArray("trusted");
-        SatelliteOwnershipDataImpl data = new SatelliteOwnershipDataImpl(nbt.getUUID("owner"), nbt.getString("username"), new ArrayList<>(trusted.length / 2), nbt.getBoolean("open"));
+        long[] trusted = nbt.getLongArray("trusted").orElseGet(() -> new long[0]);
+        SatelliteOwnershipDataImpl data = new SatelliteOwnershipDataImpl(nbt.read("owner", net.minecraft.core.UUIDUtil.CODEC).orElseThrow(), nbt.getStringOr("username", ""), new ArrayList<>(trusted.length / 2), nbt.getBooleanOr("open", false));
         for (int i = 0; i < trusted.length; i += 2) {
             data.trusted.add(new UUID(trusted[i], trusted[i + 1]));
         }
@@ -118,7 +118,7 @@ public class SatelliteOwnershipDataImpl implements SatelliteOwnershipData {
 
     @Override
     public @NotNull CompoundTag toNbt(@NotNull CompoundTag nbt) {
-        nbt.putUUID("owner", owner());
+        nbt.store("owner", net.minecraft.core.UUIDUtil.CODEC, owner());
         nbt.putString("username", username());
         nbt.putBoolean("open", open());
         long[] trusted = new long[this.trusted.size() * 2];

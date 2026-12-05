@@ -38,7 +38,7 @@ public record GasCompositionImpl(@NotNull Object2DoubleMap<ResourceKey<Fluid>> c
         builder.pressure(buf.readFloat());
         builder.temperature(buf.readDouble());
         for (int i = 0; i < size; i++) {
-            builder.gas(ResourceKey.create(Registries.FLUID, buf.readResourceLocation()), buf.readDouble());
+            builder.gas(ResourceKey.create(Registries.FLUID, buf.readIdentifier()), buf.readDouble());
         }
         return builder.build();
     }
@@ -53,7 +53,7 @@ public record GasCompositionImpl(@NotNull Object2DoubleMap<ResourceKey<Fluid>> c
         buf.writeFloat(this.pressure);
         buf.writeDouble(this.temperature);
         for (Object2DoubleMap.Entry<ResourceKey<Fluid>> entry : this.composition.object2DoubleEntrySet()) {
-            buf.writeResourceLocation(entry.getKey().location());
+            buf.writeIdentifier(entry.getKey().identifier());
             buf.writeDouble(entry.getDoubleValue());
         }
     }

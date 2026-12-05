@@ -45,7 +45,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
@@ -67,7 +66,7 @@ public class ElectricFurnaceBlockEntity extends CookingMachineBlockEntity<Smelti
                             .pos(8, 62)
                             .capacity(1)
                             .filter(ResourceFilters.CAN_EXTRACT_ENERGY)
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.ENERGY)),
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.ENERGY)),
                     ItemResourceSlot.builder(TransferType.INPUT)
                             .pos(INPUT_X, INPUT_Y),
                     ItemResourceSlot.builder(TransferType.OUTPUT)
@@ -112,7 +111,7 @@ public class ElectricFurnaceBlockEntity extends CookingMachineBlockEntity<Smelti
 
     @Override
     public int getProcessingTime(@NotNull RecipeHolder<SmeltingRecipe> recipe) {
-        return (int) (recipe.value().getCookingTime() / 1.5F);
+        return (int) (recipe.value().cookingTime() / 1.5F);
     }
 
     @Override

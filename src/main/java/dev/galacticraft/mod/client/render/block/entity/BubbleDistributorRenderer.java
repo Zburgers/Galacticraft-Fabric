@@ -24,42 +24,48 @@ package dev.galacticraft.mod.client.render.block.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.galacticraft.mod.Constant;
-import dev.galacticraft.mod.client.model.GCModel;
 import dev.galacticraft.mod.client.model.GCModelLoader;
 import dev.galacticraft.mod.client.model.GCRenderTypes;
 import dev.galacticraft.mod.content.block.entity.machine.OxygenBubbleDistributorBlockEntity;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
-public class BubbleDistributorRenderer implements BlockEntityRenderer<OxygenBubbleDistributorBlockEntity> {
-    public static final ResourceLocation MODEL = Constant.id("models/misc/sphere.json");
-    public final GCModel bubbleModel;
-
+public class BubbleDistributorRenderer implements BlockEntityRenderer<OxygenBubbleDistributorBlockEntity, BubbleDistributorRenderer.State> {
+    public static final Identifier MODEL = Constant.id("models/misc/sphere.json");
     public BubbleDistributorRenderer(BlockEntityRendererProvider.Context context) {
-        this.bubbleModel = GCModelLoader.INSTANCE.getModel(MODEL);
-
-        if (bubbleModel == null) {
-            // TODO: possible missing model?
-            throw new IllegalStateException("Failed to load model: " + MODEL);
-        }
     }
 
     @Override
-    public void render(OxygenBubbleDistributorBlockEntity machine, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
-        if (machine.isDisabled() || !machine.isBubbleVisible()) {
-            return;
-        }
-        double size = machine.getSize();
+    public State createRenderState() {
+        return new State();
+    }
 
+    @Override
+    public void extractRenderState(OxygenBubbleDistributorBlockEntity blockEntity, State state, float partialTick, Vec3 camera,
+                                   ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(blockEntity, state, partialTick, camera, breakProgress);
+        state.size = blockEntity.isDisabled() || !blockEntity.isBubbleVisible() ? 0.0F : (float) blockEntity.getSize();
+    }
+
+    @Override
+    public void submit(State state, PoseStack matrices, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.size <= 0.0F) return;
         matrices.pushPose();
         matrices.translate(0.5F, 1.0F, 0.5F);
-        matrices.scale((float) size, (float) size, (float) size);
-
-        bubbleModel.render(matrices, null, vertexConsumers.getBuffer(GCRenderTypes.bubble(GCRenderTypes.OBJ_ATLAS)), light, OverlayTexture.NO_OVERLAY);
-
+        matrices.scale(state.size, state.size, state.size);
+        GCModelLoader.INSTANCE.getModel(MODEL).submit(matrices, null, collector, GCRenderTypes.BUBBLE,
+                state.lightCoords, OverlayTexture.NO_OVERLAY, -1);
         matrices.popPose();
+    }
+
+    public static final class State extends BlockEntityRenderState {
+        float size;
     }
 }

@@ -28,7 +28,7 @@ import dev.galacticraft.mod.misc.cape.ClientCapePrefs;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 
 @Environment(EnvType.CLIENT)
 public final class ClientCapeLoginSync {

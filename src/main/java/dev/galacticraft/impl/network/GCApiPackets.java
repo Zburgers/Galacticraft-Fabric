@@ -29,14 +29,14 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 
 public class GCApiPackets {
     public static void register() {
-        PayloadTypeRegistry.playS2C().register(AddSatellitePayload.TYPE, AddSatellitePayload.CODEC);
-        PayloadTypeRegistry.playS2C().register(GearInvPayload.TYPE, GearInvPayload.CODEC);
-        PayloadTypeRegistry.playS2C().register(OxygenUpdatePayload.TYPE, OxygenUpdatePayload.CODEC);
-        PayloadTypeRegistry.playS2C().register(RemoveSatellitePayload.TYPE, RemoveSatellitePayload.CODEC);
-        PayloadTypeRegistry.playS2C().register(ResearchUpdatePayload.TYPE, ResearchUpdatePayload.CODEC);
-        PayloadTypeRegistry.playS2C().register(UpdateSatellitePayload.TYPE, UpdateSatellitePayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(AddSatellitePayload.TYPE, AddSatellitePayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(GearInvPayload.TYPE, GearInvPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(OxygenUpdatePayload.TYPE, OxygenUpdatePayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(RemoveSatellitePayload.TYPE, RemoveSatellitePayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ResearchUpdatePayload.TYPE, ResearchUpdatePayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(UpdateSatellitePayload.TYPE, UpdateSatellitePayload.CODEC);
 
-        PayloadTypeRegistry.playC2S().register(FlagDataPayload.TYPE, FlagDataPayload.CODEC);
-        PayloadTypeRegistry.playC2S().register(TeamNamePayload.TYPE, TeamNamePayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(FlagDataPayload.TYPE, FlagDataPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(TeamNamePayload.TYPE, TeamNamePayload.CODEC);
     }
 }

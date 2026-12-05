@@ -36,7 +36,7 @@ public class ServerFootprintManager extends FootprintManager {
     @Override
     public void onChange(Level level, long packedPos, List<Footprint> footprints) {
         if (level.getGameTime() % 100 == 0) {
-            PlayerLookup.tracking((ServerLevel) level, new ChunkPos(packedPos)).forEach(player -> {
+            PlayerLookup.tracking((ServerLevel) level, ChunkPos.unpack(packedPos)).forEach(player -> {
                 List<Footprint> toSync = new ArrayList<>(footprints);
                 toSync.removeIf(footprint -> footprint.owner.equals(player.getUUID()));
                 ServerPlayNetworking.send(player, new FootprintPacket(packedPos, toSync));

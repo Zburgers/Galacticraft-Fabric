@@ -25,21 +25,18 @@ package dev.galacticraft.mod.screen;
 import dev.galacticraft.mod.content.GCBlocks;
 import dev.galacticraft.mod.content.block.entity.MagneticCraftingTableBlockEntity;
 import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
-import net.minecraft.world.ContainerListener;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.player.StackedContents;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.CraftingContainer;
-import net.minecraft.world.inventory.RecipeBookMenu;
+import net.minecraft.world.inventory.AbstractCraftingMenu;
 import net.minecraft.world.inventory.RecipeBookType;
 import net.minecraft.world.inventory.ResultContainer;
-import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.inventory.TransientCraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -49,9 +46,11 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.function.Consumer;
 
-public class MagneticCraftingMenu extends RecipeBookMenu<CraftingInput, CraftingRecipe> implements ContainerListener {
+public class MagneticCraftingMenu extends AbstractCraftingMenu {
     public static final int RESULT_SLOT = 0;
     public static final int CRAFT_SLOT_START = 1;
     public static final int CRAFT_SLOT_END = 10;
@@ -60,8 +59,7 @@ public class MagneticCraftingMenu extends RecipeBookMenu<CraftingInput, Crafting
     public static final int USE_ROW_SLOT_START = 37;
     public static final int USE_ROW_SLOT_END = 46;
 
-    private final CraftingContainer craftSlots;
-    private final ResultContainer resultSlots = new ResultContainer();
+    private final Consumer<Container> contentsChanged = this::slotsChanged;
     private final ContainerLevelAccess access;
     private final Player player;
     private boolean placingRecipe;
@@ -75,51 +73,41 @@ public class MagneticCraftingMenu extends RecipeBookMenu<CraftingInput, Crafting
     }
 
     private MagneticCraftingMenu(int syncId, Inventory inventory, @Nullable CraftingContainer craftSlots, ContainerLevelAccess access) {
-        super(GCMenuTypes.MAGNETIC_CRAFTING_TABLE, syncId);
+        super(GCMenuTypes.MAGNETIC_CRAFTING_TABLE, syncId,
+                MagneticCraftingTableBlockEntity.CONTAINER_WIDTH, MagneticCraftingTableBlockEntity.CONTAINER_HEIGHT);
         this.access = access;
         this.player = inventory.player;
-        this.craftSlots = craftSlots == null
-                ? new TransientCraftingContainer(this, MagneticCraftingTableBlockEntity.CONTAINER_WIDTH, MagneticCraftingTableBlockEntity.CONTAINER_HEIGHT)
-                : craftSlots;
+        if (craftSlots != null) {
+            this.craftSlots = craftSlots;
+        }
 
         checkContainerSize(this.craftSlots, MagneticCraftingTableBlockEntity.CONTAINER_SIZE);
         this.craftSlots.startOpen(this.player);
         if (this.craftSlots instanceof MagneticCraftingTableBlockEntity craftingTable) {
-            craftingTable.addListener(this);
+            craftingTable.addListener(this.contentsChanged);
         }
 
-        this.addSlot(new ResultSlot(this.player, this.craftSlots, this.resultSlots, 0, 124, 35));
-        for (int row = 0; row < 3; ++row) {
-            for (int column = 0; column < 3; ++column) {
-                this.addSlot(new Slot(this.craftSlots, column + row * 3, 30 + column * 18, 17 + row * 18));
-            }
-        }
-        for (int row = 0; row < 3; ++row) {
-            for (int column = 0; column < 9; ++column) {
-                this.addSlot(new Slot(inventory, column + row * 9 + 9, 8 + column * 18, 84 + row * 18));
-            }
-        }
-        for (int column = 0; column < 9; ++column) {
-            this.addSlot(new Slot(inventory, column, 8 + column * 18, 142));
-        }
+        this.addResultSlot(this.player, 124, 35);
+        this.addCraftingGridSlots(30, 17);
+        this.addStandardInventorySlots(inventory, 8, 84);
 
         this.access.execute((level, pos) -> slotChangedCraftingGrid(this, level, this.player, this.craftSlots, this.resultSlots, null, false));
     }
 
     private static void slotChangedCraftingGrid(AbstractContainerMenu menu, Level level, Player player, CraftingContainer craftingContainer, ResultContainer resultContainer, @Nullable RecipeHolder<CraftingRecipe> recipeHint, boolean sendPacket) {
-        if (level.isClientSide) {
+        if (!(level instanceof ServerLevel serverLevel)) {
             return;
         }
 
         CraftingInput input = craftingContainer.asCraftInput();
         ServerPlayer serverPlayer = (ServerPlayer) player;
         ItemStack result = ItemStack.EMPTY;
-        Optional<RecipeHolder<CraftingRecipe>> recipe = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level, recipeHint);
+        Optional<RecipeHolder<CraftingRecipe>> recipe = serverLevel.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, serverLevel, recipeHint);
         if (recipe.isPresent()) {
             RecipeHolder<CraftingRecipe> recipeHolder = recipe.get();
             CraftingRecipe craftingRecipe = recipeHolder.value();
-            if (resultContainer.setRecipeUsed(level, serverPlayer, recipeHolder)) {
-                ItemStack assembled = craftingRecipe.assemble(input, level.registryAccess());
+            if (resultContainer.setRecipeUsed(serverPlayer, recipeHolder)) {
+                ItemStack assembled = craftingRecipe.assemble(input);
                 if (assembled.isItemEnabled(level.enabledFeatures())) {
                     result = assembled;
                 }
@@ -142,35 +130,14 @@ public class MagneticCraftingMenu extends RecipeBookMenu<CraftingInput, Crafting
     }
 
     @Override
-    public void containerChanged(Container container) {
-        this.slotsChanged(container);
-    }
-
-    @Override
     public void beginPlacingRecipe() {
         this.placingRecipe = true;
     }
 
     @Override
-    public void finishPlacingRecipe(RecipeHolder<CraftingRecipe> recipe) {
+    protected void finishPlacingRecipe(ServerLevel level, RecipeHolder<CraftingRecipe> recipe) {
         this.placingRecipe = false;
-        this.access.execute((level, pos) -> slotChangedCraftingGrid(this, level, this.player, this.craftSlots, this.resultSlots, recipe, true));
-    }
-
-    @Override
-    public void fillCraftSlotsStackedContents(StackedContents stackedContents) {
-        this.craftSlots.fillStackedContents(stackedContents);
-    }
-
-    @Override
-    public void clearCraftingContent() {
-        this.craftSlots.clearContent();
-        this.resultSlots.clearContent();
-    }
-
-    @Override
-    public boolean recipeMatches(RecipeHolder<CraftingRecipe> recipe) {
-        return recipe.value().matches(this.craftSlots.asCraftInput(), this.player.level());
+        slotChangedCraftingGrid(this, level, this.player, this.craftSlots, this.resultSlots, recipe, true);
     }
 
     @Override
@@ -178,7 +145,7 @@ public class MagneticCraftingMenu extends RecipeBookMenu<CraftingInput, Crafting
         super.removed(player);
         this.craftSlots.stopOpen(player);
         if (this.craftSlots instanceof MagneticCraftingTableBlockEntity craftingTable) {
-            craftingTable.removeListener(this);
+            craftingTable.removeListener(this.contentsChanged);
         }
     }
 
@@ -195,7 +162,7 @@ public class MagneticCraftingMenu extends RecipeBookMenu<CraftingInput, Crafting
             ItemStack stack = slot.getItem();
             original = stack.copy();
             if (index == RESULT_SLOT) {
-                this.access.execute((level, pos) -> stack.getItem().onCraftedBy(stack, level, player));
+                stack.getItem().onCraftedBy(stack, player);
                 if (!this.moveItemStackTo(stack, INV_SLOT_START, USE_ROW_SLOT_END, true)) {
                     return ItemStack.EMPTY;
                 }
@@ -231,32 +198,22 @@ public class MagneticCraftingMenu extends RecipeBookMenu<CraftingInput, Crafting
     }
 
     @Override
-    public int getResultSlotIndex() {
-        return RESULT_SLOT;
+    public Slot getResultSlot() {
+        return this.slots.get(RESULT_SLOT);
     }
 
     @Override
-    public int getGridWidth() {
-        return this.craftSlots.getWidth();
+    public List<Slot> getInputGridSlots() {
+        return this.slots.subList(CRAFT_SLOT_START, CRAFT_SLOT_END);
     }
 
     @Override
-    public int getGridHeight() {
-        return this.craftSlots.getHeight();
-    }
-
-    @Override
-    public int getSize() {
-        return CRAFT_SLOT_END;
-    }
-
-    @Override
-    public @NotNull RecipeBookType getRecipeBookType() {
+    public RecipeBookType getRecipeBookType() {
         return RecipeBookType.CRAFTING;
     }
 
     @Override
-    public boolean shouldMoveToInventory(int slot) {
-        return slot != this.getResultSlotIndex();
+    protected Player owner() {
+        return this.player;
     }
 }

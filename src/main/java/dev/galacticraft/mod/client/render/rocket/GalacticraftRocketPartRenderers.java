@@ -22,22 +22,27 @@
 
 package dev.galacticraft.mod.client.render.rocket;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.galacticraft.api.entity.rocket.render.RocketPartRendererRegistry;
+import dev.galacticraft.api.rocket.RocketData;
+import dev.galacticraft.api.rocket.RocketPartReference;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import java.util.Optional;
 import dev.galacticraft.impl.client.rocket.render.BakedModelRocketPartRenderer;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.content.GCRocketParts;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Items;
 
 public class GalacticraftRocketPartRenderers {
-    public static final ResourceLocation DEFAULT_CONE = Constant.id("models/misc/rocket_cone_basic.json");
-    public static final ResourceLocation ADVANCED_CONE = Constant.id("models/misc/rocket_cone_advanced.json");
-    public static final ResourceLocation SLOPED_CONE = Constant.id("models/misc/rocket_cone_sloped.json");
-    public static final ResourceLocation DEFAULT_BODY = Constant.id("models/misc/rocket_body.json");
-    public static final ResourceLocation DEFAULT_FIN = Constant.id("models/misc/rocket_fins.json");
-    public static final ResourceLocation DEFAULT_ENGINE = Constant.id("models/misc/rocket_engine.json");
-    public static final ResourceLocation BOOSTER_TIER_1 = Constant.id("models/misc/rocket_thruster_tier_1.json");
-    public static final ResourceLocation BOOSTER_TIER_2 = Constant.id("models/misc/rocket_thruster_tier_2.json");
+    public static final Identifier DEFAULT_CONE = Constant.id("models/misc/rocket_cone_basic.json");
+    public static final Identifier ADVANCED_CONE = Constant.id("models/misc/rocket_cone_advanced.json");
+    public static final Identifier SLOPED_CONE = Constant.id("models/misc/rocket_cone_sloped.json");
+    public static final Identifier DEFAULT_BODY = Constant.id("models/misc/rocket_body.json");
+    public static final Identifier DEFAULT_FIN = Constant.id("models/misc/rocket_fins.json");
+    public static final Identifier DEFAULT_ENGINE = Constant.id("models/misc/rocket_engine.json");
+    public static final Identifier BOOSTER_TIER_1 = Constant.id("models/misc/rocket_thruster_tier_1.json");
+    public static final Identifier BOOSTER_TIER_2 = Constant.id("models/misc/rocket_thruster_tier_2.json");
 
     public static void register() {
         RocketPartRendererRegistry.INSTANCE.register(GCRocketParts.TIER_1_CONE, new BakedModelRocketPartRenderer(DEFAULT_CONE));
@@ -46,8 +51,29 @@ public class GalacticraftRocketPartRenderers {
         RocketPartRendererRegistry.INSTANCE.register(GCRocketParts.TIER_1_BODY, new BakedModelRocketPartRenderer(DEFAULT_BODY));
         RocketPartRendererRegistry.INSTANCE.register(GCRocketParts.TIER_1_FIN, new BakedModelRocketPartRenderer(DEFAULT_FIN));
         RocketPartRendererRegistry.INSTANCE.register(GCRocketParts.TIER_1_ENGINE, new BakedModelRocketPartRenderer(DEFAULT_ENGINE));
-        RocketPartRendererRegistry.INSTANCE.register(GCRocketParts.STORAGE_UPGRADE, new BakedModelItemRocketPartRenderer(Items.CHEST.getDefaultInstance(), null));
+        RocketPartRendererRegistry.INSTANCE.register(GCRocketParts.STORAGE_UPGRADE, new BakedModelItemRocketPartRenderer(Items.CHEST.getDefaultInstance()));
         RocketPartRendererRegistry.INSTANCE.register(GCRocketParts.TIER_1_BOOSTER, new BakedModelRocketPartRenderer(BOOSTER_TIER_1));
         RocketPartRendererRegistry.INSTANCE.register(GCRocketParts.TIER_2_BOOSTER, new BakedModelRocketPartRenderer(BOOSTER_TIER_2));
+    }
+
+    public static void submit(PoseStack matrices, RocketData data, SubmitNodeCollector collector, int light, int overlay) {
+        matrices.pushPose();
+        submitPart(data.engine(), matrices, data, collector, light, overlay);
+        matrices.translate(0.0F, 0.5F, 0.0F);
+        submitPart(data.booster(), matrices, data, collector, light, overlay);
+        submitPart(data.fin(), matrices, data, collector, light, overlay);
+        matrices.translate(0.0F, 1.0F, 0.0F);
+        submitPart(data.body(), matrices, data, collector, light, overlay);
+        matrices.translate(0.0F, 1.75F, 0.0F);
+        submitPart(data.cone(), matrices, data, collector, light, overlay);
+        matrices.popPose();
+    }
+
+    private static void submitPart(Optional<? extends RocketPartReference<? extends dev.galacticraft.api.rocket.part.RocketPart<?, ?>>> part, PoseStack matrices, RocketData data,
+                                   SubmitNodeCollector collector, int light, int overlay) {
+        if (part.isEmpty()) return;
+        matrices.pushPose();
+        RocketPartRendererRegistry.INSTANCE.getRenderer(part.get().key()).submit(matrices, data, collector, light, overlay);
+        matrices.popPose();
     }
 }

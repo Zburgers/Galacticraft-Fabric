@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.block.decoration;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
 import dev.galacticraft.mod.content.block.entity.decoration.CannedFoodBlockEntity;
 import dev.galacticraft.mod.content.item.CannedFoodItem;
 import net.minecraft.core.BlockPos;
@@ -38,7 +40,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.shapes.BooleanOp;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -63,7 +65,7 @@ public class CannedFoodBlock extends Block implements EntityBlock {
             {{4, 0, 4}, {12, 0, 4}, {4, 0, 12}, {12, 0, 12}, {4, 8, 4}, {12, 8, 4}, {4, 8, 12}, {12, 8, 12}}
     };
 
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final IntegerProperty COUNT = IntegerProperty.create("count", 1, 8);
 
     public CannedFoodBlock(Properties properties) {
@@ -109,16 +111,6 @@ public class CannedFoodBlock extends Block implements EntityBlock {
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock())) {
-            if (level.getBlockEntity(pos) instanceof CannedFoodBlockEntity blockEntity) {
-                blockEntity.dropStoredCans(level, pos);
-            }
-            super.onRemove(state, level, pos, newState, moved);
-        }
-    }
-
-    @Override
     protected boolean canSurvive(BlockState blockState, LevelReader levelReader, BlockPos blockPos) {
         BlockPos below = blockPos.below();
         BlockState belowState = levelReader.getBlockState(below);
@@ -126,15 +118,16 @@ public class CannedFoodBlock extends Block implements EntityBlock {
     }
 
     @Override
-    protected BlockState updateShape(BlockState blockState, Direction direction, BlockState neighborState, LevelAccessor levelAccessor, BlockPos blockPos, BlockPos neighborPos) {
+    protected BlockState updateShape(BlockState blockState, LevelReader levelAccessor, ScheduledTickAccess ticks, BlockPos blockPos,
+                                    Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
         if (!blockState.canSurvive(levelAccessor, blockPos)) {
             return AIR.defaultBlockState();
         }
-        return super.updateShape(blockState, direction, neighborState, levelAccessor, blockPos, neighborPos);
+        return super.updateShape(blockState, levelAccessor, ticks, blockPos, direction, neighborPos, neighborState, random);
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader levelReader, BlockPos pos, BlockState state) {
+    public ItemStack getCloneItemStack(LevelReader levelReader, BlockPos pos, BlockState state, boolean includeData) {
         if (levelReader.getBlockEntity(pos) instanceof CannedFoodBlockEntity blockEntity) {
             for (ItemStack stack : blockEntity.getCanContents()) {
                 if (CannedFoodItem.getSize(stack) > 0) {

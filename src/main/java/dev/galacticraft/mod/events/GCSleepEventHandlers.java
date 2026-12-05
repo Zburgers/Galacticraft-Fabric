@@ -30,7 +30,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionResult;
+import net.fabricmc.fabric.api.util.EventResult;
+import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -45,17 +46,16 @@ public class GCSleepEventHandlers {
         EntitySleepEvents.ALLOW_SETTING_SPAWN.register(GCSleepEventHandlers::allowSettingSpawn);
         EntitySleepEvents.MODIFY_SLEEPING_DIRECTION.register(GCSleepEventHandlers::changeSleepPosition);
         EntitySleepEvents.ALLOW_SLEEPING.register(GCSleepEventHandlers::sleepInSpace);
-        EntitySleepEvents.ALLOW_SLEEP_TIME.register(GCSleepEventHandlers::canCryoSleep);
         EntitySleepEvents.STOP_SLEEPING.register(GCSleepEventHandlers::onWakeFromCryoSleep);
     }
 
-    public static InteractionResult allowCryogenicSleep(LivingEntity entity, BlockPos sleepingPos, BlockState state, boolean vanillaResult) {
+    public static EventResult allowCryogenicSleep(LivingEntity entity, BlockPos sleepingPos, BlockState state, boolean vanillaResult) {
         if (state.getBlock() instanceof CryogenicChamberPart && !state.getValue(CryogenicChamberPart.TOP)) {
             return entity.isInCryoSleep()
-                    ? InteractionResult.SUCCESS
-                    : InteractionResult.PASS;
+                    ? EventResult.ALLOW
+                    : EventResult.PASS;
         }
-        return InteractionResult.PASS;
+        return EventResult.PASS;
     }
 
     public static boolean allowSettingSpawn(Player player, BlockPos sleepingPos) {
@@ -77,16 +77,10 @@ public class GCSleepEventHandlers {
         Level level = player.level();
         if (!level.isBreathable(sleepingPos) && level.getBlockState(sleepingPos).getBlock() instanceof BedBlock) {
             player.sendSystemMessage(Component.translatable(Translations.Chat.BED_FAIL));
-            return Player.BedSleepingProblem.NOT_POSSIBLE_HERE;
+            return Player.BedSleepingProblem.OTHER_PROBLEM;
         }
 
         return null;
-    }
-
-    public static InteractionResult canCryoSleep(Player player, BlockPos sleepingPos, boolean vanillaResult) {
-        return player.isInCryoSleep() || vanillaResult
-                ? InteractionResult.SUCCESS
-                : InteractionResult.PASS;
     }
 
     public static void onWakeFromCryoSleep(LivingEntity entity, BlockPos sleepingPos) {
@@ -103,9 +97,9 @@ public class GCSleepEventHandlers {
             }
 
             ServerPlayer serverPlayer = (ServerPlayer) entity;
-            if (!(serverPlayer.getRespawnDimension() == level.dimension() && basePos.equals(serverPlayer.getRespawnPosition()))) {
-                boolean forceRespawn = false;
-                serverPlayer.setRespawnPosition(level.dimension(), basePos, angle, forceRespawn, true);
+            var config = new ServerPlayer.RespawnConfig(LevelData.RespawnData.of(level.dimension(), basePos, angle, 0), false);
+            if (!config.isSamePosition(serverPlayer.getRespawnConfig())) {
+                serverPlayer.setRespawnPosition(config, true);
             }
         }
     }

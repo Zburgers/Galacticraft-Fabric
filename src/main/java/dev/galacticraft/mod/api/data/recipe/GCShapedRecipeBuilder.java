@@ -27,10 +27,10 @@ import com.google.common.collect.Maps;
 import dev.galacticraft.mod.recipe.ShapedCompressingRecipe;
 import net.minecraft.data.recipes.RecipeBuilder;
 import net.minecraft.data.recipes.RecipeCategory;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapedRecipe;
@@ -71,9 +71,6 @@ public class GCShapedRecipeBuilder extends GCRecipeBuilder<GCShapedRecipeBuilder
         return this;
     }
 
-    public GCShapedRecipeBuilder define(Character character, TagKey<Item> tagKey) {
-        return this.define(character, Ingredient.of(tagKey));
-    }
 
     public GCShapedRecipeBuilder define(Character character, ItemLike itemLike) {
         return this.define(character, Ingredient.of(itemLike));
@@ -100,18 +97,18 @@ public class GCShapedRecipeBuilder extends GCRecipeBuilder<GCShapedRecipeBuilder
     }
 
     @Override
-    public Recipe<?> createRecipe(ResourceLocation id) {
+    public Recipe<?> createRecipe(Identifier id) {
         String groupName = Objects.requireNonNullElse(this.group, "");
         ShapedRecipePattern shapedRecipePattern = this.ensureValid(id);
         ItemStack itemStack = new ItemStack(this.result, this.count);
         if (this.category != null) {
-            return new ShapedRecipe(groupName, RecipeBuilder.determineBookCategory(this.category), shapedRecipePattern, itemStack, true);
+            return new ShapedRecipe(RecipeBuilder.createCraftingCommonInfo(true), RecipeBuilder.createCraftingBookInfo(this.category, groupName), shapedRecipePattern, ItemStackTemplate.fromNonEmptyStack(itemStack));
         } else {
             return new ShapedCompressingRecipe(groupName, shapedRecipePattern, itemStack, this.time);
         }
     }
 
-    private ShapedRecipePattern ensureValid(ResourceLocation resourceLocation) {
+    private ShapedRecipePattern ensureValid(Identifier resourceLocation) {
         if (this.criteria.isEmpty()) {
             throw new IllegalStateException("No way of obtaining recipe " + resourceLocation);
         } else {

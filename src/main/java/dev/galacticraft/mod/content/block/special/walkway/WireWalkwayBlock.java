@@ -22,6 +22,10 @@
 
 package dev.galacticraft.mod.content.block.special.walkway;
 
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import dev.galacticraft.mod.api.block.FluidLoggable;
 import dev.galacticraft.mod.api.block.WireBlock;
 import dev.galacticraft.mod.api.block.entity.Connected;
@@ -65,7 +69,7 @@ public class WireWalkwayBlock extends WireBlock implements AbstractWalkwayBlock,
     }
 
     @Override
-    protected @NotNull VoxelShape getOcclusionShape(BlockState state, BlockGetter world, BlockPos pos) {
+    protected @NotNull VoxelShape getOcclusionShape(BlockState state) {
         return Shapes.empty();
     }
 
@@ -78,9 +82,10 @@ public class WireWalkwayBlock extends WireBlock implements AbstractWalkwayBlock,
     }
 
     @Override
-    public @NotNull BlockState updateShape(BlockState blockState, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos blockPos, BlockPos neighborPos) {
-        FluidLoggable.tryScheduleFluidTick(level, blockState, blockPos);
-        return super.updateShape(blockState, direction, neighborState, level, blockPos, neighborPos);
+    public @NotNull BlockState updateShape(BlockState blockState, LevelReader level, ScheduledTickAccess ticks, BlockPos blockPos,
+                                    Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+        FluidLoggable.tryScheduleFluidTick(level, ticks, blockState, blockPos);
+        return super.updateShape(blockState, level, ticks, blockPos, direction, neighborPos, neighborState, random);
     }
 
     @Override
@@ -89,9 +94,9 @@ public class WireWalkwayBlock extends WireBlock implements AbstractWalkwayBlock,
     }
 
     @Override
-    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        super.entityInside(state, level, pos, entity);
-        FluidLoggable.entityInside(state, level, pos, entity);
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean precise) {
+        super.entityInside(state, level, pos, entity, effects, precise);
+        FluidLoggable.entityInside(state, level, pos, entity, effects, precise);
     }
 
     @Override

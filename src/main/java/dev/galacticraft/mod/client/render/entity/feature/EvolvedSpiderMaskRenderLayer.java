@@ -23,79 +23,54 @@
 package dev.galacticraft.mod.client.render.entity.feature;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.galacticraft.mod.Constant;
-import dev.galacticraft.mod.content.entity.evolved.EvolvedSpiderEntity;
-import net.minecraft.client.model.HierarchicalModel;
-import net.minecraft.client.model.SpiderModel;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartNames;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import org.jetbrains.annotations.Nullable;
 
-public class EvolvedSpiderMaskRenderLayer<T extends EvolvedSpiderEntity, M extends SpiderModel<T>> extends RenderLayer<T, M> {
-    private static final ResourceLocation TEXTURE = Constant.id(Constant.GearTexture.SPIDER_GEAR);
-    private final @Nullable ModelPart head;
-    private final @Nullable ModelPart mask;
-    private final @Nullable ModelPart body;
-    private final @Nullable ModelPart pipe;
+public class EvolvedSpiderMaskRenderLayer<S extends LivingEntityRenderState, M extends EntityModel<? super S>> extends RenderLayer<S, M> {
+    private static final Identifier TEXTURE = Constant.id(Constant.GearTexture.SPIDER_GEAR);
+    private final ModelPart mask;
+    private final ModelPart pipe;
 
-    public EvolvedSpiderMaskRenderLayer(RenderLayerParent<T, M> context) {
+    public EvolvedSpiderMaskRenderLayer(RenderLayerParent<S, M> context) {
         super(context);
-        if (context.getModel() instanceof HierarchicalModel<?> model) {
-            this.head = model.root().getChild(PartNames.HEAD);
-            this.body = model.root().getChild("body1");
-        } else {
-            this.head = null;
-            this.mask = null;
-            this.body = null;
-            this.pipe = null;
-            return;
-        }
-
         MeshDefinition meshDefinition = new MeshDefinition();
         PartDefinition partDefinition = meshDefinition.getRoot();
-        if (this.head != null) {
-            partDefinition.addOrReplaceChild(Constant.ModelPartName.OXYGEN_MASK, CubeListBuilder.create().texOffs(0, 0).addBox(-5.0F, -9.0F, -5.0F, 10, 10, 10, CubeDeformation.NONE), PartPose.ZERO);
-        }
-        if (this.body != null) {
-            partDefinition.addOrReplaceChild(Constant.ModelPartName.OXYGEN_PIPE, CubeListBuilder.create().texOffs(40, 3).addBox(-2.0F, -14.0F, 4.0F, 4, 11, 6, CubeDeformation.NONE), PartPose.ZERO);
-        }
+        partDefinition.addOrReplaceChild(Constant.ModelPartName.OXYGEN_MASK, CubeListBuilder.create().texOffs(0, 0).addBox(-5.0F, -9.0F, -5.0F, 10, 10, 10, CubeDeformation.NONE), PartPose.ZERO);
+        partDefinition.addOrReplaceChild(Constant.ModelPartName.OXYGEN_PIPE, CubeListBuilder.create().texOffs(40, 3).addBox(-2.0F, -14.0F, 4.0F, 4, 11, 6, CubeDeformation.NONE), PartPose.ZERO);
 
-        ModelPart modelRoot = partDefinition.bake(64, 32);
-        this.mask = this.head != null ? modelRoot.getChild(Constant.ModelPartName.OXYGEN_MASK) : null;
-        this.pipe = this.body != null ? modelRoot.getChild(Constant.ModelPartName.OXYGEN_PIPE) : null;
+        ModelPart modelRoot = LayerDefinition.create(meshDefinition, 64, 32).bakeRoot();
+        this.mask = modelRoot.getChild(Constant.ModelPartName.OXYGEN_MASK);
+        this.pipe = modelRoot.getChild(Constant.ModelPartName.OXYGEN_PIPE);
     }
 
     @Override
-    public void render(PoseStack matrices, MultiBufferSource vertexConsumers, int light, T entity, float limbAngle, float limbDistance, float tickDelta, float animationProgress, float headYaw, float headPitch) {
-        VertexConsumer vertexConsumer = vertexConsumers.getBuffer(RenderType.entityCutoutNoCull(this.getTextureLocation(entity), true));
-
-        if (this.mask != null && entity.galacticraft$hasMask()) {
-            this.mask.copyFrom(this.head);
-            this.mask.xRot += Mth.HALF_PI;
-            this.mask.render(matrices, vertexConsumer, light, OverlayTexture.NO_OVERLAY);
+    public void submit(PoseStack matrices, SubmitNodeCollector collector, int light, S state, float headYaw, float headPitch) {
+        OxygenGearRenderState gear = OxygenGearRenderState.get(state);
+        ModelPart root = this.getParentModel().root();
+        RenderType type = RenderTypes.entityCutout(TEXTURE);
+        if (gear.mask() && root.hasChild(PartNames.HEAD)) {
+            ModelPart head = root.getChild(PartNames.HEAD);
+            OxygenGearModelPart.submit(collector, matrices, type, light, head, this.mask, head.xRot + Mth.HALF_PI);
         }
-        if (this.pipe != null && entity.galacticraft$hasGear()) {
-            this.pipe.copyFrom(this.body);
-            this.pipe.xRot += Mth.HALF_PI;
-            this.pipe.render(matrices, vertexConsumer, light, OverlayTexture.NO_OVERLAY);
+        if (gear.gear() && root.hasChild("body1")) {
+            ModelPart body = root.getChild("body1");
+            OxygenGearModelPart.submit(collector, matrices, type, light, body, this.pipe, body.xRot + Mth.HALF_PI);
         }
-    }
-
-    @Override
-    protected ResourceLocation getTextureLocation(T entity) {
-        return TEXTURE;
     }
 }

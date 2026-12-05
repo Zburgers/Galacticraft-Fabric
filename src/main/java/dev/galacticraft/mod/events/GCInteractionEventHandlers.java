@@ -40,14 +40,13 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.animal.Parrot;
-import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.animal.parrot.Parrot;
+import net.minecraft.world.entity.animal.wolf.Wolf;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
@@ -62,29 +61,29 @@ public class GCInteractionEventHandlers {
         UseEntityCallback.EVENT.register(GCInteractionEventHandlers::onPlayerUseEntity);
     }
 
-    public static InteractionResultHolder<ItemStack> onPlayerUseItem(Player player, Level level, InteractionHand hand) {
+    public static InteractionResult onPlayerUseItem(Player player, Level level, InteractionHand hand) {
         ItemStack itemStack = player.getItemInHand(hand);
         if (CannedFoodItem.canAddToCan(itemStack.getItem())) {
             if (player.isCreative()) {
-                return InteractionResultHolder.pass(itemStack);
+                return InteractionResult.PASS;
             } else if (cannotEatWithMask(player) || cannotEatInNoAtmosphere(player, level)) {
-                return InteractionResultHolder.fail(itemStack);
+                return InteractionResult.FAIL;
             }
         }
         if (CannedFoodItem.isCannedFoodItem(itemStack)) {
             if (!player.galacticraft$hasMask() && cannotEatInNoAtmosphere(player, level)) {
-                return InteractionResultHolder.fail(itemStack);
+                return InteractionResult.FAIL;
             }
         }
-        return InteractionResultHolder.pass(itemStack);
+        return InteractionResult.PASS;
     }
 
     public static InteractionResult onPlayerUseEntity(Player player, Level level, InteractionHand hand, Entity entity, @Nullable EntityHitResult hitResult) {
-        if (entity instanceof TamableAnimal animal && animal.isTame() && animal.isOwnedBy(player) && animal.getType().is(GCEntityTypeTags.HAS_PET_INVENTORY)) {
+        if (entity instanceof TamableAnimal animal && animal.isTame() && animal.isOwnedBy(player) && animal.is(GCEntityTypeTags.HAS_PET_INVENTORY)) {
             ItemStack itemStack = player.getItemInHand(hand);
             if (player.isSecondaryUseActive() || player.isSpectator()) {
                 ((PetInventoryOpener) player).galacticraft$sendOpenPetInventory(animal.getId());
-                return InteractionResult.SUCCESS_NO_ITEM_USED;
+                return InteractionResult.SUCCESS.withoutItem();
             } else if (itemStack.getItem() instanceof Accessory) {
                 return equipAccessory(player, level, hand, animal, itemStack);
             } else if (animal instanceof Parrot parrot) {
@@ -113,7 +112,7 @@ public class GCInteractionEventHandlers {
                 ItemStack itemStack4 = player.isCreative() ? itemStack.copy() : itemStack.copyAndClear();
                 inv.setItem(slot, itemStack4);
                 player.setItemInHand(hand, itemStack3);
-                return InteractionResult.sidedSuccess(level.isClientSide());
+                return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
             }
         }
         return InteractionResult.PASS;
@@ -143,7 +142,7 @@ public class GCInteractionEventHandlers {
                 if (!player.isCreative()) {
                     CannedFoodItem.removeOne(itemStack);
                 }
-                return InteractionResult.sidedSuccess(level.isClientSide());
+                return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
             }
         }
         return InteractionResult.PASS;
@@ -170,7 +169,7 @@ public class GCInteractionEventHandlers {
             if (player.isCreative() || !parrot.isInvulnerable()) {
                 parrot.hurt(parrot.damageSources().playerAttack(player), Float.MAX_VALUE);
             }
-            return InteractionResult.sidedSuccess(level.isClientSide());
+            return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
         }
         return InteractionResult.PASS;
     }
@@ -178,7 +177,7 @@ public class GCInteractionEventHandlers {
     private static boolean cannotEatInNoAtmosphere(Player player, Level level) {
         Vec3 eyePos = player.getEyePosition();
         if (Galacticraft.CONFIG.cannotEatInNoAtmosphere() && !level.getDefaultBreathable() && !level.isBreathable(new BlockPos((int) Math.floor(eyePos.x), (int) Math.floor(eyePos.y), (int) Math.floor(eyePos.z)))) {
-            player.displayClientMessage(Component.translatable(Translations.Chat.CANNOT_EAT_IN_NO_ATMOSPHERE).withStyle(Constant.Text.RED_STYLE), true);
+            player.sendOverlayMessage(Component.translatable(Translations.Chat.CANNOT_EAT_IN_NO_ATMOSPHERE).withStyle(Constant.Text.RED_STYLE));
             return true;
         }
         return false;
@@ -187,7 +186,7 @@ public class GCInteractionEventHandlers {
     private static boolean cannotFeedInNoAtmosphere(Player player, Level level, LivingEntity entity) {
         Vec3 eyePos = entity.getEyePosition();
         if (Galacticraft.CONFIG.cannotEatInNoAtmosphere() && !level.getDefaultBreathable() && !level.isBreathable(new BlockPos((int) Math.floor(eyePos.x), (int) Math.floor(eyePos.y), (int) Math.floor(eyePos.z)))) {
-            player.displayClientMessage(Component.translatable(Translations.Chat.CANNOT_FEED_IN_NO_ATMOSPHERE).withStyle(Constant.Text.RED_STYLE), true);
+            player.sendOverlayMessage(Component.translatable(Translations.Chat.CANNOT_FEED_IN_NO_ATMOSPHERE).withStyle(Constant.Text.RED_STYLE));
             return true;
         }
         return false;
@@ -195,7 +194,7 @@ public class GCInteractionEventHandlers {
 
     private static boolean cannotEatWithMask(Player player) {
         if (Galacticraft.CONFIG.cannotEatWithMask() && player.galacticraft$hasMask()) {
-            player.displayClientMessage(Component.translatable(Translations.Chat.CANNOT_EAT_WITH_MASK).withStyle(Constant.Text.RED_STYLE), true);
+            player.sendOverlayMessage(Component.translatable(Translations.Chat.CANNOT_EAT_WITH_MASK).withStyle(Constant.Text.RED_STYLE));
             return true;
         }
         return false;
@@ -203,7 +202,7 @@ public class GCInteractionEventHandlers {
 
     private static boolean cannotFeedWithMask(Player player, LivingEntity entity) {
         if (Galacticraft.CONFIG.cannotEatWithMask() && entity.galacticraft$hasMask()) {
-            player.displayClientMessage(Component.translatable(Translations.Chat.CANNOT_FEED_WITH_MASK).withStyle(Constant.Text.RED_STYLE), true);
+            player.sendOverlayMessage(Component.translatable(Translations.Chat.CANNOT_FEED_WITH_MASK).withStyle(Constant.Text.RED_STYLE));
             return true;
         }
         return false;

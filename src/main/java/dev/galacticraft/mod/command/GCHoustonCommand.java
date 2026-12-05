@@ -69,15 +69,18 @@ public class GCHoustonCommand {
             PROMPT_EXPIRY.removeInt(uuid);
 
             ServerLevel overworld = context.getSource().getServer().overworld();
-            BlockPos pos = player.getRespawnPosition();
-            if (pos == null) pos = overworld.getSharedSpawnPos();
+            var respawn = player.getRespawnConfig();
+            BlockPos pos = respawn != null && respawn.respawnData().dimension().equals(overworld.dimension())
+                    ? respawn.respawnData().pos() : overworld.getRespawnData().pos();
 
             player.teleportTo(overworld,
                     pos.getX() + 0.5,
                     pos.getY(),
                     pos.getZ() + 0.5,
+                    java.util.Set.of(),
                     player.getYRot(),
-                    player.getXRot());
+                    player.getXRot(),
+                    true);
 
             context.getSource().sendSuccess(() -> Component.translatable(Translations.GcHouston.SUCCESS).setStyle(Constant.Text.GREEN_STYLE), true);
         } else {

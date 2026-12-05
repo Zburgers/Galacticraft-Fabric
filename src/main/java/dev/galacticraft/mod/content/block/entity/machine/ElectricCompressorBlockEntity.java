@@ -50,7 +50,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.state.BlockState;
@@ -72,7 +71,7 @@ public class ElectricCompressorBlockEntity extends BasicRecipeMachineBlockEntity
                             .pos(8, 62)
                             .capacity(1)
                             .filter(ResourceFilters.CAN_EXTRACT_ENERGY)
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.ENERGY))
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.ENERGY))
                     )
                     .add3x3Grid(TransferType.INPUT, GRID_X, GRID_Y)
                     .add(ItemResourceSlot.builder(TransferType.OUTPUT)
@@ -104,7 +103,7 @@ public class ElectricCompressorBlockEntity extends BasicRecipeMachineBlockEntity
         if (recipe != null && this.getState().isActive()) {
             int maxProgress = this.getProcessingTime(recipe);
             if (this.getProgress() % (maxProgress / 5) == 0 && this.getProgress() > maxProgress / 2) {
-                level.playSound(null, this.getBlockPos(), SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.5F, level.random.nextFloat() * 0.1F + 0.9F);
+                level.playSound(null, this.getBlockPos(), SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.5F, level.getRandom().nextFloat() * 0.1F + 0.9F);
             }
         }
         return super.tick(level, pos, state, profiler);

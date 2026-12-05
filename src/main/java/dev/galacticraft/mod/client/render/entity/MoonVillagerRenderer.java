@@ -30,18 +30,31 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.state.VillagerRenderState;
+import net.minecraft.resources.Identifier;
 
 @Environment(EnvType.CLIENT)
-public class MoonVillagerRenderer extends MobRenderer<MoonVillagerEntity, MoonVillagerModel> {
-    private static final ResourceLocation TEXTURE = Constant.id(Constant.EntityTexture.MOON_VILLAGER);
+public class MoonVillagerRenderer extends MobRenderer<MoonVillagerEntity, VillagerRenderState, MoonVillagerModel> {
+    private static final Identifier TEXTURE = Constant.id(Constant.EntityTexture.MOON_VILLAGER);
 
     public MoonVillagerRenderer(EntityRendererProvider.Context context) {
         super(context, new MoonVillagerModel(context.bakeLayer(GCEntityModelLayer.MOON_VILLAGER)), 0.5f);
     }
 
     @Override
-    public ResourceLocation getTextureLocation(MoonVillagerEntity entity) {
+    public Identifier getTextureLocation(VillagerRenderState state) {
         return TEXTURE;
+    }
+
+    @Override
+    public VillagerRenderState createRenderState() {
+        return new VillagerRenderState();
+    }
+
+    @Override
+    public void extractRenderState(MoonVillagerEntity entity, VillagerRenderState state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        state.isUnhappy = entity.getUnhappyCounter() > 0;
+        state.villagerData = entity.getVillagerData();
     }
 }

@@ -24,9 +24,9 @@ package dev.galacticraft.mod.api.data.recipe;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.data.recipes.RecipeCategory;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.BlastingRecipe;
 import net.minecraft.world.item.crafting.CampfireCookingRecipe;
@@ -77,11 +77,11 @@ public class GCCookingRecipeBuilder extends GCRecipeBuilder<GCCookingRecipeBuild
     }
 
     @Override
-    public Recipe<?> createRecipe(ResourceLocation id) {
+    public Recipe<?> createRecipe(Identifier id) {
         this.ensureValid(id);
         String groupName = Objects.requireNonNullElse(this.group, "");
-        ItemStack itemStack = new ItemStack(this.result, this.count);
-        return this.factory.create(groupName, this.bookCategory, this.ingredient, itemStack, this.experience, this.cookingTime);
+        ItemStackTemplate itemStack = new ItemStackTemplate(this.result, this.count);
+        return this.factory.create(new Recipe.CommonInfo(true), new AbstractCookingRecipe.CookingBookInfo(this.bookCategory, groupName), this.ingredient, itemStack, this.experience, this.cookingTime);
     }
 
     private static CookingBookCategory determineSmeltingRecipeCategory(ItemLike itemLike) {
@@ -102,19 +102,19 @@ public class GCCookingRecipeBuilder extends GCRecipeBuilder<GCCookingRecipeBuild
     }
 
     private static CookingBookCategory determineRecipeCategory(RecipeSerializer<? extends AbstractCookingRecipe> recipeSerializer, ItemLike itemLike) {
-        if (recipeSerializer == RecipeSerializer.SMELTING_RECIPE) {
+        if (recipeSerializer == SmeltingRecipe.SERIALIZER) {
             return GCCookingRecipeBuilder.determineSmeltingRecipeCategory(itemLike);
         }
-        if (recipeSerializer == RecipeSerializer.BLASTING_RECIPE) {
+        if (recipeSerializer == BlastingRecipe.SERIALIZER) {
             return GCCookingRecipeBuilder.determineBlastingRecipeCategory(itemLike);
         }
-        if (recipeSerializer == RecipeSerializer.SMOKING_RECIPE || recipeSerializer == RecipeSerializer.CAMPFIRE_COOKING_RECIPE) {
+        if (recipeSerializer == SmokingRecipe.SERIALIZER || recipeSerializer == CampfireCookingRecipe.SERIALIZER) {
             return CookingBookCategory.FOOD;
         }
         throw new IllegalStateException("Unknown cooking recipe type");
     }
 
-    private void ensureValid(ResourceLocation resourceLocation) {
+    private void ensureValid(Identifier resourceLocation) {
         if (this.criteria.isEmpty()) {
             throw new IllegalStateException("No way of obtaining recipe " + String.valueOf(resourceLocation));
         }

@@ -29,7 +29,7 @@ import dev.galacticraft.mod.content.block.entity.machine.OxygenCompressorBlockEn
 import dev.galacticraft.mod.util.DrawableUtil;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -46,11 +46,11 @@ public class OxygenCompressorScreen extends MachineScreen<OxygenCompressorBlockE
     }
 
     @Override
-    protected void renderMachineBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    protected void renderMachineBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.renderMachineBackground(graphics, mouseX, mouseY, delta);
         if (this.menu.state.isActive()) {
             int height = -(int) (System.currentTimeMillis() % 2250) / 125;
-            DrawableUtil.drawProgressTexture(graphics.pose(), this.leftPos + 93, this.topPos + 64, 187, 18, -11, height);
+            DrawableUtil.drawProgressTexture(graphics, Constant.ScreenTexture.OXYGEN_COMPRESSOR_SCREEN, this.leftPos + 93, this.topPos + 64, 187, 18, -11, height);
         }
     }
 }

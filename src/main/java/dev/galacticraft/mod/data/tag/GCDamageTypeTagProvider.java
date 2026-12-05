@@ -24,8 +24,8 @@ package dev.galacticraft.mod.data.tag;
 
 import dev.galacticraft.mod.content.entity.damage.GCDamageTypes;
 import dev.galacticraft.mod.tag.GCDamageTypeTags;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.DamageTypeTags;
@@ -33,49 +33,49 @@ import net.minecraft.world.damagesource.DamageType;
 
 import java.util.concurrent.CompletableFuture;
 
-public class GCDamageTypeTagProvider extends FabricTagProvider<DamageType> {
-    public GCDamageTypeTagProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> completableFuture) {
+public class GCDamageTypeTagProvider extends FabricTagsProvider<DamageType> {
+    public GCDamageTypeTagProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> completableFuture) {
         super(output, Registries.DAMAGE_TYPE, completableFuture);
     }
 
     @Override
     protected void addTags(HolderLookup.Provider arg) {
-        this.tag(DamageTypeTags.BYPASSES_ARMOR)
+        this.builder(DamageTypeTags.BYPASSES_ARMOR)
                 .add(GCDamageTypes.SUFFOCATION);
 
-        this.tag(DamageTypeTags.BYPASSES_WOLF_ARMOR)
+        this.builder(DamageTypeTags.BYPASSES_WOLF_ARMOR)
                 .add(GCDamageTypes.SUFFOCATION);
 
-        this.tag(DamageTypeTags.IS_PROJECTILE)
+        this.builder(DamageTypeTags.IS_PROJECTILE)
                 .add(GCDamageTypes.METEOR_STRIKE);
 
-        this.tag(DamageTypeTags.IS_DROWNING)
+        this.builder(DamageTypeTags.IS_DROWNING)
                 .add(GCDamageTypes.SUFFOCATION);
 
-        this.tag(DamageTypeTags.NO_IMPACT)
+        this.builder(DamageTypeTags.NO_IMPACT)
                 .add(GCDamageTypes.VINE_POISON)
                 .add(GCDamageTypes.SUFFOCATION)
                 .add(GCDamageTypes.SULFURIC_ACID);
 
-        this.tag(DamageTypeTags.NO_KNOCKBACK)
+        this.builder(DamageTypeTags.NO_KNOCKBACK)
                 .add(GCDamageTypes.VINE_POISON)
                 .add(GCDamageTypes.SUFFOCATION)
                 .add(GCDamageTypes.SULFURIC_ACID);
 
-        this.tag(DamageTypeTags.ALWAYS_KILLS_ARMOR_STANDS)
+        this.builder(DamageTypeTags.ALWAYS_KILLS_ARMOR_STANDS)
                 .add(GCDamageTypes.METEOR_STRIKE)
                 .add(GCDamageTypes.SULFURIC_ACID);
 
-        this.tag(DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES)
+        this.builder(DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES)
                 .add(GCDamageTypes.VINE_POISON)
                 .add(GCDamageTypes.SULFURIC_ACID);
 
-        this.tag(DamageTypeTags.WITHER_IMMUNE_TO)
+        this.builder(DamageTypeTags.WITHER_IMMUNE_TO)
                 .add(GCDamageTypes.VINE_POISON)
                 .add(GCDamageTypes.SUFFOCATION)
                 .add(GCDamageTypes.SULFURIC_ACID);
 
-        this.tag(GCDamageTypeTags.IS_METEOR)
+        this.builder(GCDamageTypeTags.IS_METEOR)
                 .add(GCDamageTypes.METEOR_STRIKE);
     }
 }

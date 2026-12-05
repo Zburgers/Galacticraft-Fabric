@@ -23,7 +23,7 @@
 package dev.galacticraft.mod.accessor;
 
 import dev.galacticraft.api.rocket.RocketData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 public interface ServerPlayerAccessor {
@@ -46,7 +46,7 @@ public interface ServerPlayerAccessor {
     /**
      * Dimension stored in this player's NBT when they were loaded.
      */
-    default @Nullable ResourceLocation galacticraft$getSavedLoginDimension() {
+    default @Nullable Identifier galacticraft$getSavedLoginDimension() {
         throw new RuntimeException("This must be overridden!");
     }
 

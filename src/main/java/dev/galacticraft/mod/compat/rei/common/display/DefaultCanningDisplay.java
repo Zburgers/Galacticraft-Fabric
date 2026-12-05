@@ -26,10 +26,13 @@ import dev.galacticraft.mod.compat.rei.common.GalacticraftREIServerPlugin;
 import dev.galacticraft.mod.content.item.CannedFoodItem;
 import dev.galacticraft.mod.content.item.GCItems;
 import me.shedaniel.rei.api.common.category.CategoryIdentifier;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import me.shedaniel.rei.api.common.display.DisplaySerializer;
 import me.shedaniel.rei.api.common.display.basic.BasicDisplay;
 import me.shedaniel.rei.api.common.entry.EntryIngredient;
 import me.shedaniel.rei.api.common.util.EntryIngredients;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -38,19 +41,29 @@ import java.util.List;
 import java.util.Optional;
 
 public class DefaultCanningDisplay extends BasicDisplay {
-    public static final BasicDisplay.Serializer<DefaultCanningDisplay> SERIALIZER = BasicDisplay.Serializer.ofSimple(DefaultCanningDisplay::createRaw);
+    public static final DisplaySerializer<DefaultCanningDisplay> SERIALIZER = REIDisplayCodecs.serializer(
+            RecordCodecBuilder.mapCodec(instance -> instance.group(
+                    REIDisplayCodecs.INGREDIENTS.fieldOf("inputs").forGetter(DefaultCanningDisplay::getInputEntries),
+                    REIDisplayCodecs.INGREDIENTS.fieldOf("outputs").forGetter(DefaultCanningDisplay::getOutputEntries),
+                    Identifier.CODEC.optionalFieldOf("recipe").forGetter(DefaultCanningDisplay::getDisplayLocation)
+            ).apply(instance, DefaultCanningDisplay::new)));
+
+    @Override
+    public DisplaySerializer<DefaultCanningDisplay> getSerializer() {
+        return SERIALIZER;
+    }
 
     public DefaultCanningDisplay(ItemStack output) {
         super(getInputs(output), Collections.singletonList(EntryIngredients.of(output)), Optional.empty());
     }
 
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-    public DefaultCanningDisplay(List<EntryIngredient> inputs, List<EntryIngredient> outputs, Optional<ResourceLocation> location) {
+    public DefaultCanningDisplay(List<EntryIngredient> inputs, List<EntryIngredient> outputs, Optional<Identifier> location) {
         super(inputs, outputs, location);
     }
 
     @SuppressWarnings("OptionalUsedAsFieldOrParameterType")
-    public static DefaultCanningDisplay createRaw(List<EntryIngredient> inputs, List<EntryIngredient> outputs, Optional<ResourceLocation> location) {
+    public static DefaultCanningDisplay createRaw(List<EntryIngredient> inputs, List<EntryIngredient> outputs, Optional<Identifier> location) {
         return new DefaultCanningDisplay(inputs, outputs, location);
     }
 

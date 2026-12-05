@@ -37,11 +37,6 @@ public class MoonShrubsBlock extends BushBlock {
 
     @NotNull
     @Override
-    protected MapCodec<? extends BushBlock> codec() {
-        return simpleCodec(MoonShrubsBlock::new);
-    }
-
-    @Override
     protected boolean mayPlaceOn(BlockState state, BlockGetter world, BlockPos pos) {
         return state.is(GCBlocks.MOON_MOSS);
     }

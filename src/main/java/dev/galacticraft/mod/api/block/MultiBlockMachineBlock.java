@@ -22,9 +22,10 @@
 
 package dev.galacticraft.mod.api.block;
 
+import net.minecraft.server.level.ServerLevel;
 import dev.galacticraft.machinelib.api.block.SimpleMachineBlock;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -37,7 +38,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public abstract class MultiBlockMachineBlock extends SimpleMachineBlock implements MultiBlockBase {
-    protected MultiBlockMachineBlock(Properties settings, ResourceLocation factory) {
+    protected MultiBlockMachineBlock(Properties settings, Identifier factory) {
         super(settings, factory);
     }
 
@@ -59,7 +60,7 @@ public abstract class MultiBlockMachineBlock extends SimpleMachineBlock implemen
     }
 
     @Override
-    public void wasExploded(Level world, BlockPos pos, Explosion explosion) {
+    public void wasExploded(ServerLevel world, BlockPos pos, Explosion explosion) {
         for (BlockPos part : this.getOtherParts(world.getBlockState(pos))) {
             part = pos.immutable().offset(part);
             if (!(world.getBlockEntity(part) instanceof MultiBlockPart)) {

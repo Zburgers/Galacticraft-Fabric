@@ -28,7 +28,7 @@ import dev.galacticraft.mod.misc.cape.CapesClientState;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.world.entity.player.PlayerSkin;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -42,18 +42,18 @@ public abstract class AbstractClientPlayerMixin {
 
         if (entry.mode == CapeMode.OFF) {
             return new PlayerSkin(
-                    original.texture(), original.textureUrl(),
+                    original.body(),
                     null,
-                    original.elytraTexture(),
+                    original.elytra(),
                     original.model(), original.secure()
             );
         } else if (entry.mode == CapeMode.GC && entry.gcCapeId != null) {
             var rl = CapesClientState.gcCapeTexture(entry.gcCapeId);
             if (rl != null) {
                 return new PlayerSkin(
-                        original.texture(), original.textureUrl(),
-                        rl,
-                        original.elytraTexture(),
+                        original.body(),
+                        new net.minecraft.core.ClientAsset.ResourceTexture(rl),
+                        original.elytra(),
                         original.model(), original.secure()
                 );
             }

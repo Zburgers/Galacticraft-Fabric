@@ -50,8 +50,8 @@ public interface StreamCodecs {
 
     static <B extends RegistryFriendlyByteBuf, V> StreamCodec<B, V> ofRegistryEntry(ResourceKey<Registry<V>> registry) {
         return StreamCodec.of(
-                (b, v) -> b.writeResourceLocation(b.registryAccess().registryOrThrow(registry).getKey(v)),
-                b -> Objects.requireNonNull(b.registryAccess().registryOrThrow(registry).get(b.readResourceLocation()))
+                (b, v) -> b.writeIdentifier(b.registryAccess().lookupOrThrow(registry).getKey(v)),
+                b -> Objects.requireNonNull(b.registryAccess().lookupOrThrow(registry).getValue(b.readIdentifier()))
         );
     }
 
@@ -71,22 +71,22 @@ public interface StreamCodecs {
 
     static <B extends RegistryFriendlyByteBuf, V> StreamCodec<B, Holder<V>> ofHolder(ResourceKey<Registry<V>> registry) {
         return StreamCodec.of(
-                (b, v) -> b.writeResourceLocation(b.registryAccess().registryOrThrow(registry).getKey(v.value())),
-                b -> Objects.requireNonNull(b.registryAccess().registryOrThrow(registry).getHolderOrThrow(ResourceKey.create(registry, b.readResourceLocation())))
+                (b, v) -> b.writeIdentifier(b.registryAccess().lookupOrThrow(registry).getKey(v.value())),
+                b -> Objects.requireNonNull(b.registryAccess().lookupOrThrow(registry).getOrThrow(ResourceKey.create(registry, b.readIdentifier())))
         );
     }
 
     static <B extends RegistryFriendlyByteBuf, V> StreamCodec<B, Holder.Reference<V>> ofReference(ResourceKey<Registry<V>> registry) {
         return StreamCodec.of(
                 (b, v) -> b.writeResourceKey(v.key()),
-                b -> Objects.requireNonNull(b.registryAccess().registryOrThrow(registry).getHolderOrThrow(b.readResourceKey(registry)))
+                b -> Objects.requireNonNull(b.registryAccess().lookupOrThrow(registry).getOrThrow(b.readResourceKey(registry)))
         );
     }
 
     public static <T> StreamCodec<RegistryFriendlyByteBuf, ResourceKey<T>> ofResourceKey(ResourceKey<? extends Registry<T>> registryKey) {
         return StreamCodec.of(
-                (buf, key) -> buf.writeResourceLocation(key.location()),
-                buf -> ResourceKey.create(registryKey, buf.readResourceLocation())
+                (buf, key) -> buf.writeIdentifier(key.identifier()),
+                buf -> ResourceKey.create(registryKey, buf.readIdentifier())
         );
     }
 

@@ -33,7 +33,7 @@ import me.shedaniel.rei.api.common.entry.EntryIngredient;
 import me.shedaniel.rei.api.common.entry.EntryStack;
 import me.shedaniel.rei.api.common.util.EntryIngredients;
 import me.shedaniel.rei.api.common.util.EntryStacks;
-import me.shedaniel.rei.plugin.common.displays.crafting.DefaultCraftingDisplay;
+import me.shedaniel.rei.plugin.common.displays.crafting.CraftingDisplay;
 import me.shedaniel.rei.plugin.common.displays.crafting.DefaultCustomShapedDisplay;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
@@ -45,9 +45,9 @@ import net.minecraft.world.level.block.entity.BannerPattern;
 
 import java.util.*;
 
-public class FlagDisplayGenerator implements DynamicDisplayGenerator<DefaultCraftingDisplay<?>> {
+public class FlagDisplayGenerator implements DynamicDisplayGenerator<CraftingDisplay> {
     @Override
-    public Optional<List<DefaultCraftingDisplay<?>>> getRecipeFor(EntryStack<?> entry) {
+    public Optional<List<CraftingDisplay>> getRecipeFor(EntryStack<?> entry) {
         if (entry.getValue() instanceof ItemStack stack) {
             if (stack.is(GCItemTags.FLAGS)) {
                 return Optional.of(List.of(createDisplay(FlagItem.toBanner(stack), stack)));
@@ -57,7 +57,7 @@ public class FlagDisplayGenerator implements DynamicDisplayGenerator<DefaultCraf
     }
 
     @Override
-    public Optional<List<DefaultCraftingDisplay<?>>> getUsageFor(EntryStack<?> entry) {
+    public Optional<List<CraftingDisplay>> getUsageFor(EntryStack<?> entry) {
         if (entry.getValue() instanceof ItemStack stack) {
             if (stack.is(ItemTags.BANNERS)) {
                 return Optional.of(List.of(createDisplay(stack, FlagItem.fromBanner(stack))));
@@ -69,7 +69,7 @@ public class FlagDisplayGenerator implements DynamicDisplayGenerator<DefaultCraf
     }
 
     @Override
-    public Optional<List<DefaultCraftingDisplay<?>>> generate(ViewSearchBuilder builder) {
+    public Optional<List<CraftingDisplay>> generate(ViewSearchBuilder builder) {
         if (builder.getRecipesFor().isEmpty() && builder.getUsagesFor().isEmpty()) {
             return randomFlagRecipe();
         }
@@ -77,11 +77,11 @@ public class FlagDisplayGenerator implements DynamicDisplayGenerator<DefaultCraf
     }
 
     public static DefaultCustomShapedDisplay createDisplay(ItemStack banner, ItemStack flag) {
-        return DefaultCustomShapedDisplay.simple(
+        return new DefaultCustomShapedDisplay(
                 ingredientsFromBanner(EntryIngredients.of(banner.copyWithCount(1))),
                 List.of(EntryIngredients.of(flag)),
-                2, 3,
-                Optional.empty()
+                Optional.empty(),
+                2, 3
         );
     }
 
@@ -94,23 +94,23 @@ public class FlagDisplayGenerator implements DynamicDisplayGenerator<DefaultCraf
     }
 
     @SuppressWarnings("UnstableApiUsage")
-    public static Optional<List<DefaultCraftingDisplay<?>>> randomFlagRecipe() {
+    public static Optional<List<CraftingDisplay>> randomFlagRecipe() {
         Random random = new Random();
-        List<Holder.Reference<BannerPattern>> availablePatterns = BasicDisplay.registryAccess().registry(Registries.BANNER_PATTERN)
-                .map(registry -> registry.holders().toList())
+        List<Holder.Reference<BannerPattern>> availablePatterns = BasicDisplay.registryAccess().lookup(Registries.BANNER_PATTERN)
+                .map(registry -> registry.listElements().toList())
                 .orElseGet(List::of);
 
         if (availablePatterns.isEmpty()) {
             return Optional.empty();
         }
 
-        List<DefaultCraftingDisplay<?>> recipes = new ArrayList<>(16);
+        List<CraftingDisplay> recipes = new ArrayList<>(16);
 
         for (DyeColor color : DyeColor.values()) {
             EntryIngredient.Builder banners = EntryIngredient.builder(3);
             EntryIngredient.Builder flags = EntryIngredient.builder(3);
 
-            ItemStack plainBanner = new ItemStack(BannerBlock.byColor(color));
+            ItemStack plainBanner = new ItemStack(net.minecraft.world.item.Items.BANNER.pick(color));
             banners.add(EntryStacks.of(plainBanner));
             flags.add(EntryStacks.of(FlagItem.fromBanner(plainBanner)));
 
@@ -127,7 +127,7 @@ public class FlagDisplayGenerator implements DynamicDisplayGenerator<DefaultCraf
 
             EntryIngredient.unifyFocuses(banner, flag);
 
-            recipes.add(DefaultCustomShapedDisplay.simple(ingredientsFromBanner(banner), List.of(flag), 2, 3, Optional.empty()));
+            recipes.add(new DefaultCustomShapedDisplay(ingredientsFromBanner(banner), List.of(flag), Optional.empty(), 2, 3));
         }
 
         return Optional.of(recipes);

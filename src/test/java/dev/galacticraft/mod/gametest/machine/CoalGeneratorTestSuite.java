@@ -29,7 +29,7 @@ import dev.galacticraft.machinelib.api.storage.slot.ItemResourceSlot;
 import dev.galacticraft.mod.content.GCBlocks;
 import dev.galacticraft.mod.content.block.entity.machine.CoalGeneratorBlockEntity;
 import dev.galacticraft.mod.content.item.GCItems;
-import net.minecraft.gametest.framework.GameTestGenerator;
+import net.fabricmc.fabric.api.gametest.v1.GameTestGenerator;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.NotNull;

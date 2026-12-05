@@ -24,7 +24,7 @@ package dev.galacticraft.mod.tag;
 
 import dev.galacticraft.mod.Constant;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 
@@ -130,7 +130,7 @@ public class GCBlockTags {
     public static final TagKey<Block> TITANIUM_DECORATION_BLOCKS = galacticraftTag("decoration_blocks/titanium");
 
     public static TagKey<Block> commonTag(String path) {
-        return TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(Constant.COMMON_NAMESPACE, path));
+        return TagKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath(Constant.COMMON_NAMESPACE, path));
     }
 
     public static TagKey<Block> galacticraftTag(String path) {

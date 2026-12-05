@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.world.gen.surfacerule;
 
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.core.HolderGetter;
 import dev.galacticraft.mod.content.GCBlocks;
 import dev.galacticraft.mod.world.biome.GCBiomes;
 import net.minecraft.world.level.block.Block;
@@ -35,12 +37,10 @@ public class VenusSurfaceRules {
     private static final SurfaceRules.RuleSource BEDROCK = block(Blocks.BEDROCK);
     public static final SurfaceRules.RuleSource HARD_ROCK = block(GCBlocks.HARD_VENUS_ROCK);
 
-    public static final SurfaceRules.RuleSource VENUS = createDefaultRule();
-
-    public static @NotNull SurfaceRules.RuleSource createDefaultRule() {
+    public static @NotNull SurfaceRules.RuleSource createDefaultRule(HolderGetter<Biome> biomes) {
         return SurfaceRules.sequence(
                 SurfaceRules.ifTrue(
-                        SurfaceRules.isBiome(GCBiomes.Venus.VENUS_MOUNTAIN, GCBiomes.Venus.VENUS_FLAT),
+                        SurfaceRules.isBiome(biomes, GCBiomes.Venus.VENUS_MOUNTAIN, GCBiomes.Venus.VENUS_FLAT),
                         HARD_ROCK
                 ),
                 SurfaceRules.ifTrue(SurfaceRules.verticalGradient("bedrock_floor", VerticalAnchor.bottom(), VerticalAnchor.aboveBottom(5)), BEDROCK)

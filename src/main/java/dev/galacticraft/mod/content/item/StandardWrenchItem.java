@@ -22,13 +22,16 @@
 
 package dev.galacticraft.mod.content.item;
 
+import java.util.function.Consumer;
+import java.util.ArrayList;
+import net.minecraft.world.item.component.TooltipDisplay;
 import dev.galacticraft.mod.content.block.decoration.FlagBlock;
 import dev.galacticraft.mod.content.block.entity.decoration.FlagBlockEntity;
 import dev.galacticraft.mod.content.block.special.CryogenicChamberBlock;
 import dev.galacticraft.mod.content.block.special.CryogenicChamberPart;
 import dev.galacticraft.mod.util.TooltipUtil;
 import dev.galacticraft.mod.util.Translations;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -83,7 +86,7 @@ public class StandardWrenchItem extends Item {
         BlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
 
-        if (!world.isClientSide && player != null) {
+        if (!world.isClientSide() && player != null) {
             boolean handled = false;
 
             if (block.getStateDefinition().getProperty("facing") instanceof EnumProperty property) {
@@ -162,8 +165,10 @@ public class StandardWrenchItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag options) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> output, TooltipFlag options) {
+        List<Component> tooltip = new ArrayList<>();
         TooltipUtil.appendLshiftTooltip(Translations.Tooltip.STANDARD_WRENCH, tooltip);
-        super.appendHoverText(stack, context, tooltip, options);
+        tooltip.forEach(output);
+        super.appendHoverText(stack, context, display, output, options);
     }
 }

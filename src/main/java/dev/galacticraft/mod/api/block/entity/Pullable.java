@@ -22,19 +22,20 @@
 
 package dev.galacticraft.mod.api.block.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.mod.Constant;
-import net.minecraft.nbt.CompoundTag;
 
 public interface Pullable {
     boolean isPull();
 
     void setPull(boolean pull);
 
-    default void writePullNbt(CompoundTag nbt) {
-        nbt.putBoolean(Constant.Nbt.PULL, this.isPull());
+    default void writePullNbt(ValueOutput output) {
+        output.putBoolean(Constant.Nbt.PULL, this.isPull());
     }
 
-    default void readPullNbt(CompoundTag nbt) {
-        this.setPull(nbt.getBoolean(Constant.Nbt.PULL));
+    default void readPullNbt(ValueInput input) {
+        this.setPull(input.getBooleanOr(Constant.Nbt.PULL, false));
     }
 }

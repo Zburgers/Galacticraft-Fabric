@@ -22,33 +22,10 @@
 
 package dev.galacticraft.mod.world.gen.custom;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.saveddata.SavedData;
 
-public class AsteroidSaveData extends SavedData {
-
+public final class AsteroidSaveData {
     public static final String saveDataID = "dimensions/galacticraft/asteroid/data";
 
-    public CompoundTag datacompound;
-
-    public AsteroidSaveData(String s) {
-        super();
-        this.datacompound = new CompoundTag();
-    }
-
-    public void readFromNBT(CompoundTag nbt) {
-        this.datacompound = nbt.getCompound("asteroids");
-    }
-
-    public static AsteroidSaveData load(CompoundTag compound) {
-        String value = compound.getString("someValue");
-        return new AsteroidSaveData(value);
-    }
-
-    @Override
-    public CompoundTag save(CompoundTag nbt, HolderLookup.Provider registryLookup) {
-        nbt.put("asteroids", this.datacompound);
-        return nbt;
-    }
+    public CompoundTag datacompound = new CompoundTag();
 }

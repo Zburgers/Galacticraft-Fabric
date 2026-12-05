@@ -29,18 +29,18 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
-public record ResearchUpdatePayload(boolean add, List<ResourceLocation> ids) implements S2CPayload {
-    public static final ResourceLocation ID = Constant.id("research_update");
+public record ResearchUpdatePayload(boolean add, List<Identifier> ids) implements S2CPayload {
+    public static final Identifier ID = Constant.id("research_update");
     public static final Type<ResearchUpdatePayload> TYPE = new Type<>(ID);
     public static final StreamCodec<ByteBuf, ResearchUpdatePayload> CODEC = StreamCodec.composite(
             ByteBufCodecs.BOOL,
             p -> p.add,
-            ByteBufCodecs.<ByteBuf, ResourceLocation>list().apply(ResourceLocation.STREAM_CODEC),
+            ByteBufCodecs.<ByteBuf, Identifier>list().apply(Identifier.STREAM_CODEC),
             p -> p.ids,
             ResearchUpdatePayload::new
     );

@@ -22,7 +22,6 @@
 
 package dev.galacticraft.impl.internal.command;
 
-import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -33,64 +32,63 @@ import dev.galacticraft.impl.command.argument.RegistryArgumentType;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.util.Translations;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.fabric.mixin.command.ArgumentTypesAccessor;
+import net.fabricmc.fabric.api.command.v2.ArgumentTypeRegistry;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.synchronization.SingletonArgumentInfo;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.permissions.Permissions;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
 public class GCApiCommands {
     public static void register() {
-        SingletonArgumentInfo<ArgumentType<?>> serializer = SingletonArgumentInfo.contextFree(RegistryArgumentType::create);
-        ArgumentTypesAccessor.fabric_getClassMap().put(RegistryArgumentType.class, serializer);
-        Registry.register(BuiltInRegistries.COMMAND_ARGUMENT_TYPE, Constant.id("registry"), serializer); // Blame fabric api generics for this
+        ArgumentTypeRegistry.registerArgumentType(Constant.id("registry"), RegistryArgumentType.class,
+                SingletonArgumentInfo.contextFree(RegistryArgumentType::create));
         CommandRegistrationCallback.EVENT.register((commandDispatcher, registryAccess, environment) -> {
             LiteralArgumentBuilder<CommandSourceStack> builder = Commands.literal(Constant.MOD_ID + ":debug")
-                    .requires(serverCommandSource -> serverCommandSource.hasPermission(2));
+                    .requires(serverCommandSource -> serverCommandSource.permissions().hasPermission(Permissions.COMMANDS_GAMEMASTER));
             builder.then(Commands.literal("registry").then(Commands.argument("registry", RegistryArgumentType.create())
                     .then(Commands.literal("dump_ids").executes(context -> {
                         CommandSourceStack source = context.getSource();
                         Registry<?> registry = RegistryArgumentType.getRegistry(context, "registry");
-                        source.sendSuccess(() -> Component.translatable(Translations.RegistryDebug.DUMP, registry.key().location().toString()), true);
-                        for (ResourceLocation id : registry.keySet()) {
+                        source.sendSuccess(() -> Component.translatable(Translations.RegistryDebug.DUMP, registry.key().identifier().toString()), true);
+                        for (Identifier id : registry.keySet()) {
                             source.sendSuccess(() -> Component.literal(id.toString()), false);
                         }
                         return 1;
-                    })).then(Commands.literal("get").then(Commands.argument("id", ResourceLocationArgument.id()).executes(context -> {
+                    })).then(Commands.literal("get").then(Commands.argument("id", IdentifierArgument.id()).executes(context -> {
                         Registry<?> registry = RegistryArgumentType.getRegistry(context, "registry");
-                        context.getSource().sendSuccess(() -> Component.translatable(Translations.RegistryDebug.ID, registry.key().location(), ResourceLocationArgument.getId(context, "id"), registry.get(ResourceLocationArgument.getId(context, "id"))), true);
+                        context.getSource().sendSuccess(() -> Component.translatable(Translations.RegistryDebug.ID, registry.key().identifier(), IdentifierArgument.getId(context, "id"), registry.getValue(IdentifierArgument.getId(context, "id"))), true);
                         return 1;
                     }))).then(Commands.literal("get_raw").then(Commands.argument("id", IntegerArgumentType.integer()).executes(context -> {
                         Registry<?> registry = RegistryArgumentType.getRegistry(context, "registry");
-                        context.getSource().sendSuccess(() -> Component.translatable(Translations.RegistryDebug.ID, registry.key().location(), ResourceLocationArgument.getId(context, "id"), registry.byId(IntegerArgumentType.getInteger(context, "id"))), true);
+                        context.getSource().sendSuccess(() -> Component.translatable(Translations.RegistryDebug.ID, registry.key().identifier(), IdentifierArgument.getId(context, "id"), registry.byId(IntegerArgumentType.getInteger(context, "id"))), true);
                         return 1;
-                    }))).then(Commands.literal("to_raw").then(Commands.argument("id", ResourceLocationArgument.id()).executes(context -> {
+                    }))).then(Commands.literal("to_raw").then(Commands.argument("id", IdentifierArgument.id()).executes(context -> {
                         Registry<? super Object> registry = RegistryArgumentType.getRegistry(context, "registry");
-                        Object o = registry.get(ResourceLocationArgument.getId(context, "id"));
-                        context.getSource().sendSuccess(() -> Component.translatable(Translations.RegistryDebug.ID, registry.key().location(), o, registry.getId(o)), true);
+                        Object o = registry.getValue(IdentifierArgument.getId(context, "id"));
+                        context.getSource().sendSuccess(() -> Component.translatable(Translations.RegistryDebug.ID, registry.key().identifier(), o, registry.getId(o)), true);
                         return 1;
-                    }))).then(Commands.literal("dump_values").then(Commands.argument("id", ResourceLocationArgument.id()).executes(context -> {
+                    }))).then(Commands.literal("dump_values").then(Commands.argument("id", IdentifierArgument.id()).executes(context -> {
                         CommandSourceStack source = context.getSource();
                         Registry<?> registry = RegistryArgumentType.getRegistry(context, "registry");
-                        source.sendSuccess(() -> Component.translatable(Translations.RegistryDebug.DUMP, registry.key().location().toString()), true);
-                        for (ResourceLocation id : registry.keySet()) {
-                            source.sendSuccess(() -> Component.literal(id.toString() + " - " + registry.get(id)), false);
+                        source.sendSuccess(() -> Component.translatable(Translations.RegistryDebug.DUMP, registry.key().identifier().toString()), true);
+                        for (Identifier id : registry.keySet()) {
+                            source.sendSuccess(() -> Component.literal(id.toString() + " - " + registry.getValue(id)), false);
                         }
                         return 1;
                     })))));
             commandDispatcher.register(builder);
-            builder = Commands.literal(Constant.MOD_ID + ":oxygen").requires(source -> source.hasPermission(3));
+            builder = Commands.literal(Constant.MOD_ID + ":oxygen").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_ADMIN));
             builder.then(Commands.literal("get").then(Commands.argument("start_pos", BlockPosArgument.blockPos()).executes(GCApiCommands::getOxygen).then(Commands.argument("end_pos", BlockPosArgument.blockPos()).executes(GCApiCommands::getOxygenArea))));
-            builder.then(Commands.literal("set").requires(source -> source.hasPermission(4)).then(Commands.argument("start_pos", BlockPosArgument.blockPos()).then(Commands.argument("oxygen", BoolArgumentType.bool()).executes(GCApiCommands::setOxygen)).then(Commands.argument("end_pos", BlockPosArgument.blockPos()).then(Commands.argument("oxygen", BoolArgumentType.bool()).executes(GCApiCommands::setOxygenArea)))));
+            builder.then(Commands.literal("set").requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER)).then(Commands.argument("start_pos", BlockPosArgument.blockPos()).then(Commands.argument("oxygen", BoolArgumentType.bool()).executes(GCApiCommands::setOxygen)).then(Commands.argument("end_pos", BlockPosArgument.blockPos()).then(Commands.argument("oxygen", BoolArgumentType.bool()).executes(GCApiCommands::setOxygenArea)))));
             commandDispatcher.register(builder);
         });
     }

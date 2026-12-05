@@ -27,12 +27,15 @@ import dev.galacticraft.mod.data.EmiDefaultRecipeProvider;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementRequirements;
 import net.minecraft.advancements.AdvancementRewards;
-import net.minecraft.advancements.Criterion;
-import net.minecraft.advancements.critereon.RecipeUnlockedTrigger;
+import net.minecraft.advancements.triggers.Criterion;
+import net.minecraft.advancements.triggers.RecipeUnlockedTrigger;
 import net.minecraft.data.recipes.RecipeBuilder;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
@@ -76,29 +79,32 @@ public abstract class GCRecipeBuilder<T extends GCRecipeBuilder<T>> implements R
         return (T) this;
     }
 
-    @Override
     public Item getResult() {
         return this.result;
     }
 
     @Override
-    public void save(RecipeOutput output, ResourceLocation id) {
+    public ResourceKey<Recipe<?>> defaultId() {
+        return ResourceKey.create(Registries.RECIPE, BuiltInRegistries.ITEM.getKey(this.result));
+    }
+
+    @Override
+    public void save(RecipeOutput output, ResourceKey<Recipe<?>> id) {
+        this.save(output, id.identifier());
+    }
+
+    public void save(RecipeOutput output, Identifier id) {
+        ResourceKey<Recipe<?>> recipeId = ResourceKey.create(Registries.RECIPE, id.withPrefix(this.prefix));
         Advancement.Builder builder = output.advancement()
-                .addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(id))
-                .rewards(AdvancementRewards.Builder.recipe(id))
+                .addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(recipeId))
+                .rewards(AdvancementRewards.Builder.recipe(recipeId))
                 .requirements(AdvancementRequirements.Strategy.OR);
         this.criteria.forEach(builder::addCriterion);
-        ResourceLocation resourceLocation = id.withPrefix(this.prefix);
-        ResourceLocation resourceLocation2;
-        if (this.category != null) {
-            resourceLocation2 = id.withPrefix("recipes/" + this.category.getFolderName() + "/");
-        } else {
-            resourceLocation2 = id.withPrefix("recipes/");
-        }
-        output.accept(resourceLocation, createRecipe(id), builder.build(resourceLocation2));
+        String advancementPath = this.category == null ? "recipes/" : "recipes/" + this.category.getFolderName() + "/";
+        output.accept(recipeId, createRecipe(id), builder.build(id.withPrefix(advancementPath)));
 
         if (this.emiDefaultRecipe) {
-            EmiDefaultRecipeProvider.add(resourceLocation);
+            EmiDefaultRecipeProvider.add(recipeId.identifier());
         }
     }
 
@@ -107,5 +113,5 @@ public abstract class GCRecipeBuilder<T extends GCRecipeBuilder<T>> implements R
         this.save(output, Constant.id(path));
     }
 
-    public abstract Recipe<?> createRecipe(ResourceLocation id);
+    public abstract Recipe<?> createRecipe(Identifier id);
 }

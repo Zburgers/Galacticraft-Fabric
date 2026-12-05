@@ -76,7 +76,7 @@ public class OxygenCollectorBlock extends MachineBlock {
                     }
 
                     world.addParticle(
-                            new DustParticleOptions(new Vector3f(0.8f, 0.8f, 1.0f), 1.0F),
+                            new DustParticleOptions(0xCCCCFF, 1.0F),
                             x2, y2, z2,
                             mX, mY, mZ);
                 }

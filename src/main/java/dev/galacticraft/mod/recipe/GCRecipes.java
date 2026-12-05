@@ -27,21 +27,27 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
+import com.mojang.serialization.MapCodec;
+import net.minecraft.network.codec.StreamCodec;
 
 public class GCRecipes {
     public static final RecipeType<FabricationRecipe> FABRICATION_TYPE = new GCRecipeType<>();
     public static final RecipeType<CompressingRecipe> COMPRESSING_TYPE = new GCRecipeType<>();
     public static final RecipeType<RocketRecipe> ROCKET_TYPE = new GCRecipeType<>();
 
-    public static final FabricationRecipe.Serializer FABRICATION_SERIALIZER = FabricationRecipe.Serializer.INSTANCE;
-    public static final RecipeSerializer<FlagRecipe> FLAG_SERIALIZER = new SimpleCraftingRecipeSerializer<>(FlagRecipe::new);
-    public static final ShapelessCompressingRecipe.Serializer SHAPELESS_COMPRESSING_SERIALIZER = ShapelessCompressingRecipe.Serializer.INSTANCE;
-    public static final ShapedCompressingRecipe.Serializer SHAPED_COMPRESSING_SERIALIZER = ShapedCompressingRecipe.Serializer.INSTANCE;
-    public static final RocketRecipe.Serializer ROCKET_SERIALIZER = RocketRecipe.Serializer.INSTANCE;
-    public static final RecipeSerializer<EmergencyKitRecipe> EMERGENCY_KIT_SERIALIZER = new SimpleCraftingRecipeSerializer<>(EmergencyKitRecipe::new);
+    public static final RecipeSerializer<FabricationRecipe> FABRICATION_SERIALIZER = new RecipeSerializer<>(FabricationRecipe.Serializer.CODEC, FabricationRecipe.Serializer.STREAM_CODEC);
+    public static final RecipeSerializer<FlagRecipe> FLAG_SERIALIZER = new RecipeSerializer<>(MapCodec.unit(FlagRecipe::new), StreamCodec.unit(new FlagRecipe()));
+    public static final RecipeSerializer<ShapelessCompressingRecipe> SHAPELESS_COMPRESSING_SERIALIZER = new RecipeSerializer<>(ShapelessCompressingRecipe.Serializer.CODEC, ShapelessCompressingRecipe.Serializer.STREAM_CODEC);
+    public static final RecipeSerializer<ShapedCompressingRecipe> SHAPED_COMPRESSING_SERIALIZER = new RecipeSerializer<>(ShapedCompressingRecipe.Serializer.CODEC, ShapedCompressingRecipe.Serializer.STREAM_CODEC);
+    public static final RecipeSerializer<RocketRecipe> ROCKET_SERIALIZER = new RecipeSerializer<>(RocketRecipe.Serializer.CODEC, RocketRecipe.Serializer.STREAM_CODEC);
+    public static final RecipeSerializer<EmergencyKitRecipe> EMERGENCY_KIT_SERIALIZER = new RecipeSerializer<>(MapCodec.unit(EmergencyKitRecipe::new), StreamCodec.unit(new EmergencyKitRecipe()));
 
     public static void register() {
+        for (RecipeSerializer<?> serializer : java.util.List.of(FABRICATION_SERIALIZER, SHAPELESS_COMPRESSING_SERIALIZER,
+                SHAPED_COMPRESSING_SERIALIZER, ROCKET_SERIALIZER, EMERGENCY_KIT_SERIALIZER,
+                net.minecraft.world.item.crafting.SmeltingRecipe.SERIALIZER, net.minecraft.world.item.crafting.BlastingRecipe.SERIALIZER)) {
+            net.fabricmc.fabric.api.recipe.v1.sync.RecipeSynchronization.synchronizeRecipeSerializer(serializer);
+        }
         Registry.register(BuiltInRegistries.RECIPE_TYPE, Constant.id(Constant.Recipe.FABRICATION), FABRICATION_TYPE);
         Registry.register(BuiltInRegistries.RECIPE_TYPE, Constant.id(Constant.Recipe.COMPRESSING), COMPRESSING_TYPE);
         Registry.register(BuiltInRegistries.RECIPE_TYPE, Constant.id(Constant.Recipe.ROCKET), ROCKET_TYPE);

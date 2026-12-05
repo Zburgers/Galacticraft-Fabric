@@ -32,11 +32,15 @@ import dev.galacticraft.mod.util.Translations;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.TextColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.entity.player.Inventory;
 
 import java.text.DecimalFormat;
@@ -50,12 +54,12 @@ public class OxygenBubbleDistributorScreen extends MachineScreen<OxygenBubbleDis
     public OxygenBubbleDistributorScreen(OxygenBubbleDistributorMenu handler, Inventory inv, Component title) {
         super(handler, title, SCREEN_TEXTURE);
         this.imageHeight = 176;
-        this.imageWidth = 176;
         this.capacitorX = 8;
         this.capacitorY = 17;
 
         this.textField = new EditBox(Minecraft.getInstance().font, this.leftPos + TEXT_FIELD_X, this.topPos + TEXT_FIELD_Y, TEXT_FIELD_WIDTH, TEXT_FIELD_HEIGHT, Component.literal(String.valueOf(this.menu.size)));
         this.textField.setResponder((s -> {
+            if (s.isEmpty()) return;
             try {
                 if (Byte.parseByte(s) < 1) {
                     textField.setValue(String.valueOf(this.menu.targetSize));
@@ -65,25 +69,18 @@ public class OxygenBubbleDistributorScreen extends MachineScreen<OxygenBubbleDis
             }
         }));
 
-        this.textField.setFilter((s -> {
-            try {
-                return Byte.parseByte(s) >= 1;
-            } catch (NumberFormatException ignore) {
-                return false;
-            }
-        }));
     }
 
     @SuppressWarnings("DataFlowIssue")
     @Override
-    protected void renderMachineBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    protected void renderMachineBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         int buttonX = this.leftPos + BUTTON_X;
         int buttonY = this.topPos + BUTTON_Y;
         int buttonU, buttonV, color;
         Component text;
 
         if (this.menu.bubbleVisible) {
-            color = ChatFormatting.DARK_GREEN.getColor();
+            color = ARGB.opaque(TextColor.DARK_GREEN.getValue());
             text = Component.translatable(Translations.Ui.BUBBLE_VISIBLE);
             if (DrawableUtil.mouseIn(mouseX, mouseY, buttonX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT)) {
                 buttonU = BUTTON_GREEN_HOVER_U;
@@ -93,7 +90,7 @@ public class OxygenBubbleDistributorScreen extends MachineScreen<OxygenBubbleDis
                 buttonV = BUTTON_GREEN_V;
             }
         } else {
-            color = ChatFormatting.RED.getColor();
+            color = ARGB.opaque(TextColor.RED.getValue());
             text = Component.translatable(Translations.Ui.BUBBLE_NOT_VISIBLE);
             if (DrawableUtil.mouseIn(mouseX, mouseY, buttonX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT)) {
                 buttonU = BUTTON_RED_HOVER_U;
@@ -104,11 +101,11 @@ public class OxygenBubbleDistributorScreen extends MachineScreen<OxygenBubbleDis
             }
         }
 
-        graphics.blit(SCREEN_TEXTURE, buttonX, buttonY, buttonU, buttonV, BUTTON_WIDTH, BUTTON_HEIGHT);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, SCREEN_TEXTURE, buttonX, buttonY, buttonU, buttonV, BUTTON_WIDTH, BUTTON_HEIGHT, 256, 256);
 
-        graphics.drawString(this.font, text, this.leftPos + TEXT_X, this.topPos + VISIBILITY_LABEL_Y, color, false);
-        graphics.drawString(this.font, Component.translatable(Translations.Ui.MACHINE_STATUS, Component.empty()), this.leftPos + TEXT_X, this.topPos + STATUS_LABEL_Y, ChatFormatting.DARK_GRAY.getColor(), false);
-        graphics.drawString(this.font, Component.translatable(Translations.Ui.BUBBLE_TARGET_SIZE), this.leftPos + TEXT_X, this.topPos + TEXT_FIELD_Y + 6, ChatFormatting.DARK_GRAY.getColor(), false);
+        graphics.text(this.font, text, this.leftPos + TEXT_X, this.topPos + VISIBILITY_LABEL_Y, color, false);
+        graphics.text(this.font, Component.translatable(Translations.Ui.MACHINE_STATUS, Component.empty()), this.leftPos + TEXT_X, this.topPos + STATUS_LABEL_Y, ARGB.opaque(TextColor.DARK_GRAY.getValue()), false);
+        graphics.text(this.font, Component.translatable(Translations.Ui.BUBBLE_TARGET_SIZE), this.leftPos + TEXT_X, this.topPos + TEXT_FIELD_Y + 6, ARGB.opaque(TextColor.DARK_GRAY.getValue()), false);
 
         int arrowX = this.leftPos + ARROW_X;
         int arrowUpY = this.topPos + ARROW_UP_Y;
@@ -126,42 +123,42 @@ public class OxygenBubbleDistributorScreen extends MachineScreen<OxygenBubbleDis
             arrowDownV = ARROW_DOWN_HOVER_V;
         }
 
-        graphics.blit(SCREEN_TEXTURE, arrowX, arrowUpY, arrowUpU, arrowUpV, ARROW_VERTICAL_WIDTH, ARROW_VERTICAL_HEIGHT);
-        graphics.blit(SCREEN_TEXTURE, arrowX, arrowDownY, arrowDownU, arrowDownV, ARROW_VERTICAL_WIDTH, ARROW_VERTICAL_HEIGHT);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, SCREEN_TEXTURE, arrowX, arrowUpY, arrowUpU, arrowUpV, ARROW_VERTICAL_WIDTH, ARROW_VERTICAL_HEIGHT, 256, 256);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, SCREEN_TEXTURE, arrowX, arrowDownY, arrowDownU, arrowDownV, ARROW_VERTICAL_WIDTH, ARROW_VERTICAL_HEIGHT, 256, 256);
     }
 
     @Override
-    protected void renderForeground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    protected void renderForeground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.renderForeground(graphics, mouseX, mouseY, delta);
 
         MutableComponent statusText = this.menu.state.getStatusText(this.menu.redstoneMode).copy();
-        if (statusText.getStyle().getColor() == TextColor.fromLegacyFormat(ChatFormatting.GREEN)) {
+        if (statusText.getStyle().getColor() == TextColor.GREEN) {
             statusText.withStyle(ChatFormatting.DARK_GREEN);
         }
-        graphics.drawString(this.font, statusText, this.leftPos + TEXT_X, this.topPos + STATUS_Y, -1, false);
+        graphics.text(this.font, statusText, this.leftPos + TEXT_X, this.topPos + STATUS_Y, -1, false);
 
         String currentSize = this.menu.state.isActive() ? FORMAT.format(this.menu.size) : "0";
-        graphics.drawString(this.font, Component.translatable(Translations.Ui.BUBBLE_CURRENT_SIZE, currentSize), this.leftPos + TEXT_X, this.topPos + CURRENT_SIZE_Y, ChatFormatting.DARK_GRAY.getColor(), false);
+        graphics.text(this.font, Component.translatable(Translations.Ui.BUBBLE_CURRENT_SIZE, currentSize), this.leftPos + TEXT_X, this.topPos + CURRENT_SIZE_Y, ARGB.opaque(TextColor.DARK_GRAY.getValue()), false);
 
         this.textField.setX(this.leftPos + TEXT_FIELD_X);
         this.textField.setY(this.topPos + TEXT_FIELD_Y);
         this.textField.setValue(String.valueOf(this.menu.targetSize));
-        this.textField.render(graphics, mouseX, mouseY, delta);
+        this.textField.extractRenderState(graphics, mouseX, mouseY, delta);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        return super.mouseClicked(mouseX, mouseY, button) | checkClick(mouseX, mouseY, button) | textField.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        return super.mouseClicked(event, doubleClick) | checkClick(event.x(), event.y(), event.button()) | textField.mouseClicked(event, doubleClick);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        return super.keyPressed(keyCode, scanCode, modifiers) | textField.keyPressed(keyCode, scanCode, modifiers);
+    public boolean keyPressed(KeyEvent event) {
+        return super.keyPressed(event) | textField.keyPressed(event);
     }
 
     @Override
-    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
-        return super.keyReleased(keyCode, scanCode, modifiers) | textField.keyReleased(keyCode, scanCode, modifiers);
+    public boolean keyReleased(KeyEvent event) {
+        return super.keyReleased(event) | textField.keyReleased(event);
     }
 
     private boolean checkClick(double mouseX, double mouseY, int button) {

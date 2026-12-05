@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.block.environment;
 
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import dev.galacticraft.mod.content.GCBlocks;
 import dev.galacticraft.mod.content.item.GCItems;
 import net.minecraft.core.BlockPos;
@@ -31,7 +33,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -107,7 +108,7 @@ public class MoonTangleBlock extends Block implements BonemealableBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
 
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             BlockPos above = pos.above();
             BlockState up = level.getBlockState(above);
 
@@ -136,9 +137,10 @@ public class MoonTangleBlock extends Block implements BonemealableBlock {
     }
 
     @Override
-    public @NotNull BlockState updateShape(BlockState state, Direction dir, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    public @NotNull BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+                                    Direction dir, BlockPos neighborPos, BlockState neighbor, RandomSource random) {
         if (dir == Direction.UP && !canSurvive(state, level, pos)) {
-            level.scheduleTick(pos, this, 1);
+            ticks.scheduleTick(pos, this, 1);
         }
 
         if (state.getValue(PART) == Part.FRUIT_TOP && dir == Direction.DOWN) {
@@ -148,11 +150,11 @@ public class MoonTangleBlock extends Block implements BonemealableBlock {
         }
         if (state.getValue(PART) == Part.FRUIT_BOTTOM && dir == Direction.UP) {
             if (!neighbor.is(this) || neighbor.getValue(PART) != Part.FRUIT_TOP) {
-                level.scheduleTick(pos, this, 1);
+                ticks.scheduleTick(pos, this, 1);
             }
         }
 
-        return super.updateShape(state, dir, neighbor, level, pos, neighborPos);
+        return super.updateShape(state, level, ticks, pos, dir, neighborPos, neighbor, random);
     }
 
     @Override
@@ -263,7 +265,7 @@ public class MoonTangleBlock extends Block implements BonemealableBlock {
 
         if (part == Part.FRUIT_TOP) {
             // drop fruit item
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 ItemStack drop = new ItemStack(GCItems.MOON_TANGLE_FRUIT); // replace with your item
                 ItemEntity entity = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, drop);
                 level.addFreshEntity(entity);
@@ -277,12 +279,12 @@ public class MoonTangleBlock extends Block implements BonemealableBlock {
             }
             // turn top back into END
             level.setBlock(pos, state.setValue(PART, Part.END), Block.UPDATE_ALL_IMMEDIATE);
-            return InteractionResult.sidedSuccess(level.isClientSide);
+            return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
         }
 
         if (part == Part.FRUIT_BOTTOM) {
             // drop fruit item
-            if (!level.isClientSide) {
+            if (!level.isClientSide()) {
                 ItemStack drop = new ItemStack(GCItems.MOON_TANGLE_FRUIT);
                 ItemEntity entity = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, drop);
                 level.addFreshEntity(entity);
@@ -294,7 +296,7 @@ public class MoonTangleBlock extends Block implements BonemealableBlock {
             if (up.is(this) && up.getValue(PART) == Part.FRUIT_TOP) {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL_IMMEDIATE);
                 level.setBlock(above, up.setValue(PART, Part.END), Block.UPDATE_ALL_IMMEDIATE);
-                return InteractionResult.sidedSuccess(level.isClientSide);
+                return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
             }
         }
 
@@ -302,22 +304,22 @@ public class MoonTangleBlock extends Block implements BonemealableBlock {
     }
 
     @Override
-    protected @NotNull ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+    protected @NotNull InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                                        Player player, InteractionHand hand, BlockHitResult hit) {
         if (stack.getItem() instanceof BoneMealItem && state.getValue(PART) == Part.END) {
             BlockPos below = pos.below();
             BlockState belowState = level.getBlockState(below);
             if (canReplace(level, below, belowState)) {
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     level.setBlock(pos, state.setValue(PART, Part.FRUIT_TOP), Block.UPDATE_ALL_IMMEDIATE);
                     level.setBlock(below, defaultBlockState().setValue(PART, Part.FRUIT_BOTTOM), Block.UPDATE_ALL_IMMEDIATE);
                     if (!player.getAbilities().instabuild) stack.shrink(1);
                 }
-                return ItemInteractionResult.sidedSuccess(level.isClientSide);
+                return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
             }
         }
 
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        return InteractionResult.TRY_WITH_EMPTY_HAND;
     }
 
     @Override
@@ -332,7 +334,7 @@ public class MoonTangleBlock extends Block implements BonemealableBlock {
         BlockPos.MutableBlockPos cursor = pos.mutable();
         cursor.move(Direction.DOWN);
         while (level.getBlockState(cursor).is(this)) {
-            level.destroyBlock(cursor, level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS));
+            level.destroyBlock(cursor, level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.BLOCK_DROPS));
             cursor.move(Direction.DOWN);
         }
         BlockPos up = pos.above();
@@ -341,7 +343,7 @@ public class MoonTangleBlock extends Block implements BonemealableBlock {
             level.setBlock(up, upState.setValue(PART, Part.END), Block.UPDATE_ALL_IMMEDIATE);
         }
         if (level.getBlockState(pos).is(this)) {
-            level.destroyBlock(pos, level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS));
+            level.destroyBlock(pos, level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.BLOCK_DROPS));
         }
     }
 

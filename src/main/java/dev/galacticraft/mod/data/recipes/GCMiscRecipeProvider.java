@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.data.recipes;
 
+import net.minecraft.world.item.DyeColor;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.api.data.recipe.GCCookingRecipeBuilder;
 import dev.galacticraft.mod.api.data.recipe.GCShapedRecipeBuilder;
@@ -31,33 +32,33 @@ import dev.galacticraft.mod.content.item.GCItems;
 import dev.galacticraft.mod.data.EmiDefaultRecipeProvider;
 import dev.galacticraft.mod.recipe.EmergencyKitRecipe;
 import dev.galacticraft.mod.tag.GCItemTags;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.ItemLike;
 
-import java.util.concurrent.CompletableFuture;
 
 /**
  * Intermediate crafting materials and food recipes.
  */
-public class GCMiscRecipeProvider extends FabricRecipeProvider {
-    public GCMiscRecipeProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> lookup) {
-        super(output, lookup);
+public class GCMiscRecipeProvider extends RecipeProvider {
+    public GCMiscRecipeProvider(HolderLookup.Provider lookup, RecipeOutput output) {
+        super(lookup, output);
     }
 
     @Override
-    public void buildRecipes(RecipeOutput output) {
+    public void buildRecipes() {
+        RecipeOutput output = this.output;
         // Gear
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.OXYGEN_MASK)
-                .define('G', ConventionalItemTags.GLASS_PANES_COLORLESS)
+                .define('G', tagIngredient(ConventionalItemTags.GLASS_PANES_COLORLESS))
                 .define('H', Items.IRON_HELMET)
                 .pattern("GGG")
                 .pattern("GHG")
@@ -67,7 +68,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.OXYGEN_GEAR)
-                .define('Y', GCItemTags.GLASS_FLUID_PIPES)
+                .define('Y', tagIngredient(GCItemTags.GLASS_FLUID_PIPES))
                 .define('X', GCItems.OXYGEN_CONCENTRATOR)
                 .pattern(" Y ")
                 .pattern("YXY")
@@ -79,7 +80,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.OXYGEN_CONCENTRATOR)
                 .define('Z', GCItems.COMPRESSED_STEEL)
                 .define('W', GCItems.COMPRESSED_TIN)
-                .define('Y', GCItemTags.TIN_CANISTERS)
+                .define('Y', tagIngredient(GCItemTags.TIN_CANISTERS))
                 .define('X', GCItems.OXYGEN_VENT)
                 .pattern("ZWZ")
                 .pattern("WYW")
@@ -89,8 +90,8 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.SMALL_OXYGEN_TANK)
-                .define('W', Items.LIME_WOOL)
-                .define('T', GCItemTags.TIN_CANISTERS)
+                .define('W', Items.WOOL.pick(DyeColor.LIME))
+                .define('T', tagIngredient(GCItemTags.TIN_CANISTERS))
                 .define('C', GCItems.COMPRESSED_TIN)
                 .pattern("W")
                 .pattern("T")
@@ -100,8 +101,8 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.MEDIUM_OXYGEN_TANK)
-                .define('W', Items.ORANGE_WOOL)
-                .define('T', GCItemTags.TIN_CANISTERS)
+                .define('W', Items.WOOL.pick(DyeColor.ORANGE))
+                .define('T', tagIngredient(GCItemTags.TIN_CANISTERS))
                 .define('C', GCItems.COMPRESSED_METEORIC_IRON)
                 .pattern("WW")
                 .pattern("TT")
@@ -111,8 +112,8 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.LARGE_OXYGEN_TANK)
-                .define('W', Items.RED_WOOL)
-                .define('T', GCItemTags.TIN_CANISTERS)
+                .define('W', Items.WOOL.pick(DyeColor.RED))
+                .define('T', tagIngredient(GCItemTags.TIN_CANISTERS))
                 .define('C', GCItems.COMPRESSED_DESH)
                 .pattern("WWW")
                 .pattern("TTT")
@@ -122,7 +123,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.PARACHUTE)
-                .define('S', ConventionalItemTags.STRINGS)
+                .define('S', tagIngredient(ConventionalItemTags.STRINGS))
                 .define('C', GCItems.CANVAS)
                 .pattern("CCC")
                 .pattern("S S")
@@ -135,7 +136,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.FREQUENCY_MODULE)
                 .define('A', GCItems.COMPRESSED_ALUMINUM)
                 .define('I', GCItems.COMPRESSED_IRON)
-                .define('R', ConventionalItemTags.REDSTONE_DUSTS)
+                .define('R', tagIngredient(ConventionalItemTags.REDSTONE_DUSTS))
                 .define('P', Items.REPEATER)
                 .define('W', GCItems.BASIC_WAFER)
                 .pattern(" A ")
@@ -159,17 +160,17 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapelessRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.CARBON_FRAGMENTS, 3)
-                .requires(ItemTags.COALS)
+                .requires(tagIngredient(ItemTags.COALS))
                 .unlockedBy("has_coal", has(ItemTags.COALS))
                 .save(output);
 
-        GCCookingRecipeBuilder.generic(Ingredient.of(ItemTags.PLANKS), RecipeCategory.MISC, GCItems.CARBON_FRAGMENTS, 0.1f, 200, RecipeSerializer.SMELTING_RECIPE, SmeltingRecipe::new)
+        GCCookingRecipeBuilder.generic(tagIngredient(ItemTags.PLANKS), RecipeCategory.MISC, GCItems.CARBON_FRAGMENTS, 0.1f, 200, net.minecraft.world.item.crafting.SmeltingRecipe.SERIALIZER, SmeltingRecipe::new)
                 .unlockedBy("has_planks", has(ItemTags.PLANKS))
                 .save(output, getSmeltingRecipeName(GCItems.CARBON_FRAGMENTS));
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.CANVAS)
-                .define('S', ConventionalItemTags.STRINGS)
-                .define('I', ConventionalItemTags.WOODEN_RODS)
+                .define('S', tagIngredient(ConventionalItemTags.STRINGS))
+                .define('I', tagIngredient(ConventionalItemTags.WOODEN_RODS))
                 .pattern("SSI")
                 .pattern("SSS")
                 .pattern("ISS")
@@ -179,7 +180,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.FLUID_MANIPULATOR)
                 .define('M', GCItems.COMPRESSED_METEORIC_IRON)
-                .define('S', ConventionalItemTags.SLIME_BALLS)
+                .define('S', tagIngredient(ConventionalItemTags.SLIME_BALLS))
                 .define('F', GCItems.OXYGEN_FAN)
                 .define('W', GCItems.ADVANCED_WAFER)
                 .pattern("MFM")
@@ -190,8 +191,8 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.SENSOR_LENS)
-                .define('R', ConventionalItemTags.REDSTONE_DUSTS)
-                .define('P', ConventionalItemTags.GLASS_PANES)
+                .define('R', tagIngredient(ConventionalItemTags.REDSTONE_DUSTS))
+                .define('P', tagIngredient(ConventionalItemTags.GLASS_PANES))
                 .define('F', GCItems.COMPRESSED_METEORIC_IRON)
                 .pattern("RPR")
                 .pattern("PFP")
@@ -201,7 +202,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.SINGLE_SOLAR_MODULE, 2)
-                .define('G', ConventionalItemTags.GLASS_BLOCKS)
+                .define('G', tagIngredient(ConventionalItemTags.GLASS_BLOCKS))
                 .define('S', GCItems.BLUE_SOLAR_WAFER)
                 .define('W', GCBlocks.ALUMINUM_WIRE)
                 .pattern("GGG")
@@ -222,7 +223,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.SOLAR_ARRAY_PANEL, 3)
-                .define('G', ConventionalItemTags.GLASS_BLOCKS)
+                .define('G', tagIngredient(ConventionalItemTags.GLASS_BLOCKS))
                 .define('S', GCItems.SOLAR_ARRAY_WAFER)
                 .define('W', GCBlocks.ALUMINUM_WIRE)
                 .pattern("GGG")
@@ -242,8 +243,8 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.THERMAL_CLOTH)
-                .define('R', ConventionalItemTags.REDSTONE_DUSTS)
-                .define('W', ItemTags.WOOL)
+                .define('R', tagIngredient(ConventionalItemTags.REDSTONE_DUSTS))
+                .define('W', tagIngredient(ItemTags.WOOL))
                 .pattern(" W ")
                 .pattern("WRW")
                 .pattern(" W ")
@@ -254,8 +255,8 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.BATTERY)
                 .define('P', GCItems.COMPRESSED_COPPER)
                 .define('A', GCItems.COMPRESSED_ALUMINUM)
-                .define('R', ConventionalItemTags.REDSTONE_DUSTS)
-                .define('C', ItemTags.COALS)
+                .define('R', tagIngredient(ConventionalItemTags.REDSTONE_DUSTS))
+                .define('C', tagIngredient(ItemTags.COALS))
                 .pattern(" P ")
                 .pattern("ARA")
                 .pattern("ACA")
@@ -266,7 +267,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.AMBIENT_THERMAL_CONTROLLER)
                 .define('B', GCItems.COMPRESSED_BRONZE)
                 .define('S', GCItems.COMPRESSED_STEEL)
-                .define('R', ConventionalItemTags.REDSTONE_DUSTS)
+                .define('R', tagIngredient(ConventionalItemTags.REDSTONE_DUSTS))
                 .define('W', GCItems.BASIC_WAFER)
                 .define('V', GCItems.OXYGEN_VENT)
                 .pattern("RVR")
@@ -311,7 +312,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.TIN_CANISTER, 2)
-                .define('X', GCItemTags.TIN_INGOTS)
+                .define('X', tagIngredient(GCItemTags.TIN_INGOTS))
                 .pattern("X X")
                 .pattern("X X")
                 .pattern("XXX")
@@ -320,7 +321,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.COPPER_CANISTER, 2)
-                .define('X', ConventionalItemTags.COPPER_INGOTS)
+                .define('X', tagIngredient(ConventionalItemTags.COPPER_INGOTS))
                 .pattern("X X")
                 .pattern("X X")
                 .pattern("XXX")
@@ -329,7 +330,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.EMPTY_CAN, 2)
-                .define('X', GCItemTags.ALUMINUM_INGOTS)
+                .define('X', tagIngredient(GCItemTags.ALUMINUM_INGOTS))
                 .pattern("X X")
                 .pattern("X X")
                 .pattern("XXX")
@@ -339,7 +340,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.TRANSPORTATION, GCBlocks.ROCKET_LAUNCH_PAD, 9)
                 .define('C', GCItems.COMPRESSED_IRON)
-                .define('I', ConventionalItemTags.STORAGE_BLOCKS_IRON)
+                .define('I', tagIngredient(ConventionalItemTags.STORAGE_BLOCKS_IRON))
                 .pattern("CCC")
                 .pattern("III")
                 .unlockedBy(getHasName(Items.IRON_BLOCK), has(ConventionalItemTags.STORAGE_BLOCKS_IRON))
@@ -348,7 +349,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.TRANSPORTATION, GCBlocks.FUELING_PAD, 9)
                 .define('C', GCItems.COMPRESSED_STEEL)
-                .define('I', ConventionalItemTags.STORAGE_BLOCKS_IRON)
+                .define('I', tagIngredient(ConventionalItemTags.STORAGE_BLOCKS_IRON))
                 .pattern("CCC")
                 .pattern("III")
                 .unlockedBy(getHasName(GCItems.COMPRESSED_STEEL), has(GCItems.COMPRESSED_STEEL))
@@ -358,7 +359,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.OXYGEN_FAN)
                 .define('S', GCItems.COMPRESSED_STEEL)
                 .define('W', GCItems.BASIC_WAFER)
-                .define('R', ConventionalItemTags.REDSTONE_DUSTS)
+                .define('R', tagIngredient(ConventionalItemTags.REDSTONE_DUSTS))
                 .pattern("S S")
                 .pattern(" W ")
                 .pattern("SRS")
@@ -376,9 +377,9 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCItems.BEAM_CORE)
-                .define('R', ConventionalItemTags.REDSTONE_DUSTS)
+                .define('R', tagIngredient(ConventionalItemTags.REDSTONE_DUSTS))
                 .define('I', GCItems.COMPRESSED_IRON)
-                .define('G', ConventionalItemTags.GLASS_PANES)
+                .define('G', tagIngredient(ConventionalItemTags.GLASS_PANES))
                 .pattern("RIR")
                 .pattern("IGI")
                 .pattern("RIR")
@@ -387,7 +388,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.TRANSPORTATION, GCItems.BUGGY_WHEEL)
-                .define('L', ConventionalItemTags.LEATHERS)
+                .define('L', tagIngredient(ConventionalItemTags.LEATHERS))
                 .define('S', GCItems.COMPRESSED_STEEL)
                 .pattern(" L ")
                 .pattern("LSL")
@@ -409,7 +410,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
         GCShapedRecipeBuilder.crafting(RecipeCategory.TRANSPORTATION, GCItems.BUGGY_STORAGE)
                 .define('S', GCItems.COMPRESSED_STEEL)
                 .define('I', GCItems.COMPRESSED_IRON)
-                .define('C', ConventionalItemTags.WOODEN_CHESTS)
+                .define('C', tagIngredient(ConventionalItemTags.WOODEN_CHESTS))
                 .pattern("SSS")
                 .pattern("ICI")
                 .pattern("SSS")
@@ -428,11 +429,11 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapelessRecipeBuilder.crafting(RecipeCategory.FOOD, GCItems.BURGER_BUN, 2)
-                .requires(ConventionalItemTags.WHEAT_CROPS)
-                .requires(ConventionalItemTags.WHEAT_CROPS)
-                .requires(ConventionalItemTags.EGGS)
-                .requires(ConventionalItemTags.MILK_BUCKETS)
-                .requires(GCItemTags.BURGER_BUN_SEEDS)
+                .requires(tagIngredient(ConventionalItemTags.WHEAT_CROPS))
+                .requires(tagIngredient(ConventionalItemTags.WHEAT_CROPS))
+                .requires(tagIngredient(ConventionalItemTags.EGGS))
+                .requires(tagIngredient(ConventionalItemTags.MILK_BUCKETS))
+                .requires(tagIngredient(GCItemTags.BURGER_BUN_SEEDS))
                 .unlockedBy(getHasName(Items.EGG), has(ConventionalItemTags.EGGS))
                 .emiDefaultRecipe(true)
                 .save(output);
@@ -459,7 +460,7 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.FOOD, GCBlocks.MOON_CHEESE_WHEEL)
                 .define('C', GCItems.MOON_CHEESE_CURD)
-                .define('M', ConventionalItemTags.MILK_BUCKETS)
+                .define('M', tagIngredient(ConventionalItemTags.MILK_BUCKETS))
                 .pattern("CCC")
                 .pattern("CMC")
                 .pattern("CCC")
@@ -476,15 +477,11 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
                 .save(output);
     }
 
-    @Override
-    public String getName() {
-        return "Misc Recipes";
-    }
 
     private static void cookingRecipes(RecipeOutput output, ItemLike input, ItemLike result, float experience, int cookingTime, boolean emiDefaultRecipe) {
         Ingredient ingredient = Ingredient.of(input);
         String hasName = getHasName(input);
-        var criterion = has(input);
+        var criterion = InventoryChangeTrigger.TriggerInstance.hasItems(input);
         String itemName = getItemName(result);
 
         GCCookingRecipeBuilder.smelting(ingredient, RecipeCategory.FOOD, result, experience, cookingTime * 2)
@@ -497,5 +494,8 @@ public class GCMiscRecipeProvider extends FabricRecipeProvider {
         GCCookingRecipeBuilder.campfireCooking(ingredient, RecipeCategory.FOOD, result, experience, cookingTime * 6)
                 .unlockedBy(hasName, criterion)
                 .save(output, itemName + "_from_campfire_cooking");
+    }
+    private Ingredient tagIngredient(net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tag) {
+        return Ingredient.of(this.registries.getOrThrow(tag));
     }
 }

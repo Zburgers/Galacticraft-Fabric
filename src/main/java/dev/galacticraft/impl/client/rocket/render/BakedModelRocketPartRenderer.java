@@ -22,86 +22,20 @@
 
 package dev.galacticraft.impl.client.rocket.render;
 
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import dev.galacticraft.api.entity.rocket.render.RocketPartRenderer;
-import dev.galacticraft.api.rocket.entity.Rocket;
+import dev.galacticraft.api.rocket.RocketData;
 import dev.galacticraft.mod.client.model.GCModelLoader;
 import dev.galacticraft.mod.client.model.GCRenderTypes;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
-
-import java.util.function.Supplier;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.resources.Identifier;
 
 @Environment(EnvType.CLIENT)
-public record BakedModelRocketPartRenderer(ResourceLocation model,
-                                           Supplier<RenderType> layer) implements RocketPartRenderer {
-
-    public BakedModelRocketPartRenderer(ResourceLocation model) {
-        this(model, () -> /*RenderType.entityCutoutNoCull(model.get().getParticleIcon().contents().name(), true)*/null);
-    }
-
+public record BakedModelRocketPartRenderer(Identifier model) implements RocketPartRenderer {
     @Override
-    public void renderGUI(GuiGraphics graphics, int x, int y, int mouseX, int mouseY, float delta) {
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        PoseStack pose = graphics.pose();
-        pose.pushPose();
-        pose.translate(x, y - 5, 10); //todo: add GUI model transforms to models
-        pose.translate(8, 16, 8);
-//        model.get().getTransforms().getTransform(ItemDisplayContext.GUI).apply(false, pose);
-        pose.mulPose(Axis.XN.rotationDegrees(35));
-        pose.mulPose(Axis.YP.rotationDegrees(225));
-        pose.mulPose(Axis.ZP.rotationDegrees(180));
-        pose.scale(10, 10, 10);
-
-        PoseStack.Pose entry = pose.last();
-        Minecraft.getInstance().getTextureManager().getTexture(InventoryMenu.BLOCK_ATLAS).setFilter(false, false);
-        RenderSystem.setShaderTexture(0, InventoryMenu.BLOCK_ATLAS);
-//        RenderSystem.setShaderTexture(0, this.model.get().getParticleIcon().atlasLocation());
-        RenderSystem.disableBlend();
-        RenderSystem.disableDepthTest();
-        RenderSystem.disableCull();
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-//        if (model.get().usesBlockLight()) {
-        Lighting.setupFor3DItems();
-//        } else {
-//            Lighting.setupFor3DItems();
-//        }
-
-//        MultiBufferSource.BufferSource entityVertexConsumers = Minecraft.getInstance().renderBuffers().bufferSource();
-//        VertexConsumer itemGlintConsumer = entityVertexConsumers.getBuffer(Sheets.cutoutBlockSheet());
-//        RenderSystem.setShader(GameRenderer::getPositionColorTexShader);
-//        this.model.get().render(pose);
-//        Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(entry, itemGlintConsumer, null, this.model.get(), 1, 1, 1, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-//        entityVertexConsumers.endBatch();
-
-//        if (model.get().usesBlockLight()) {
-        Lighting.setupFor3DItems();
-//        }
-        pose.popPose();
-    }
-
-    @Override
-    public void render(ClientLevel world, PoseStack matrices, Rocket rocket, MultiBufferSource vertices, float partialTick, int light, int overlay) {
-        int color = rocket.getRocketData().color();
-//        matrices.translate(0.5D, 0.5D, 0.5D);
-//        PoseStack.Pose entry = matrices.last();
-//        VertexConsumer vertexConsumer = vertices.getBuffer(layer.get());
-//        RenderSystem.setShader(GameRenderer::getPositionColorTexShader);
-
-        VertexConsumer consumer = vertices.getBuffer(GCRenderTypes.obj(GCRenderTypes.OBJ_ATLAS));
-        GCModelLoader.INSTANCE.getModel(this.model).render(matrices, null, consumer, light, overlay, color);
-//        Minecraft.getInstance().getBlockRenderer().getModelRenderer().renderModel(entry, vertexConsumer, null, this.model.get(), 1, 1, 1, light, overlay);
+    public void submit(PoseStack matrices, RocketData data, SubmitNodeCollector collector, int light, int overlay) {
+        GCModelLoader.INSTANCE.getModel(this.model).submit(matrices, null, collector, GCRenderTypes.OBJ, light, overlay, data.color());
     }
 }

@@ -1,38 +1,34 @@
-#version 150
+#version 330
 
-#moj_import <light.glsl>
+#moj_import <minecraft:light.glsl>
+#moj_import <minecraft:fog.glsl>
+#moj_import <minecraft:dynamictransforms.glsl>
+#moj_import <minecraft:projection.glsl>
 
 in vec3 Position;
 in vec4 Color;
 in vec2 UV0;
 in ivec2 UV1;
-in ivec2 UV2;
 in vec3 Normal;
 
 uniform sampler2D Sampler1;
-uniform sampler2D Sampler2;
 
-uniform mat4 ModelViewMat;
-uniform mat4 ProjMat;
-
-uniform vec3 Light0_Direction;
-uniform vec3 Light1_Direction;
-
-out float vertexDistance;
+out float sphericalVertexDistance;
+out float cylindricalVertexDistance;
 out vec4 vertexColor;
 out vec4 overlayColor;
 out vec2 texCoord0;
-out vec4 normal;
+out vec3 normal;
 out vec3 viewDir;
 
 void main() {
     vec4 viewSpace = ModelViewMat * vec4(Position, 1.0);
-    viewDir = vec3(viewSpace);
     gl_Position = ProjMat * viewSpace;
-
-    vertexDistance = length((ModelViewMat * vec4(Position, 1.0)).xyz);
+    viewDir = viewSpace.xyz;
+    sphericalVertexDistance = fog_spherical_distance(Position);
+    cylindricalVertexDistance = fog_cylindrical_distance(Position);
     vertexColor = minecraft_mix_light(Light0_Direction, Light1_Direction, Normal, Color);
     overlayColor = texelFetch(Sampler1, UV1, 0);
     texCoord0 = UV0;
-    normal = ModelViewMat * vec4(Normal, 0.0);
+    normal = mat3(ModelViewMat) * Normal;
 }

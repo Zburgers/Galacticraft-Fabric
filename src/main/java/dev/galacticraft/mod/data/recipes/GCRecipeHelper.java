@@ -27,54 +27,34 @@ import dev.galacticraft.mod.content.GCRegistry;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
 import net.minecraft.world.item.DyeColor;
-import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
-import java.util.List;
 
 public final class GCRecipeHelper {
-    private static final List<Item> DYES = List.of(
-            Items.BLACK_DYE,
-            Items.BLUE_DYE,
-            Items.BROWN_DYE,
-            Items.CYAN_DYE,
-            Items.GRAY_DYE,
-            Items.GREEN_DYE,
-            Items.LIGHT_BLUE_DYE,
-            Items.LIGHT_GRAY_DYE,
-            Items.LIME_DYE,
-            Items.MAGENTA_DYE,
-            Items.ORANGE_DYE,
-            Items.PINK_DYE,
-            Items.PURPLE_DYE,
-            Items.RED_DYE,
-            Items.YELLOW_DYE,
-            Items.WHITE_DYE
-    );
-
     public static void dyeColoring(RecipeOutput output, RecipeCategory category, GCRegistry.ColorSet<? extends Item> set, boolean emiDefaultRecipe) {
         Item base = set.get(DyeColor.WHITE);
-        for (Item dye : DYES) {
-            DyeColor color = ((DyeItem) dye).getDyeColor();
+        for (DyeColor color : DyeColor.values()) {
             if (color == DyeColor.WHITE) continue;
+            Item dye = Items.DYE.pick(color);
             GCShapelessRecipeBuilder.crafting(category, set.get(color))
                     .requires(base)
                     .requires(dye)
-                    .unlockedBy(RecipeProvider.getHasName(dye), RecipeProvider.has(base))
+                    .unlockedBy(RecipeProvider.getHasName(dye), InventoryChangeTrigger.TriggerInstance.hasItems(base))
                     .emiDefaultRecipe(emiDefaultRecipe)
                     .save(output);
         }
     }
 
     public static void dyeColoring(RecipeOutput output, RecipeCategory category, Item base, GCRegistry.ColorSet<? extends Item> set, boolean emiDefaultRecipe) {
-        for (Item dye : DYES) {
-            DyeColor color = ((DyeItem) dye).getDyeColor();
+        for (DyeColor color : DyeColor.values()) {
+            Item dye = Items.DYE.pick(color);
             GCShapelessRecipeBuilder.crafting(category, set.get(color))
                     .requires(base)
                     .requires(dye)
-                    .unlockedBy(RecipeProvider.getHasName(dye), RecipeProvider.has(base))
+                    .unlockedBy(RecipeProvider.getHasName(dye), InventoryChangeTrigger.TriggerInstance.hasItems(base))
                     .emiDefaultRecipe(emiDefaultRecipe)
                     .save(output);
         }

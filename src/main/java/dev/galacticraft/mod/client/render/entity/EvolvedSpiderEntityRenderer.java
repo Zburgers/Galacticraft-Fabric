@@ -29,30 +29,36 @@ import dev.galacticraft.mod.client.render.entity.feature.OxygenTanksRenderLayer;
 import dev.galacticraft.mod.content.entity.evolved.EvolvedSpiderEntity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.model.SpiderModel;
+import net.minecraft.client.model.monster.spider.SpiderModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.resources.Identifier;
 
 @Environment(EnvType.CLIENT)
-public class EvolvedSpiderEntityRenderer extends MobRenderer<EvolvedSpiderEntity, SpiderModel<EvolvedSpiderEntity>> {
-    public static final ResourceLocation TEXTURE = Constant.id(Constant.EntityTexture.EVOLVED_SPIDER);
+public class EvolvedSpiderEntityRenderer extends MobRenderer<EvolvedSpiderEntity, LivingEntityRenderState, SpiderModel> {
+    public static final Identifier TEXTURE = Constant.id(Constant.EntityTexture.EVOLVED_SPIDER);
 
     public EvolvedSpiderEntityRenderer(EntityRendererProvider.Context context) {
-        super(context, new SpiderModel<>(context.bakeLayer(ModelLayers.SPIDER)), 0.8f);
-        this.addLayer(new EvolvedSpiderEyesRenderLayer<>(this));
+        super(context, new SpiderModel(context.bakeLayer(ModelLayers.SPIDER)), 0.8f);
+        this.addLayer(new EvolvedSpiderEyesRenderLayer(this));
         this.addLayer(new EvolvedSpiderMaskRenderLayer<>(this));
         this.addLayer(new OxygenTanksRenderLayer<>(this));
     }
 
     @Override
-    protected float getFlipDegrees(EvolvedSpiderEntity spiderEntity) {
+    protected float getFlipDegrees() {
         return 180.0F;
     }
 
     @Override
-    public ResourceLocation getTextureLocation(EvolvedSpiderEntity spiderEntity) {
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
+    }
+
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
     }
 }

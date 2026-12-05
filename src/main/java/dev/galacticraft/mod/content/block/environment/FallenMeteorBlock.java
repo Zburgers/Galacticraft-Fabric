@@ -22,6 +22,9 @@
 
 package dev.galacticraft.mod.content.block.environment;
 
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,7 +34,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.effect.MobEffects;
@@ -44,7 +47,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -166,11 +168,12 @@ public class FallenMeteorBlock extends FallingBlock implements SimpleWaterlogged
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState newState, LevelAccessor level, BlockPos pos, BlockPos posFrom) {
+    public BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+                                    Direction direction, BlockPos posFrom, BlockState newState, RandomSource random) {
         if (state.getValue(WATERLOGGED)) {
-            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+            ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
-        return super.updateShape(state, direction, newState, level, pos, posFrom);
+        return super.updateShape(state, level, ticks, pos, direction, posFrom, newState, random);
     }
 
     @Override
@@ -186,7 +189,7 @@ public class FallenMeteorBlock extends FallingBlock implements SimpleWaterlogged
     }
 
     @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean precise) {
         if (state.getValue(HEAT) <= 0) {
             return;
         }
@@ -201,7 +204,7 @@ public class FallenMeteorBlock extends FallingBlock implements SimpleWaterlogged
                 return;
             }
 
-            level.playSound(null, pos.getX() + 0.5F, pos.getY() + 0.5F, pos.getZ() + 0.5F, SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.NEUTRAL, 0.5F, 2.6F + (level.random.nextFloat() - level.random.nextFloat()) * 0.8F);
+            level.playSound(null, pos.getX() + 0.5F, pos.getY() + 0.5F, pos.getZ() + 0.5F, SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.NEUTRAL, 0.5F, 2.6F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.8F);
 
             for (var i = 0; i < 8; ++i) {
                 level.addParticle(ParticleTypes.LARGE_SMOKE, pos.getX() + Math.random(), pos.getY() + 0.2D + Math.random(), pos.getZ() + Math.random(), 0.0D, 0.0D, 0.0D);
@@ -242,7 +245,7 @@ public class FallenMeteorBlock extends FallingBlock implements SimpleWaterlogged
 
         Vec3 velocity = entity.getDeltaMovement();
 
-        entity.hasImpulse = true;
+        entity.hurtMarked = true;
 
         entity.setDeltaMovement(
                 velocity.scale(0.5D).add(direction)
@@ -251,22 +254,26 @@ public class FallenMeteorBlock extends FallingBlock implements SimpleWaterlogged
 
     @Override
     public void spawnAfterBreak(BlockState blockState, ServerLevel serverLevel, BlockPos blockPos, ItemStack itemStack, boolean bl) {
-        if (bl && EnchantmentHelper.getItemEnchantmentLevel(serverLevel.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH), itemStack) == 0) {
-            var i = Mth.nextInt(serverLevel.random, 3, 7);
+        if (bl && EnchantmentHelper.getItemEnchantmentLevel(serverLevel.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), itemStack) == 0) {
+            var i = Mth.nextInt(serverLevel.getRandom(), 3, 7);
             if (i > 0) {
                 this.popExperience(serverLevel, blockPos, i);
             }
         }
     }
 
-    public static int colorMultiplier(BlockState state, BlockAndTintGetter blockView, BlockPos pos) {
-        return blockView != null && pos != null ? switch (state.getValue(HEAT)) {
-            case 1 -> FastColor.ARGB32.color(255, 255, 255, 218);
-            case 2 -> FastColor.ARGB32.color(255, 255, 228, 178);
-            case 3 -> FastColor.ARGB32.color(255, 255, 187, 137);
-            case 4 -> FastColor.ARGB32.color(255, 238, 148, 98);
-            case 5 -> FastColor.ARGB32.color(255, 198, 108, 58);
-            default -> 16777215;
-        } : 16777215;
+    public static int colorMultiplier(BlockState state) {
+        return switch (state.getValue(HEAT)) {
+            case 1 -> ARGB.color(255, 255, 255, 218);
+            case 2 -> ARGB.color(255, 255, 228, 178);
+            case 3 -> ARGB.color(255, 255, 187, 137);
+            case 4 -> ARGB.color(255, 238, 148, 98);
+            case 5 -> ARGB.color(255, 198, 108, 58);
+            default -> -1;
+        };
+    }
+    @Override
+    public int getDustColor(BlockState state, BlockGetter level, BlockPos pos) {
+        return colorMultiplier(state);
     }
 }

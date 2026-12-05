@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.block.entity.machine;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import dev.galacticraft.machinelib.api.block.entity.MachineBlockEntity;
 import dev.galacticraft.machinelib.api.machine.MachineStatus;
 import dev.galacticraft.machinelib.api.machine.configuration.IOFace;
@@ -78,7 +80,7 @@ public class OxygenDetectorBlockEntity extends MachineBlockEntity {
             andMode = isAnd;
             this.setChanged();
 
-            if (level != null && !level.isClientSide) {
+            if (level != null && !level.isClientSide()) {
                 level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_ALL);
             }
         }
@@ -100,7 +102,7 @@ public class OxygenDetectorBlockEntity extends MachineBlockEntity {
 
     private boolean isOxygenPresent(Direction direction) {
         BlockPos pos = this.worldPosition.relative(direction);
-        boolean isFree = !this.level.getBlockState(pos).isSolidRender(this.level, pos);
+        boolean isFree = !this.level.getBlockState(pos).isSolidRender();
 
         return isFree && (oxygenWorld || this.level.isBreathable(pos));
     }
@@ -119,17 +121,17 @@ public class OxygenDetectorBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, Provider lookup) {
-        super.saveAdditional(tag, lookup);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
 
-        tag.putBoolean("and", andMode);
+        output.putBoolean("and", andMode);
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, Provider lookup) {
-        super.loadAdditional(tag, lookup);
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
 
-        andMode = tag.getBoolean("and");
+        andMode = input.getBooleanOr("and", false);
     }
 
     @Override

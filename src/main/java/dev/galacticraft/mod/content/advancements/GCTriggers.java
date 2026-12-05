@@ -29,7 +29,7 @@ import dev.galacticraft.mod.content.advancements.critereon.FindMoonBossTrigger;
 import dev.galacticraft.mod.content.advancements.critereon.LaunchRocketTrigger;
 import dev.galacticraft.mod.content.advancements.critereon.LeaveRocketDuringCountdownTrigger;
 import dev.galacticraft.mod.content.advancements.critereon.SafeLandingTrigger;
-import net.minecraft.advancements.CriterionTrigger;
+import net.minecraft.advancements.triggers.CriterionTrigger;
 import net.minecraft.core.registries.BuiltInRegistries;
 
 public class GCTriggers {

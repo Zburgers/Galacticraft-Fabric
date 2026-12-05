@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.block.environment;
 
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.world.level.ScheduledTickAccess;
 import com.mojang.serialization.MapCodec;
 import dev.galacticraft.mod.content.GCBlocks;
 import net.minecraft.core.BlockPos;
@@ -68,22 +70,23 @@ public class CavernousVinesBlock extends GrowingPlantHeadBlock implements Boneme
         if (blockState.getValue(AGE) < 25 && randomSource.nextDouble() < growPerTickProbability) {
             var blockPos2 = blockPos.relative(this.growthDirection);
             if (this.canGrowInto(serverLevel.getBlockState(blockPos2))) {
-                serverLevel.setBlockAndUpdate(blockPos2, this.getGrowIntoState(blockState, serverLevel.random).setValue(WATERLOGGED, serverLevel.getFluidState(blockPos2).getType() == Fluids.WATER));
+                serverLevel.setBlockAndUpdate(blockPos2, this.getGrowIntoState(blockState, serverLevel.getRandom()).setValue(WATERLOGGED, serverLevel.getFluidState(blockPos2).getType() == Fluids.WATER));
             }
         }
     }
 
     @Override
-    public BlockState updateShape(BlockState blockState, Direction direction, BlockState blockState2, LevelAccessor levelAccessor, BlockPos blockPos, BlockPos blockPos2) {
+    public BlockState updateShape(BlockState blockState, LevelReader levelAccessor, ScheduledTickAccess ticks, BlockPos blockPos,
+                                    Direction direction, BlockPos blockPos2, BlockState blockState2, RandomSource random) {
         if (direction == this.growthDirection.getOpposite() && !blockState.canSurvive(levelAccessor, blockPos)) {
-            levelAccessor.scheduleTick(blockPos, this, 1);
+            ticks.scheduleTick(blockPos, this, 1);
         }
 
         if (direction != this.growthDirection || !blockState2.is(this) && !blockState2.is(this.getBodyBlock())) {
             if (this.scheduleFluidTicks) {
-                levelAccessor.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelAccessor));
+                ticks.scheduleTick(blockPos, Fluids.WATER, Fluids.WATER.getTickDelay(levelAccessor));
             }
-            return super.updateShape(blockState, direction, blockState2, levelAccessor, blockPos, blockPos2);
+            return super.updateShape(blockState, levelAccessor, ticks, blockPos, direction, blockPos2, blockState2, random);
         } else {
             return this.updateBodyAfterConvertedFromHead(blockState, this.getBodyBlock().defaultBlockState().setValue(WATERLOGGED, levelAccessor.getFluidState(blockPos).getType() == Fluids.WATER));
         }
@@ -110,7 +113,7 @@ public class CavernousVinesBlock extends GrowingPlantHeadBlock implements Boneme
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader blockGetter, BlockPos blockPos, BlockState blockState) {
+    public ItemStack getCloneItemStack(LevelReader blockGetter, BlockPos blockPos, BlockState blockState, boolean includeData) {
         return new ItemStack(GCBlocks.CAVERNOUS_VINES);
     }
 
@@ -132,7 +135,7 @@ public class CavernousVinesBlock extends GrowingPlantHeadBlock implements Boneme
     }
 
     @Override
-    public void entityInside(BlockState blockState, Level level, BlockPos blockPos, Entity entity) {
+    public void entityInside(BlockState blockState, Level level, BlockPos blockPos, Entity entity, InsideBlockEffectApplier effects, boolean precise) {
         CavernousVines.entityInside(blockState, level, blockPos, entity);
     }
 

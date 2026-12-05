@@ -24,8 +24,11 @@ package dev.galacticraft.mod.village;
 
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.world.biome.GCBiomes;
-import net.fabricmc.fabric.api.object.builder.v1.villager.VillagerTypeHelper;
-import net.minecraft.world.entity.npc.VillagerType;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.npc.villager.VillagerType;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -33,12 +36,12 @@ import java.util.List;
 public class MoonVillagerTypes {
     public static final List<VillagerType> MOON_VILLAGER_TYPE_REGISTRY = new LinkedList<>();
 
-    public static final VillagerType MOON_HIGHLANDS = VillagerTypeHelper.register(Constant.id("moon_highlands"));
+    public static final ResourceKey<VillagerType> MOON_HIGHLANDS = ResourceKey.create(Registries.VILLAGER_TYPE, Constant.id("moon_highlands"));
 //    public static final VillagerType MOON_HIGHLANDS_ROCKS = VillagerTypeHelper.register(Constant.id("moon_highlands_edge"));
 
     public static void register() {
         VillagerType.BY_BIOME.put(GCBiomes.Moon.LUNAR_HIGHLANDS, MOON_HIGHLANDS);
-        MOON_VILLAGER_TYPE_REGISTRY.add(MOON_HIGHLANDS);
+        MOON_VILLAGER_TYPE_REGISTRY.add(Registry.register(BuiltInRegistries.VILLAGER_TYPE, MOON_HIGHLANDS, new VillagerType()));
 //        MOON_VILLAGER_TYPE_REGISTRY.add(MOON_HIGHLANDS_ROCKS);
     }
 }

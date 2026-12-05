@@ -24,59 +24,66 @@ package dev.galacticraft.mod.client.render.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.content.block.environment.FallenMeteorBlock;
 import dev.galacticraft.mod.content.entity.FallingMeteorEntity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.state.FallingBlockRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.state.BlockState;
 
 import static dev.galacticraft.mod.content.GCBlocks.FALLEN_METEOR;
 
 @Environment(EnvType.CLIENT)
-public class FallingMeteorRenderer extends EntityRenderer<FallingMeteorEntity> {
-    private static final ResourceLocation TEXTURE = Constant.id("textures/block/fallen_meteor.png");
+public class FallingMeteorRenderer extends EntityRenderer<FallingMeteorEntity, FallingMeteorRenderer.State> {
     private static final BlockState METEOR_BLOCK_STATE = FALLEN_METEOR.defaultBlockState().setValue(FallenMeteorBlock.HEAT, 5);
-
-    private final BlockRenderDispatcher dispatcher;
 
     public FallingMeteorRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
         this.shadowRadius = 1.0f;
-        this.dispatcher = ctx.getBlockRenderDispatcher();
     }
 
     @Override
-    public void render(FallingMeteorEntity entity, float yaw, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light) {
-        float scale = entity.getSize() * 0.5f;
+    public State createRenderState() {
+        return new State();
+    }
 
+    @Override
+    public void extractRenderState(FallingMeteorEntity entity, State state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        state.scale = entity.getSize() * 0.5F;
+        state.pitch = entity.getViewXRot(partialTick);
+        state.yaw = entity.getViewYRot(partialTick);
+        var moving = state.movingBlockRenderState;
+        moving.randomSeedPos = entity.blockPosition();
+        moving.blockPos = entity.blockPosition();
+        moving.blockState = METEOR_BLOCK_STATE;
+        if (entity.level() instanceof ClientLevel clientLevel) {
+            moving.biome = clientLevel.getBiome(moving.blockPos);
+            moving.cardinalLighting = clientLevel.cardinalLighting();
+            moving.lightEngine = clientLevel.getLightEngine();
+        }
+    }
+
+    @Override
+    public void submit(State state, PoseStack matrices, SubmitNodeCollector collector, CameraRenderState camera) {
         matrices.pushPose();
-        matrices.mulPose(Axis.YP.rotationDegrees(entity.getYRot()));
-        matrices.mulPose(Axis.XP.rotationDegrees(entity.getXRot()));
-        matrices.scale(scale, scale, scale);
+        matrices.mulPose(Axis.YP.rotationDegrees(state.yaw));
+        matrices.mulPose(Axis.XP.rotationDegrees(state.pitch));
+        matrices.scale(state.scale, state.scale, state.scale);
         matrices.translate(-0.5, -0.25, -0.5);
-
-        this.dispatcher.renderBatched(
-                METEOR_BLOCK_STATE,
-                entity.blockPosition(),
-                entity.level(),
-                matrices,
-                vertexConsumers.getBuffer(ItemBlockRenderTypes.getMovingBlockRenderType(METEOR_BLOCK_STATE)),
-                false,
-                entity.getRandom()
-        );
-
+        collector.submitMovingBlock(matrices, state.movingBlockRenderState, state.outlineColor);
         matrices.popPose();
+        super.submit(state, matrices, collector, camera);
     }
 
-    @Override
-    public ResourceLocation getTextureLocation(FallingMeteorEntity entity) {
-        return TEXTURE;
+    public static final class State extends FallingBlockRenderState {
+        float scale;
+        float pitch;
+        float yaw;
     }
 }

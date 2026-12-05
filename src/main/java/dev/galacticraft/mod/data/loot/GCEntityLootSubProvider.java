@@ -64,15 +64,15 @@ public abstract class GCEntityLootSubProvider extends EntityLootSubProvider {
                             if (entityType2.isEnabled(this.allowed)) {
                                 if (canHaveLootTable(entityType2)) {
                                     Map<ResourceKey<LootTable>, LootTable.Builder> map = this.map.remove(entityType2);
-                                    ResourceKey<LootTable> key = entityType2.getDefaultLootTable();
-                                    if (!key.equals(BuiltInLootTables.EMPTY) && entityType2.isEnabled(this.required) && (map == null || !map.containsKey(key))) {
-                                        throw new IllegalStateException(String.format(Locale.ROOT, "Missing loottable '%s' for '%s'", key, entityType.key().location()));
+                                    ResourceKey<LootTable> key = entityType2.getDefaultLootTable().orElseThrow();
+                                    if (entityType2.isEnabled(this.required) && (map == null || !map.containsKey(key))) {
+                                        throw new IllegalStateException(String.format(Locale.ROOT, "Missing loottable '%s' for '%s'", key, entityType.key().identifier()));
                                     }
 
                                     if (map != null) {
                                         map.forEach((lootTableId, lootTableBuilder) -> {
                                             if (!set.add(lootTableId)) {
-                                                throw new IllegalStateException(String.format(Locale.ROOT, "Duplicate loottable '%s' for '%s'", lootTableId, entityType.key().location()));
+                                                throw new IllegalStateException(String.format(Locale.ROOT, "Duplicate loottable '%s' for '%s'", lootTableId, entityType.key().identifier()));
                                             } else {
                                                 biConsumer.accept(lootTableId, lootTableBuilder);
                                             }
@@ -86,7 +86,7 @@ public abstract class GCEntityLootSubProvider extends EntityLootSubProvider {
                                                         Locale.ROOT,
                                                         "Weird loottables '%s' for '%s', not a LivingEntity so should not have loot",
                                                         map.keySet().stream().map(ResourceKey::toString).collect(Collectors.joining(",")),
-                                                        entityType.key().location()
+                                                        entityType.key().identifier()
                                                 )
                                         );
                                     }
@@ -106,6 +106,6 @@ public abstract class GCEntityLootSubProvider extends EntityLootSubProvider {
     protected abstract GCRegistry<EntityType<?>> getRegistry();
 
     protected boolean canHaveLootTable(EntityType<?> entityType) {
-        return SPECIAL_LOOT_TABLE_TYPES.contains(entityType) || entityType.getCategory() != MobCategory.MISC;
+        return entityType.getDefaultLootTable().isPresent();
     }
 }

@@ -22,12 +22,14 @@
 
 package dev.galacticraft.mod.world.biome;
 
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.attribute.BackgroundMusic;
+import net.minecraft.world.attribute.AmbientSounds;
 import dev.galacticraft.mod.content.GCEntityTypes;
 import dev.galacticraft.mod.content.GCSounds;
 import dev.galacticraft.mod.world.gen.carver.GCConfiguredCarvers;
 import dev.galacticraft.mod.world.gen.feature.GCOrePlacedFeatures;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.sounds.Musics;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.*;
 import net.minecraft.world.level.levelgen.GenerationStep;
@@ -41,13 +43,13 @@ public class MoonBiomes {
 
     public static Biome createBasalticMare(HolderGetter<PlacedFeature> featureLookup, HolderGetter<ConfiguredWorldCarver<?>> carverLookup) {
         var generation = new BiomeGenerationSettings.Builder(featureLookup, carverLookup);
-        generation.addCarver(GenerationStep.Carving.AIR, GCConfiguredCarvers.MOON_MARE_CAVE_CARVER);
+        generation.addCarver(GCConfiguredCarvers.MOON_MARE_CAVE_CARVER);
         return MoonBiomes.moon(featureLookup, carverLookup, generation);
     }
 
     public static Biome createLunarHighlands(HolderGetter<PlacedFeature> featureLookup, HolderGetter<ConfiguredWorldCarver<?>> carverLookup) {
         var generation = new BiomeGenerationSettings.Builder(featureLookup, carverLookup);
-        generation.addCarver(GenerationStep.Carving.AIR, GCConfiguredCarvers.MOON_HIGHLANDS_CAVE_CARVER);
+        generation.addCarver(GCConfiguredCarvers.MOON_HIGHLANDS_CAVE_CARVER);
         return MoonBiomes.moon(featureLookup, carverLookup, generation);
     }
 
@@ -60,14 +62,14 @@ public class MoonBiomes {
     }
 
     public static void monsters(MobSpawnSettings.Builder builder, int zombieWeight, int zombieVillagerWeight, int skeletonWeight) {
-        builder.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_SPIDER, 100, 4, 4));
-        builder.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_ZOMBIE, zombieWeight, 4, 4));
-//        builder.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_ZOMBIE_VILLAGER, zombieVillagerWeight, 1, 1));
-        builder.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_SKELETON, skeletonWeight, 4, 4));
-        builder.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_CREEPER, 100, 4, 4));
-//        builder.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_SLIME, 100, 4, 4));
-        builder.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_ENDERMAN, 10, 1, 4));
-        builder.addSpawn(MobCategory.MONSTER, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_WITCH, 5, 1, 1));
+        builder.addSpawn(MobCategory.MONSTER, 100, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_SPIDER, 4, 4));
+        builder.addSpawn(MobCategory.MONSTER, zombieWeight, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_ZOMBIE, 4, 4));
+//        builder.addSpawn(MobCategory.MONSTER, zombieVillagerWeight, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_ZOMBIE_VILLAGER, 1, 1));
+        builder.addSpawn(MobCategory.MONSTER, skeletonWeight, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_SKELETON, 4, 4));
+        builder.addSpawn(MobCategory.MONSTER, 100, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_CREEPER, 4, 4));
+//        builder.addSpawn(MobCategory.MONSTER, 100, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_SLIME, 4, 4));
+        builder.addSpawn(MobCategory.MONSTER, 10, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_ENDERMAN, 1, 4));
+        builder.addSpawn(MobCategory.MONSTER, 5, new MobSpawnSettings.SpawnerData(GCEntityTypes.EVOLVED_WITCH, 1, 1));
     }
 
     public static void addDefaultMoonOres(BiomeGenerationSettings.Builder builder) {
@@ -93,21 +95,21 @@ public class MoonBiomes {
     ) {
         MobSpawnSettings.Builder spawnBuilder = new MobSpawnSettings.Builder();
         BiomeSpecialEffects.Builder specialEffects = new BiomeSpecialEffects.Builder();
-        specialEffects.waterColor(4159204)
-                .waterFogColor(329011)
-                .fogColor(10518688)
-                .skyColor(0)
-                .ambientMoodSound(AmbientMoodSettings.LEGACY_CAVE_SETTINGS)
-                .backgroundMusic(Musics.createGameMusic(GCSounds.MUSIC_MOON));
+        specialEffects.waterColor(4159204);
 
         MoonBiomes.addDefaultMoonOres(generation);
         MoonBiomes.addDefaultSoftDisks(generation);
         MoonBiomes.monsters(spawnBuilder, 95, 5, 100);
 
-        generation.addCarver(GenerationStep.Carving.AIR, GCConfiguredCarvers.MOON_CRATER_CARVER);
-        generation.addCarver(GenerationStep.Carving.AIR, GCConfiguredCarvers.MOON_CANYON_CARVER);
+        generation.addCarver(GCConfiguredCarvers.MOON_CRATER_CARVER);
+        generation.addCarver(GCConfiguredCarvers.MOON_CANYON_CARVER);
 
         return new Biome.BiomeBuilder()
+                .setAttribute(EnvironmentAttributes.FOG_COLOR, 10518688)
+                .setAttribute(EnvironmentAttributes.WATER_FOG_COLOR, 329011)
+                .setAttribute(EnvironmentAttributes.SKY_COLOR, 0)
+                .setAttribute(EnvironmentAttributes.AMBIENT_SOUNDS, AmbientSounds.LEGACY_CAVE_SETTINGS)
+                .setAttribute(EnvironmentAttributes.BACKGROUND_MUSIC, new BackgroundMusic(GCSounds.MUSIC_MOON))
                 .mobSpawnSettings(spawnBuilder.build())
                 .hasPrecipitation(false)
                 .temperature(2.0F) // temp is hot to prevent snow

@@ -22,12 +22,13 @@
 
 package dev.galacticraft.mod.content.entity.evolved;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.mod.Constant;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
@@ -39,7 +40,7 @@ import net.minecraft.world.level.Level;
 
 public class EvolvedCreeperEntity extends Creeper {
     private static final EntityDataAccessor<Boolean> BABY = SynchedEntityData.defineId(EvolvedCreeperEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final ResourceLocation SPEED_MODIFIER_BABY_ID = ResourceLocation.withDefaultNamespace("baby");
+    private static final Identifier SPEED_MODIFIER_BABY_ID = Identifier.withDefaultNamespace("baby");
     private static final AttributeModifier BABY_SPEED_BONUS = new AttributeModifier(
             SPEED_MODIFIER_BABY_ID, 0.8D, AttributeModifier.Operation.ADD_MULTIPLIED_BASE
     );
@@ -59,19 +60,19 @@ public class EvolvedCreeperEntity extends Creeper {
     }
 
     @Override
-    public void readAdditionalSaveData(CompoundTag tag) {
-        this.setBaby(tag.getBoolean(Constant.Nbt.BABY));
-        tag.putByte("ExplosionRadius", (byte) (this.isBaby() ? 2 : 4)); //overwrite
-        tag.putShort("Fuse", (short) 37); //overwrite
-        super.readAdditionalSaveData(tag);
+    public void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        this.setBaby(input.getBooleanOr(Constant.Nbt.BABY, false));
+        this.explosionRadius = this.isBaby() ? 2 : 4;
+        this.maxSwell = 37;
     }
 
     @Override
-    public void addAdditionalSaveData(CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
-        tag.putBoolean(Constant.Nbt.BABY, isBaby());
-        tag.putByte("ExplosionRadius", (byte) (this.isBaby() ? 2 : 4));
-        tag.putShort("Fuse", (short) 37); //overwrite
+    public void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.putBoolean(Constant.Nbt.BABY, isBaby());
+        output.putByte("ExplosionRadius", (byte) (this.isBaby() ? 2 : 4));
+        output.putShort("Fuse", (short) 37); //overwrite
     }
 
     @Override
@@ -82,7 +83,7 @@ public class EvolvedCreeperEntity extends Creeper {
     @Override
     public void setBaby(boolean baby) {
         this.getEntityData().set(BABY, baby);
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             AttributeInstance attributeInstance = this.getAttribute(Attributes.MOVEMENT_SPEED);
             attributeInstance.removeModifier(SPEED_MODIFIER_BABY_ID);
             if (baby) {

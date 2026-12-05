@@ -32,7 +32,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.VarInt;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
@@ -40,7 +40,7 @@ import org.jetbrains.annotations.NotNull;
 public record CreativeGcTransferItemPayload(int containerType, int slotIndex, int action, ItemStack stack)
         implements C2SPayload {
 
-    public static final ResourceLocation ID = Constant.id("gc_slot_click");
+    public static final Identifier ID = Constant.id("gc_slot_click");
 
     public static final Type<CreativeGcTransferItemPayload> TYPE = new Type<>(ID);
 

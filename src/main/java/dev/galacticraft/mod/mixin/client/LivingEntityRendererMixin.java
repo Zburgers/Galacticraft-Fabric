@@ -22,14 +22,15 @@
 
 package dev.galacticraft.mod.mixin.client;
 
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.galacticraft.mod.Galacticraft;
+import dev.galacticraft.mod.client.render.entity.feature.OxygenGearRenderState;
+import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import dev.galacticraft.mod.content.entity.vehicle.RocketEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -53,26 +54,23 @@ public abstract class LivingEntityRendererMixin {
         };
     }
 
-    @WrapOperation(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;hasPose(Lnet/minecraft/world/entity/Pose;)Z"))
-    private boolean gc$hasSleepPose(LivingEntity instance, Pose pose, Operation<Boolean> original) {
-        return instance.isInCryoSleep() ? false : original.call(instance, pose);
-    }
+    @Unique
+    private static final RenderStateDataKey<Direction> GALACTICRAFT_CRYO_DIRECTION = RenderStateDataKey.create();
+    @Unique
+    private static final RenderStateDataKey<Quaternionf> GALACTICRAFT_ROCKET_ROTATION = RenderStateDataKey.create();
+    @Unique
+    private static final RenderStateDataKey<double[]> GALACTICRAFT_ROCKET_SHAKE = RenderStateDataKey.create();
 
-    @Inject(method = "setupRotations", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getBedOrientation()Lnet/minecraft/core/Direction;"), cancellable = true)
-    private void galacticraft$renderCryoChamberPos(LivingEntity entity, PoseStack pose, float animationProgress, float bodyYaw, float tickDelta, float scale, CallbackInfo ci) {
+    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V", at = @At("TAIL"))
+    private void galacticraft$extract(LivingEntity entity, LivingEntityRenderState state, float tickDelta, CallbackInfo ci) {
+        OxygenGearRenderState.extract(entity, state);
+        dev.galacticraft.mod.client.render.entity.feature.HumanoidPoseState.extract(entity, state);
         if (entity.isInCryoSleep()) {
-            Direction direction = entity.getBedOrientation();
-            float j = direction != null ? sleepDirectionToRotationCryo(direction) : bodyYaw;
-            pose.translate(0, 0.82F, 0);
-            pose.mulPose(Axis.YP.rotationDegrees(j));
-            ci.cancel();
+            state.setData(GALACTICRAFT_CRYO_DIRECTION, state.bedOrientation);
+            state.pose = Pose.STANDING;
         }
-    }
-
-    @Inject(method = "setupRotations", at = @At("HEAD"))
-    private void rotateToMatchRocket(LivingEntity entity, PoseStack pose, float animationProgress, float bodyYaw, float tickDelta, float scale, CallbackInfo ci) {
-        if (entity.isPassenger() && entity.getVehicle() instanceof RocketEntity rocket) {
-            double amplitude = switch(rocket.getLaunchStage()) {
+        if (entity.getVehicle() instanceof RocketEntity rocket) {
+            double amplitude = switch (rocket.getLaunchStage()) {
                 case IGNITED -> 0.1D;
                 case LAUNCHED -> 0.04D;
                 default -> 0.0D;
@@ -81,13 +79,31 @@ public abstract class LivingEntityRendererMixin {
                 amplitude *= 0.5D;
             }
             if (amplitude > 0.0D && !Galacticraft.CONFIG.disableRocketShake()) {
-                pose.translate((entity.level().random.nextDouble() - 0.5D) * amplitude, 0, (entity.level().random.nextDouble() - 0.5D) * amplitude);
+                var random = entity.getRandom();
+                state.setData(GALACTICRAFT_ROCKET_SHAKE, new double[] {
+                        (random.nextDouble() - 0.5D) * amplitude, (random.nextDouble() - 0.5D) * amplitude });
             }
+            float yaw = rocket.getViewYRot(tickDelta);
+            Quaternionf rotation = new Quaternionf()
+                    .rotateYXZ(-yaw * Mth.DEG_TO_RAD, rocket.getViewXRot(tickDelta) * Mth.DEG_TO_RAD, 0)
+                    .mul(Axis.YP.rotationDegrees(yaw));
+            state.setData(GALACTICRAFT_ROCKET_ROTATION, rotation);
+        }
+    }
 
-            Quaternionf rotation = new Quaternionf();
-            rotation.rotateYXZ(-rocket.getViewYRot(tickDelta) * Mth.DEG_TO_RAD, rocket.getViewXRot(tickDelta) * Mth.DEG_TO_RAD, 0);
-            rotation.mul(Axis.YP.rotationDegrees(rocket.getViewYRot(tickDelta)));
+    @Inject(method = "setupRotations", at = @At("HEAD"), cancellable = true)
+    private void galacticraft$applyVehicleAndCryoTransforms(LivingEntityRenderState state, PoseStack pose, float bodyYaw, float scale, CallbackInfo ci) {
+        Quaternionf rotation = state.getData(GALACTICRAFT_ROCKET_ROTATION);
+        if (rotation != null) {
+            double[] shake = state.getData(GALACTICRAFT_ROCKET_SHAKE);
+            if (shake != null) pose.translate(shake[0], 0.0D, shake[1]);
             pose.rotateAround(rotation, 0.0F, 0.5F, 0.0F);
+        }
+        Direction cryoDirection = state.getData(GALACTICRAFT_CRYO_DIRECTION);
+        if (cryoDirection != null) {
+            pose.translate(0.0F, 0.82F, 0.0F);
+            pose.mulPose(Axis.YP.rotationDegrees(sleepDirectionToRotationCryo(cryoDirection)));
+            ci.cancel();
         }
     }
 }

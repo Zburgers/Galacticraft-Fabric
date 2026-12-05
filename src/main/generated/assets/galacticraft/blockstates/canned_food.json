@@ -1,7 +1,8 @@
 {
   "variants": {
     "": {
-      "model": "galacticraft:block/canned_food"
+      "fabric:type": "galacticraft:geometry",
+      "shape": "canned_food"
     }
   }
 }

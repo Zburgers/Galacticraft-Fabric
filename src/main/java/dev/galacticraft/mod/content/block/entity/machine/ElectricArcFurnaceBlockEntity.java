@@ -45,7 +45,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.BlastingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -69,7 +68,7 @@ public class ElectricArcFurnaceBlockEntity extends CookingMachineBlockEntity<Bla
                             .pos(8, 62)
                             .capacity(1)
                             .filter(ResourceFilters.CAN_EXTRACT_ENERGY)
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.ENERGY)),
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.ENERGY)),
                     ItemResourceSlot.builder(TransferType.INPUT)
                             .pos(INPUT_X, INPUT_Y),
                     ItemResourceSlot.builder(TransferType.OUTPUT)
@@ -116,12 +115,12 @@ public class ElectricArcFurnaceBlockEntity extends CookingMachineBlockEntity<Bla
 
     @Override
     public int getProcessingTime(@NotNull RecipeHolder<BlastingRecipe> recipe) {
-        return (int) (recipe.value().getCookingTime() / 1.5F);
+        return (int) (recipe.value().cookingTime() / 1.5F);
     }
 
     @Override
     protected void outputStacks(@NotNull RecipeHolder<BlastingRecipe> recipe) {
-        ItemStack assembled = recipe.value().assemble(this.craftingInv(), this.level.registryAccess());
+        ItemStack assembled = recipe.value().assemble(this.craftingInv());
         int count = assembled.getCount();
         if (this.level.getRandom().nextFloat() < Galacticraft.CONFIG.electricArcFurnaceBonusChance()) {
             ++count;
@@ -131,7 +130,7 @@ public class ElectricArcFurnaceBlockEntity extends CookingMachineBlockEntity<Bla
 
     @Override
     protected boolean canOutputStacks(@NotNull RecipeHolder<BlastingRecipe> recipe) {
-        ItemStack assembled = recipe.value().assemble(this.craftingInv(), this.level.registryAccess());
+        ItemStack assembled = recipe.value().assemble(this.craftingInv());
         return this.outputSlots.canInsert(assembled.getItem(), assembled.getComponentsPatch(), assembled.getCount() * 2L);
     }
 

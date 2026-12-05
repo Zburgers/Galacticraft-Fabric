@@ -23,27 +23,36 @@
 package dev.galacticraft.mod.mixin.client;
 
 import com.llamalad7.mixinextras.sugar.Local;
-import dev.galacticraft.mod.Constant;
-import net.minecraft.client.model.ParrotModel;
-import net.minecraft.client.model.geom.PartNames;
+import com.mojang.blaze3d.vertex.PoseStack;
+import dev.galacticraft.mod.client.render.entity.feature.OxygenGearRenderState;
+import dev.galacticraft.mod.client.render.entity.feature.ParrotOxygenGearRenderLayer;
+import net.minecraft.client.model.animal.parrot.ParrotModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.layers.ParrotOnShoulderLayer;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.ParrotRenderState;
+import net.minecraft.world.entity.animal.parrot.Parrot;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ParrotOnShoulderLayer.class)
-public abstract class ParrotOnShoulderLayerMixin<T extends Player> {
-    @Shadow
-    @Final
-    public ParrotModel model;
+public abstract class ParrotOnShoulderLayerMixin {
+    @Shadow @Final private ParrotModel model;
+    @Unique
+    private final ModelPart galacticraft$gearModel = ParrotOxygenGearRenderLayer.createGearModel();
 
-    @Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/player/Player;FFFFZ)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/EntityType;byString(Ljava/lang/String;)Ljava/util/Optional;"))
-    private void galacticraft$hideFeather(CallbackInfo ci, @Local CompoundTag compoundTag) {
-        this.model.root().getChild(PartNames.HEAD).getChild("feather").visible = !compoundTag.getBoolean(Constant.Nbt.HAS_MASK);
+    @Inject(method = "submitOnShoulder", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/ParrotRenderer;getVariantTexture(Lnet/minecraft/world/entity/animal/parrot/Parrot$Variant;)Lnet/minecraft/resources/Identifier;"))
+    private void galacticraft$submitGear(PoseStack matrices, SubmitNodeCollector collector, int light, AvatarRenderState player,
+                                         Parrot.Variant variant, float headYaw, float headPitch, boolean left, CallbackInfo ci,
+                                         @Local ParrotRenderState parrot) {
+        OxygenGearRenderState.extractShoulder(player, parrot, left);
+        this.model.setupAnim(parrot);
+        ParrotOxygenGearRenderLayer.submitGear(this.galacticraft$gearModel, this.model, parrot, matrices, collector, light);
     }
 }

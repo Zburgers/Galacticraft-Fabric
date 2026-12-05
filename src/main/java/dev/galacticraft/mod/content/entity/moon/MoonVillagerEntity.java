@@ -23,7 +23,7 @@
 package dev.galacticraft.mod.content.entity.moon;
 
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.level.Level;
 
 public class MoonVillagerEntity extends Villager {

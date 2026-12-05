@@ -29,8 +29,8 @@ import dev.galacticraft.mod.content.block.entity.machine.OxygenSealerBlockEntity
 import dev.galacticraft.mod.content.item.GCItems;
 import dev.galacticraft.mod.gametest.GalacticraftGameTest;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestGenerator;
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.gametest.v1.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.world.level.block.Blocks;

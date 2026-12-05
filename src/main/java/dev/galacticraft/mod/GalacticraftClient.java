@@ -23,18 +23,18 @@
 package dev.galacticraft.mod;
 
 import dev.galacticraft.api.client.tabs.InventoryTabRegistry;
-import dev.galacticraft.api.fluid.FluidData;
-import dev.galacticraft.api.gas.Gases;
 import dev.galacticraft.mod.client.ClientCapeLoginSync;
 import dev.galacticraft.mod.client.GCKeyBinds;
 import dev.galacticraft.mod.client.gui.screen.ingame.*;
+import dev.galacticraft.mod.client.model.FluidCanisterFillLevel;
+import dev.galacticraft.mod.client.model.GCItemTints;
 import dev.galacticraft.mod.client.model.GCModelLoader;
+import dev.galacticraft.mod.client.model.GCBlockGeometry;
 import dev.galacticraft.mod.client.model.GCRenderTypes;
 import dev.galacticraft.mod.client.model.types.UnbakedObjModel;
 import dev.galacticraft.mod.client.network.GCClientPacketReceiver;
 import dev.galacticraft.mod.client.particle.*;
 import dev.galacticraft.mod.client.render.block.entity.GCBlockEntityRenderer;
-import dev.galacticraft.mod.client.render.dimension.GCDimensionEffects;
 import dev.galacticraft.mod.client.render.entity.*;
 import dev.galacticraft.mod.client.render.entity.feature.*;
 import dev.galacticraft.mod.client.render.entity.model.GCEntityModelLayer;
@@ -42,15 +42,9 @@ import dev.galacticraft.mod.client.render.entity.rocket.RocketEntityRenderer;
 import dev.galacticraft.mod.client.render.item.FlagItemRenderer;
 import dev.galacticraft.mod.client.render.item.RocketItemRenderer;
 import dev.galacticraft.mod.client.render.rocket.GalacticraftRocketPartRenderers;
-import dev.galacticraft.mod.client.resources.GCResourceReloadListener;
-import dev.galacticraft.mod.client.resources.RocketTextureManager;
-import dev.galacticraft.mod.client.util.CannedFoodColorCache;
-import dev.galacticraft.mod.client.util.ColorUtil;
-import dev.galacticraft.mod.client.util.TextureUtils;
 import dev.galacticraft.mod.content.*;
 import dev.galacticraft.mod.content.block.environment.FallenMeteorBlock;
 import dev.galacticraft.mod.content.entity.vehicle.RocketEntity;
-import dev.galacticraft.mod.content.item.FluidCanisterItem;
 import dev.galacticraft.mod.content.item.GCItems;
 import dev.galacticraft.mod.events.ClientEventHandler;
 import dev.galacticraft.mod.misc.cape.CapeRegistry;
@@ -65,46 +59,38 @@ import dev.galacticraft.mod.screen.RocketMenu;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
-import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
+import net.fabricmc.fabric.api.client.model.loading.v1.CustomUnbakedBlockStateModel;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
-import net.fabricmc.fabric.api.client.render.fluid.v1.SimpleFluidRenderHandler;
+import net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry;
+import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.*;
-import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
-import net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRendering;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
+import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.renderer.item.ItemModels;
+import net.minecraft.client.renderer.special.SpecialModelRenderers;
 import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.client.model.EntityModel;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.client.particle.SplashParticle;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.CatRenderer;
+import net.minecraft.client.renderer.entity.ParrotRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
-import net.minecraft.client.renderer.item.ItemProperties;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.renderer.entity.WolfRenderer;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.util.FastColor;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.animal.Cat;
-import net.minecraft.world.entity.animal.Parrot;
-import net.minecraft.world.entity.animal.Wolf;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.material.Fluids;
+import dev.galacticraft.mod.api.block.BlockItemTooltip;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.minecraft.world.item.BlockItem;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
+import java.util.Set;
 
-import static dev.galacticraft.api.component.GCDataComponents.FLUID_DATA;
+
 
 @Environment(EnvType.CLIENT)
 public class GalacticraftClient implements ClientModInitializer {
-
-    private boolean colorsInitialized = false;
-    private static final Map<FluidVariant, Integer> FLUID_CANISTER_COLOR_CACHE = new HashMap<>();
 
     @Override
     public void onInitializeClient() {
@@ -177,132 +163,58 @@ public class GalacticraftClient implements ClientModInitializer {
 
 
 
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.TIN_LADDER, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.WALKWAY, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.WIRE_WALKWAY, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.HEAVY_WIRE_WALKWAY, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.FLUID_PIPE_WALKWAY, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.IRON_GRATING, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.GLOWSTONE_TORCH, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.GLOWSTONE_WALL_TORCH, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.UNLIT_TORCH, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.UNLIT_WALL_TORCH, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.UNLIT_SOUL_TORCH, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.UNLIT_SOUL_WALL_TORCH, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.GLOWSTONE_LANTERN, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.UNLIT_LANTERN, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.UNLIT_SOUL_LANTERN, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.CAVERNOUS_VINES, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.CAVERNOUS_VINES_PLANT, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.OLIVINE_CLUSTER, RenderType.cutout());
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.MOON_CHEESE_LEAVES, RenderType.cutoutMipped());
-        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), GCBlocks.VACUUM_GLASS, GCBlocks.CLEAR_VACUUM_GLASS, GCBlocks.STRONG_VACUUM_GLASS);
-        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), GCBlocks.CRYOGENIC_CHAMBER, GCBlocks.CRYOGENIC_CHAMBER_PART, GCBlocks.PLAYER_TRANSPORT_TUBE);
-        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.translucent(), GCBlocks.OLIVINE_GLASS, GCBlocks.OLIVINE_GLASS_PANE, GCBlocks.MOON_GLASS, GCBlocks.MOON_GLASS_PANE);
-        BlockRenderLayerMap.INSTANCE.putBlocks(RenderType.cutout(), GCBlocks.MOON_WEED, GCBlocks.MOON_SHRUBS, GCBlocks.MOON_TANGLE);
+        ParticleProviderRegistry.getInstance().register(GCParticleTypes.DRIPPING_CRUDE_OIL, DrippingCrudeOilProvider::new);
+        ParticleProviderRegistry.getInstance().register(GCParticleTypes.FALLING_CRUDE_OIL, FallingCrudeOilProvider::new);
+        ParticleProviderRegistry.getInstance().register(GCParticleTypes.DRIPPING_FUEL, DrippingFuelProvider::new);
+        ParticleProviderRegistry.getInstance().register(GCParticleTypes.FALLING_FUEL, FallingFuelProvider::new);
+        ParticleProviderRegistry.getInstance().register(GCParticleTypes.DRIPPING_SULFURIC_ACID, DrippingSulfuricAcidProvider::new);
+        ParticleProviderRegistry.getInstance().register(GCParticleTypes.FALLING_SULFURIC_ACID, FallingSulfuricAcidProvider::new);
+        ParticleProviderRegistry.getInstance().register(GCParticleTypes.CRYOGENIC_PARTICLE, CryoFreezeParticle.Provider::new);
+        ParticleProviderRegistry.getInstance().register(GCParticleTypes.LANDER_FLAME_PARTICLE, LanderParticle.Provider::new);
+        ParticleProviderRegistry.getInstance().register(GCParticleTypes.SPARK_PARTICLE, SparksParticle.Provider::new);
+        ParticleProviderRegistry.getInstance().register(GCParticleTypes.LAUNCH_SMOKE_PARTICLE, LaunchSmokeParticle.Provider::new);
+        ParticleProviderRegistry.getInstance().register(GCParticleTypes.LAUNCH_FLAME, LaunchFlameParticle.Provider::new);
+        ParticleProviderRegistry.getInstance().register(GCParticleTypes.LAUNCH_FLAME_LAUNCHED, LaunchFlameParticle.LaunchedProvider::new);
+        ParticleProviderRegistry.getInstance().register(GCParticleTypes.ACID_VAPOR_PARTICLE, AcidVaporParticle.Provider::new);
+        ParticleProviderRegistry.getInstance().register(GCParticleTypes.SPLASH_VENUS, SplashParticle.Provider::new);
 
-        // The tripwire layer is drawn after the translucent layer, so the glass is always drawn after the fluid inside it, which is translucent.
-        // In the translucent layer, faces of the glass that were sorted before the fluid behind them hid it.
-        for (Block pipe : GCBlocks.GLASS_FLUID_PIPES.values()) {
-            BlockRenderLayerMap.INSTANCE.putBlock(pipe, RenderType.tripwire());
-        }
-        BlockRenderLayerMap.INSTANCE.putBlock(GCBlocks.GLASS_FLUID_PIPE, RenderType.cutout());
+        FluidRenderingRegistry.register(GCFluids.CRUDE_OIL, GCFluids.FLOWING_CRUDE_OIL, fluidModel(
+                Constant.Fluid.CRUDE_OIL_STILL, Constant.Fluid.CRUDE_OIL_FLOWING, false));
+        FluidRenderingRegistry.register(GCFluids.FUEL, GCFluids.FLOWING_FUEL, fluidModel(
+                Constant.Fluid.FUEL_STILL, Constant.Fluid.FUEL_FLOWING, true));
+        FluidRenderingRegistry.register(GCFluids.SULFURIC_ACID, GCFluids.FLOWING_SULFURIC_ACID, fluidModel(
+                Constant.Fluid.SULFURIC_ACID_STILL, Constant.Fluid.SULFURIC_ACID_FLOWING, true));
+        FluidRenderingRegistry.register(GCFluids.LIQUID_OXYGEN, fluidModel(
+                Constant.Fluid.LIQUID_OXYGEN, Constant.Fluid.LIQUID_OXYGEN, false));
+        BlockColorRegistry.register(List.of(new BlockTintSource() {
+            @Override
+            public int color(BlockState state) {
+                return FallenMeteorBlock.colorMultiplier(state);
+            }
 
-        ParticleFactoryRegistry.getInstance().register(GCParticleTypes.DRIPPING_CRUDE_OIL, DrippingCrudeOilProvider::new);
-        ParticleFactoryRegistry.getInstance().register(GCParticleTypes.FALLING_CRUDE_OIL, FallingCrudeOilProvider::new);
-        ParticleFactoryRegistry.getInstance().register(GCParticleTypes.DRIPPING_FUEL, DrippingFuelProvider::new);
-        ParticleFactoryRegistry.getInstance().register(GCParticleTypes.FALLING_FUEL, FallingFuelProvider::new);
-        ParticleFactoryRegistry.getInstance().register(GCParticleTypes.DRIPPING_SULFURIC_ACID, DrippingSulfuricAcidProvider::new);
-        ParticleFactoryRegistry.getInstance().register(GCParticleTypes.FALLING_SULFURIC_ACID, FallingSulfuricAcidProvider::new);
-        ParticleFactoryRegistry.getInstance().register(GCParticleTypes.CRYOGENIC_PARTICLE, CryoFreezeParticle.Provider::new);
-        ParticleFactoryRegistry.getInstance().register(GCParticleTypes.LANDER_FLAME_PARTICLE, LanderParticle.Provider::new);
-        ParticleFactoryRegistry.getInstance().register(GCParticleTypes.SPARK_PARTICLE, SparksParticle.Provider::new);
-        ParticleFactoryRegistry.getInstance().register(GCParticleTypes.LAUNCH_SMOKE_PARTICLE, LaunchSmokeParticle.Provider::new);
-        ParticleFactoryRegistry.getInstance().register(GCParticleTypes.LAUNCH_FLAME, LaunchFlameParticle.Provider::new);
-        ParticleFactoryRegistry.getInstance().register(GCParticleTypes.LAUNCH_FLAME_LAUNCHED, LaunchFlameParticle.LaunchedProvider::new);
-        ParticleFactoryRegistry.getInstance().register(GCParticleTypes.ACID_VAPOR_PARTICLE, AcidVaporParticle.Provider::new);
-        ParticleFactoryRegistry.getInstance().register(GCParticleTypes.SPLASH_VENUS, SplashParticle.Provider::new);
-
-        FluidRenderHandlerRegistry.INSTANCE.get(Fluids.WATER); // Workaround for classloading order bug
-
-        FluidRenderHandler oil = new SimpleFluidRenderHandler(
-                Constant.Fluid.fluidId(Constant.Fluid.CRUDE_OIL_STILL),
-                Constant.Fluid.fluidId(Constant.Fluid.CRUDE_OIL_FLOWING)
-        );
-        FluidRenderHandler fuel = new SimpleFluidRenderHandler(
-                Constant.Fluid.fluidId(Constant.Fluid.FUEL_STILL),
-                Constant.Fluid.fluidId(Constant.Fluid.FUEL_FLOWING)
-        );
-        FluidRenderHandler sulfuricAcid = new SimpleFluidRenderHandler(
-                Constant.Fluid.fluidId(Constant.Fluid.SULFURIC_ACID_STILL),
-                Constant.Fluid.fluidId(Constant.Fluid.SULFURIC_ACID_FLOWING)
-        );
-
-        FluidRenderHandlerRegistry.INSTANCE.register(GCFluids.CRUDE_OIL, GCFluids.FLOWING_CRUDE_OIL, oil);
-        FluidRenderHandlerRegistry.INSTANCE.register(GCFluids.FUEL, GCFluids.FLOWING_FUEL, fuel);
-        FluidRenderHandlerRegistry.INSTANCE.register(GCFluids.SULFURIC_ACID, GCFluids.FLOWING_SULFURIC_ACID, sulfuricAcid);
-
-        BlockRenderLayerMap.INSTANCE.putFluids(RenderType.translucent(), GCFluids.FUEL, GCFluids.FLOWING_FUEL);
-        BlockRenderLayerMap.INSTANCE.putFluids(RenderType.translucent(), GCFluids.SULFURIC_ACID, GCFluids.FLOWING_SULFURIC_ACID);
-
-        ColorProviderRegistry.BLOCK.register((state, world, pos, tintIndex) -> FallenMeteorBlock.colorMultiplier(state, world, pos), GCBlocks.FALLEN_METEOR);
-        ColorProviderRegistry.ITEM.register((stack, layer) -> layer != 1 ? -1 : ColorUtil.getRainbowOpaque(), GCItems.INFINITE_BATTERY, GCItems.INFINITE_OXYGEN_TANK);
-        ColorProviderRegistry.ITEM.register((stack, layer) -> {
-            if (layer != 1) return -1;
-            return FastColor.ARGB32.opaque(CannedFoodColorCache.getCanColor(stack));
-        }, GCItems.CANNED_FOOD);
-
-        // Fluids can be added to the list below to give them a colour for the Fluid Canister
-        // Fluids that use a tint are handled automatically
-        ColorProviderRegistry.ITEM.register((stack, layer) -> {
-            if (layer != 1) return -1;
-
-            FluidData data = stack.get(FLUID_DATA);
-            if (data == null || data.variant().isBlank()) return -1;
-
-            return FLUID_CANISTER_COLOR_CACHE.computeIfAbsent(data.variant(), variant -> {
-                // Try the tint
-                int color = FluidVariantRendering.getColor(data.variant());
-                if (color != -1) return color;
-
-                // Manual colors
-                if (data.variant().isOf(Gases.METHANE)) return 0xFF80FFFF;
-                if (data.variant().isOf(GCFluids.LIQUID_OXYGEN)) return 0xFFD76453;
-
-                // Try to average the texture color
-                TextureAtlasSprite sprite = FluidVariantRendering.getSprite(variant);
-                if (sprite != null) {
-                    return FastColor.ARGB32.opaque(TextureUtils.calculateAverageColor(sprite));
-                }
-                return -1;
-            });
-        }, GCItems.FLUID_CANISTER);
-
-        InvalidateRenderStateCallback.EVENT.register(() -> {
-            FLUID_CANISTER_COLOR_CACHE.clear();
-            CannedFoodColorCache.clear();
+            @Override
+            public Set<Property<?>> relevantProperties() {
+                return Set.of(FallenMeteorBlock.HEAT);
+            }
+        }), GCBlocks.FALLEN_METEOR);
+        GCItemTints.register();
+        ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
+            if (stack.getItem() instanceof BlockItem item && item.getBlock() instanceof BlockItemTooltip tooltip) {
+                tooltip.appendHoverText(stack, context, lines, flag);
+            }
         });
+        FluidCanisterFillLevel.register();
 
-        ItemProperties.register(GCItems.FLUID_CANISTER, FluidCanisterItem.FILL_LEVEL, (stack, world, entity, seed) -> {
-            FluidData data = stack.get(FLUID_DATA);
-            if (data == null || data.amount() <= 0) return 0.0f;
-
-            double percentage = (double) data.amount() / (double) ((FluidCanisterItem) stack.getItem()).capacity;
-            return (float) (Math.ceil(percentage * 6.0) / 6.0);
-        });
-
-        BuiltinItemRendererRegistry.INSTANCE.register(GCItems.ROCKET, new RocketItemRenderer());
-        for (Item flag : GCItems.FLAGS.colorMap().values()) {
-            BuiltinItemRendererRegistry.INSTANCE.register(flag, new FlagItemRenderer());
-        }
+        ItemModels.ID_MAPPER.put(Constant.id("rocket"), RocketItemRenderer.Unbaked.CODEC);
+        SpecialModelRenderers.ID_MAPPER.put(Constant.id("flag"), FlagItemRenderer.Unbaked.CODEC);
 
         InventoryTabRegistry.INSTANCE.register(GCItems.OXYGEN_MASK.getDefaultInstance(), () -> ClientPlayNetworking.send(new OpenGcInventoryPayload()), GCPlayerInventoryMenu.class);
         InventoryTabRegistry.INSTANCE.register(GCItems.ROCKET.getDefaultInstance(), () -> ClientPlayNetworking.send(new OpenRocketPayload()), player -> player.getVehicle() instanceof RocketEntity, RocketMenu.class);
 
         GCRenderTypes.init();
-        ModelLoadingPlugin.register(GCModelLoader.INSTANCE);
+        CustomUnbakedBlockStateModel.register(GCBlockGeometry.ID, GCBlockGeometry.CODEC);
 
-        TooltipComponentCallback.EVENT.register(data -> {
+        net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback.EVENT.register(data -> {
             if (data instanceof CannedFoodTooltip canned) {
                 return new ClientCannedFoodTooltip(canned);
             }
@@ -317,35 +229,32 @@ public class GalacticraftClient implements ClientModInitializer {
      * should be safe to do general initialization here.
      */
     public static void init() {
-        var helper = ResourceManagerHelper.get(PackType.CLIENT_RESOURCES);
-        helper.registerReloadListener(RocketTextureManager.INSTANCE);
-        helper.registerReloadListener(GCModelLoader.INSTANCE);
-        helper.registerReloadListener(GCResourceReloadListener.INSTANCE);
-
+        ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(GCModelLoader.MODEL_LOADER_ID, GCModelLoader.INSTANCE);
         GCModelLoader.registerModelType(UnbakedObjModel.TYPE);
 
-        GCDimensionEffects.register();
     }
 
     @SuppressWarnings("unchecked")
+    private static FluidModel.Unbaked fluidModel(String still, String flowing, boolean translucent) {
+        return new FluidModel.Unbaked(
+                new Material(Constant.Fluid.fluidId(still), translucent),
+                new Material(Constant.Fluid.fluidId(flowing), translucent),
+                null, null);
+    }
+
     private static void registerFeatureRenderers() {
-        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) -> {
-            if (entityType == EntityType.PLAYER) {
-                var playerRenderer = (RenderLayerParent<Player, EntityModel<Player>>) entityRenderer;
-                registrationHelper.register(new OxygenMaskRenderLayer<>(playerRenderer));
-                registrationHelper.register(new OxygenTanksRenderLayer<>(playerRenderer));
-                registrationHelper.register(new ParrotOxygenGearRenderLayer<>(playerRenderer));
-            } else if (entityType == EntityType.WOLF) {
-                var wolfRenderer = (RenderLayerParent<Wolf, EntityModel<Wolf>>) entityRenderer;
-                registrationHelper.register(new PetOxygenMaskRenderLayer<>(wolfRenderer));
-                registrationHelper.register(new PetOxygenTanksRenderLayer<>(wolfRenderer));
-            } else if (entityType == EntityType.CAT) {
-                var catRenderer = (RenderLayerParent<Cat, EntityModel<Cat>>) entityRenderer;
-                registrationHelper.register(new PetOxygenMaskRenderLayer<>(catRenderer));
-                registrationHelper.register(new PetOxygenTanksRenderLayer<>(catRenderer));
-            } else if (entityType == EntityType.PARROT) {
-                var parrotRenderer = (RenderLayerParent<Parrot, EntityModel<Parrot>>) entityRenderer;
-                registrationHelper.register(new ParrotOxygenGearRenderLayer<>(parrotRenderer));
+        LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, renderer, registration, context) -> {
+            if (renderer instanceof AvatarRenderer<?> player) {
+                registration.register(new OxygenMaskRenderLayer<>(player));
+                registration.register(new OxygenTanksRenderLayer<>(player));
+            } else if (renderer instanceof WolfRenderer wolf) {
+                registration.register(new PetOxygenMaskRenderLayer<>(wolf));
+                registration.register(new PetOxygenTanksRenderLayer<>(wolf));
+            } else if (renderer instanceof CatRenderer cat) {
+                registration.register(new PetOxygenMaskRenderLayer<>(cat));
+                registration.register(new PetOxygenTanksRenderLayer<>(cat));
+            } else if (renderer instanceof ParrotRenderer parrot) {
+                registration.register(new ParrotOxygenGearRenderLayer(parrot));
             }
         });
     }

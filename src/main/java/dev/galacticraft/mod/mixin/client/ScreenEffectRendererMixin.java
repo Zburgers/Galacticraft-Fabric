@@ -22,18 +22,20 @@
 
 package dev.galacticraft.mod.mixin.client;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.tag.GCFluidTags;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.Lightmap;
 import net.minecraft.client.renderer.ScreenEffectRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
-import org.joml.Matrix4f;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -41,42 +43,33 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ScreenEffectRenderer.class)
 public class ScreenEffectRendererMixin {
-    @Unique
-    private static final ResourceLocation OIL_LOCATION = Constant.id("textures/misc/crude_oil_overlay.png");
-    @Unique
-    private static final ResourceLocation FUEL_LOCATION = Constant.id("textures/misc/fuel_overlay.png");
-    @Unique
-    private static final ResourceLocation ACID_LOCATION = Constant.id("textures/misc/sulfuric_acid_overlay.png");
+    @Shadow @Final private Minecraft minecraft;
+    @Unique private static final Identifier OIL_LOCATION = Constant.id("textures/misc/crude_oil_overlay.png");
+    @Unique private static final Identifier FUEL_LOCATION = Constant.id("textures/misc/fuel_overlay.png");
+    @Unique private static final Identifier ACID_LOCATION = Constant.id("textures/misc/sulfuric_acid_overlay.png");
 
-    @Inject(method = "renderScreenEffect", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isEyeInFluid(Lnet/minecraft/tags/TagKey;)Z"), cancellable = true)
-    private static void gc$fluidOverlays(Minecraft minecraft, PoseStack poseStack, CallbackInfo ci) {
-        if (minecraft.player.isEyeInFluid(GCFluidTags.OIL)) {
-            gc$renderFluidOverlay(minecraft, poseStack, OIL_LOCATION);
-        } else if (minecraft.player.isEyeInFluid(GCFluidTags.FUEL)) {
-            gc$renderFluidOverlay(minecraft, poseStack, FUEL_LOCATION);
-        } else if (minecraft.player.isEyeInFluid(GCFluidTags.SULFURIC_ACID)) {
-            gc$renderFluidOverlay(minecraft, poseStack, ACID_LOCATION);
-        }
-    }
+    @Inject(method = "submit", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isEyeInFluid(Lnet/minecraft/tags/TagKey;)Z"))
+    private void galacticraft$submitFluidOverlay(boolean firstPerson, boolean sleeping, float partialTick,
+                                                SubmitNodeCollector collector, boolean hideGui, CallbackInfo ci) {
+        var player = this.minecraft.player;
+        Identifier texture;
+        if (player.isEyeInFluid(GCFluidTags.OIL)) texture = OIL_LOCATION;
+        else if (player.isEyeInFluid(GCFluidTags.FUEL)) texture = FUEL_LOCATION;
+        else if (player.isEyeInFluid(GCFluidTags.SULFURIC_ACID)) texture = ACID_LOCATION;
+        else return;
 
-    @Unique
-    private static void gc$renderFluidOverlay(Minecraft minecraft, PoseStack poseStack, ResourceLocation texture) {
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderTexture(0, texture);
-        BlockPos blockPos = BlockPos.containing(minecraft.player.getX(), minecraft.player.getEyeY(), minecraft.player.getZ());
-        float f = LightTexture.getBrightness(minecraft.player.level().dimensionType(), minecraft.player.level().getMaxLocalRawBrightness(blockPos));
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderColor(f, f, f, 0.1f);
-        float f8 = -minecraft.player.getYRot() / 64.0f;
-        float f9 = minecraft.player.getXRot() / 64.0f;
-        Matrix4f matrix4f = poseStack.last().pose();
-        BufferBuilder bufferBuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        bufferBuilder.addVertex(matrix4f, -1.0f, -1.0f, -0.5f).setUv(4.0f + f8, 4.0f + f9);
-        bufferBuilder.addVertex(matrix4f, 1.0f, -1.0f, -0.5f).setUv(0.0f + f8, 4.0f + f9);
-        bufferBuilder.addVertex(matrix4f, 1.0f, 1.0f, -0.5f).setUv(0.0f + f8, 0.0f + f9);
-        bufferBuilder.addVertex(matrix4f, -1.0f, 1.0f, -0.5f).setUv(4.0f + f8, 0.0f + f9);
-        BufferUploader.drawWithShader(bufferBuilder.buildOrThrow());
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
-        RenderSystem.disableBlend();
+        var level = player.level();
+        int brightness = level.getMaxLocalRawBrightness(BlockPos.containing(player.getEyePosition()));
+        float shade = Lightmap.getBrightness(level.dimensionType(), brightness);
+        int color = ARGB.colorFromFloat(0.1F, shade, shade, shade);
+        float u = -player.getYRot() / 64.0F;
+        float v = player.getXRot() / 64.0F;
+        collector.submitCustomGeometry(new PoseStack(), RenderTypes.blockScreenEffect(texture), (pose, vertices) -> {
+            var matrix = pose.pose();
+            vertices.addVertex(matrix, -1, -1, -0.5F).setUv(u + 4, v + 4).setColor(color);
+            vertices.addVertex(matrix, 1, -1, -0.5F).setUv(u, v + 4).setColor(color);
+            vertices.addVertex(matrix, 1, 1, -0.5F).setUv(u, v).setColor(color);
+            vertices.addVertex(matrix, -1, 1, -0.5F).setUv(u + 4, v).setColor(color);
+        });
     }
 }

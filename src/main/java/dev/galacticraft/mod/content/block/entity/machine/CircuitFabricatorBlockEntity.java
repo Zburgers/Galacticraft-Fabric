@@ -50,7 +50,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeInput;
@@ -78,23 +77,23 @@ public class CircuitFabricatorBlockEntity extends RecipeMachineBlockEntity<Recip
                             .pos(8, 72)
                             .capacity(1)
                             .filter(ResourceFilters.CAN_EXTRACT_ENERGY)
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.ENERGY)),
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.ENERGY)),
                     ItemResourceSlot.builder(TransferType.INPUT)
                             .pos(DIAMOND_X, DIAMOND_Y)
                             .filter(ResourceFilters.itemTag(FabricationRecipe.DIAMOND_SLOT_TAG))
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.DIAMOND)),
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.DIAMOND)),
                     ItemResourceSlot.builder(TransferType.INPUT)
                             .pos(SILICON_X_1, SILICON_Y_1)
                             .filter(ResourceFilters.itemTag(FabricationRecipe.SILICON_SLOT_1_TAG))
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.SILICON)),
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.SILICON)),
                     ItemResourceSlot.builder(TransferType.INPUT)
                             .pos(SILICON_X_2, SILICON_Y_2)
                             .filter(ResourceFilters.itemTag(FabricationRecipe.SILICON_SLOT_2_TAG))
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.SILICON)),
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.SILICON)),
                     ItemResourceSlot.builder(TransferType.INPUT)
                             .pos(REDSTONE_X, REDSTONE_Y)
                             .filter(ResourceFilters.itemTag(FabricationRecipe.REDSTONE_SLOT_TAG))
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.DUST)),
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.DUST)),
                     ItemResourceSlot.builder(TransferType.INPUT)
                             .pos(INGREDIENT_X, INGREDIENT_Y),
                     ItemResourceSlot.builder(TransferType.OUTPUT)
@@ -112,8 +111,8 @@ public class CircuitFabricatorBlockEntity extends RecipeMachineBlockEntity<Recip
     }
 
     public void workingSounds(MachineStatus status) {
-        if (level.random.nextDouble() < 0.05 && status == GCMachineStatuses.FABRICATING) {
-            level.playSound(null, this.getBlockPos(), GCSounds.CIRCUIT_SCRITCH, SoundSource.BLOCKS, 0.8F, level.random.nextFloat() * 0.1F + 0.9F);
+        if (level.getRandom().nextDouble() < 0.05 && status == GCMachineStatuses.FABRICATING) {
+            level.playSound(null, this.getBlockPos(), GCSounds.CIRCUIT_SCRITCH, SoundSource.BLOCKS, 0.8F, level.getRandom().nextFloat() * 0.1F + 0.9F);
         }
     }
 
@@ -181,7 +180,7 @@ public class CircuitFabricatorBlockEntity extends RecipeMachineBlockEntity<Recip
 
     @Override
     protected void extractCraftingMaterials(@NotNull RecipeHolder<FabricationRecipe> recipe) {
-        NonNullList<ItemStack> remainder = recipe.value().getRemainingItems(this.craftingInv());
+        var remainder = this.itemStorage().getItem(INPUT_SLOT).getItem().getCraftingRemainder();
         this.itemStorage().slot(DIAMOND_SLOT).extractOne();
         this.itemStorage().slot(SILICON_SLOT_1).extractOne();
         this.itemStorage().slot(SILICON_SLOT_2).extractOne();
@@ -190,8 +189,8 @@ public class CircuitFabricatorBlockEntity extends RecipeMachineBlockEntity<Recip
         ItemResourceSlot input = this.itemStorage().slot(INPUT_SLOT);
         input.extractOne();
 
-        if (input.isEmpty() && remainder.size() > 0) {
-            ItemStack itemStack = remainder.get(0);
+        if (input.isEmpty() && remainder != null) {
+            ItemStack itemStack = remainder.create();
             if (!itemStack.isEmpty()) {
                 input.insert(itemStack.getItem(), itemStack.getComponentsPatch(), itemStack.getCount());
             }

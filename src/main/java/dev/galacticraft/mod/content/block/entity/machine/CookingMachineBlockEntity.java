@@ -22,6 +22,12 @@
 
 package dev.galacticraft.mod.content.block.entity.machine;
 
+import com.mojang.serialization.Codec;
+import java.util.Map;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import dev.galacticraft.machinelib.api.block.entity.BasicRecipeMachineBlockEntity;
 import dev.galacticraft.machinelib.api.compat.vanilla.MachineTakeHandler;
 import dev.galacticraft.machinelib.api.storage.StorageSpec;
@@ -29,9 +35,7 @@ import dev.galacticraft.mod.Constant;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -54,7 +58,9 @@ import org.jetbrains.annotations.VisibleForTesting;
  * The experience is awarded when a player takes items from an output slot, or when the machine is broken.
  */
 public abstract class CookingMachineBlockEntity<R extends AbstractCookingRecipe> extends BasicRecipeMachineBlockEntity<SingleRecipeInput, R> implements MachineTakeHandler {
-    private final Object2IntOpenHashMap<ResourceLocation> recipesUsed = new Object2IntOpenHashMap<>();
+    private static final Codec<Map<Identifier, Integer>> RECIPES_CODEC = Codec.unboundedMap(Identifier.CODEC, Codec.INT);
+
+    private final Object2IntOpenHashMap<Identifier> recipesUsed = new Object2IntOpenHashMap<>();
 
     protected CookingMachineBlockEntity(BlockEntityType<? extends CookingMachineBlockEntity<R>> type, BlockPos pos, BlockState state, RecipeType<R> recipeType, StorageSpec spec,
                                         int inputSlots, int inputSlotsLen, int outputSlots, int outputSlotsLen) {
@@ -64,7 +70,7 @@ public abstract class CookingMachineBlockEntity<R extends AbstractCookingRecipe>
     @Override
     protected void craft(@NotNull ProfilerFiller profiler, @NotNull RecipeHolder<R> recipe) {
         super.craft(profiler, recipe);
-        this.recipesUsed.addTo(recipe.id(), 1);
+        this.recipesUsed.addTo(recipe.id().identifier(), 1);
         this.setChanged();
     }
 
@@ -73,7 +79,7 @@ public abstract class CookingMachineBlockEntity<R extends AbstractCookingRecipe>
      */
     @VisibleForTesting
     @ApiStatus.Internal
-    public Object2IntMap<ResourceLocation> getRecipesUsed() {
+    public Object2IntMap<Identifier> getRecipesUsed() {
         return this.recipesUsed;
     }
 
@@ -84,10 +90,10 @@ public abstract class CookingMachineBlockEntity<R extends AbstractCookingRecipe>
      * @param pos The position to spawn the experience orbs at.
      */
     public void popExperience(@NotNull ServerLevel level, @NotNull Vec3 pos) {
-        for (Object2IntMap.Entry<ResourceLocation> entry : this.recipesUsed.object2IntEntrySet()) {
-            level.getRecipeManager().byKey(entry.getKey()).ifPresent(holder -> {
+        for (Object2IntMap.Entry<Identifier> entry : this.recipesUsed.object2IntEntrySet()) {
+            level.recipeAccess().byKey(ResourceKey.create(Registries.RECIPE, entry.getKey())).ifPresent(holder -> {
                 if (holder.value() instanceof AbstractCookingRecipe recipe) {
-                    createExperience(level, pos, entry.getIntValue(), recipe.getExperience());
+                    createExperience(level, pos, entry.getIntValue(), recipe.experience());
                 }
             });
         }
@@ -96,7 +102,7 @@ public abstract class CookingMachineBlockEntity<R extends AbstractCookingRecipe>
 
     @Override
     public void onTake(ServerPlayer player) {
-        this.popExperience(player.serverLevel(), player.position());
+        this.popExperience(player.level(), player.position());
     }
 
     private static void createExperience(ServerLevel level, Vec3 pos, int count, float experience) {
@@ -111,20 +117,23 @@ public abstract class CookingMachineBlockEntity<R extends AbstractCookingRecipe>
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.saveAdditional(tag, lookup);
-        CompoundTag recipes = new CompoundTag();
-        this.recipesUsed.forEach((id, count) -> recipes.putInt(id.toString(), count));
-        tag.put(Constant.Nbt.RECIPES_USED, recipes);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.store(Constant.Nbt.RECIPES_USED, RECIPES_CODEC, this.recipesUsed);
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.loadAdditional(tag, lookup);
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
         this.recipesUsed.clear();
-        CompoundTag recipes = tag.getCompound(Constant.Nbt.RECIPES_USED);
-        for (String id : recipes.getAllKeys()) {
-            this.recipesUsed.put(ResourceLocation.parse(id), recipes.getInt(id));
+        input.read(Constant.Nbt.RECIPES_USED, RECIPES_CODEC).ifPresent(this.recipesUsed::putAll);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (this.level instanceof ServerLevel server && !this.areDropsDisabled()) {
+            this.popExperience(server, Vec3.atCenterOf(pos));
         }
+        super.preRemoveSideEffects(pos, state);
     }
 }

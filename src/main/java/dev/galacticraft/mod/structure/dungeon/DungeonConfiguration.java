@@ -27,7 +27,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 
@@ -80,13 +80,13 @@ public class DungeonConfiguration {
     public void read(CompoundTag tagCompound) {
         try {
             this.brickBlock = BlockState.CODEC.decode(NbtOps.INSTANCE, tagCompound.get("brickBlock")).getOrThrow().getFirst();
-            this.yPosition = tagCompound.getInt("yPosition");
-            this.hallwayLengthMin = tagCompound.getInt("hallwayLengthMin");
-            this.hallwayLengthMax = tagCompound.getInt("hallwayLengthMax");
-            this.hallwayHeight = tagCompound.getInt("hallwayHeight");
-            this.roomHeight = tagCompound.getInt("roomHeight");
-            this.bossRoom = BuiltInRegistries.STRUCTURE_PIECE.get(ResourceLocation.tryParse(tagCompound.getString("bossRoom")));
-            this.treasureRoom = BuiltInRegistries.STRUCTURE_PIECE.get(ResourceLocation.tryParse(tagCompound.getString("treasureRoom")));
+            this.yPosition = tagCompound.getIntOr("yPosition", 0);
+            this.hallwayLengthMin = tagCompound.getIntOr("hallwayLengthMin", 0);
+            this.hallwayLengthMax = tagCompound.getIntOr("hallwayLengthMax", 0);
+            this.hallwayHeight = tagCompound.getIntOr("hallwayHeight", 0);
+            this.roomHeight = tagCompound.getIntOr("roomHeight", 0);
+            this.bossRoom = BuiltInRegistries.STRUCTURE_PIECE.getValue(Identifier.tryParse(tagCompound.getStringOr("bossRoom", "")));
+            this.treasureRoom = BuiltInRegistries.STRUCTURE_PIECE.getValue(Identifier.tryParse(tagCompound.getStringOr("treasureRoom", "")));
         } catch (Exception e) {
             System.err.println("Failed to read dungeon configuration from NBT");
             e.printStackTrace();

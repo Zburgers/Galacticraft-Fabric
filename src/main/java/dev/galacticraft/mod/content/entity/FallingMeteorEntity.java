@@ -22,11 +22,14 @@
 
 package dev.galacticraft.mod.content.entity;
 
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.mod.content.block.environment.FallenMeteorBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Position;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -93,13 +96,18 @@ public class FallingMeteorEntity extends Entity {
     }
 
     private void spawnParticles() {
-        if (this.level().isClientSide && this.isAlive()) {
+        if (this.level().isClientSide() && this.isAlive()) {
             this.spawnSmokeParticle(0.0, 1.0 + this.random.nextDouble(), 0.0);
             this.spawnSmokeParticle(this.random.nextDouble() * 0.5, 1.0 + this.random.nextDouble() * 0.5, 0.0);
             this.spawnSmokeParticle(0.0, 1.0 + this.random.nextDouble(), this.random.nextDouble());
             this.spawnSmokeParticle(-this.random.nextDouble() * 0.5, 1.0 + this.random.nextDouble(), 0.0);
             this.spawnSmokeParticle(0.0, 1.0 + this.random.nextDouble(), -this.random.nextDouble());
         }
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return false;
     }
 
     @Override
@@ -111,7 +119,7 @@ public class FallingMeteorEntity extends Entity {
     public void tick() {
         super.tick();
 
-        if (!this.level().isClientSide) {
+        if (!this.level().isClientSide()) {
             HitResult hitResult = ProjectileUtil.getHitResultOnMoveVector(this, Entity::canBeHitByProjectile);
             if (hitResult.getType() != HitResult.Type.MISS) {
                 this.onImpact(hitResult);
@@ -135,10 +143,10 @@ public class FallingMeteorEntity extends Entity {
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag compound) {
+    protected void readAdditionalSaveData(ValueInput input) {
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag compound) {
+    protected void addAdditionalSaveData(ValueOutput output) {
     }
 }

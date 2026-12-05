@@ -22,9 +22,11 @@
 
 package dev.galacticraft.mod.world.biome;
 
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.attribute.BackgroundMusic;
+import net.minecraft.world.attribute.AmbientSounds;
 import dev.galacticraft.mod.content.GCSounds;
 import net.minecraft.core.HolderGetter;
-import net.minecraft.sounds.Musics;
 import net.minecraft.world.level.biome.*;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
@@ -36,18 +38,18 @@ public class MarsBiomes {
         MobSpawnSettings.Builder spawnBuilder = new MobSpawnSettings.Builder();
         BiomeGenerationSettings.Builder generation = new BiomeGenerationSettings.Builder(featureGetter, carverGetter);
         BiomeSpecialEffects.Builder specialEffects = new BiomeSpecialEffects.Builder();
-        specialEffects.waterColor(4159204)
-                .waterFogColor(329011)
-                .fogColor(10518688)
-                .skyColor(0)
-                .ambientMoodSound(AmbientMoodSettings.LEGACY_CAVE_SETTINGS)
-                .backgroundMusic(Musics.createGameMusic(GCSounds.MUSIC_MARS));
+        specialEffects.waterColor(4159204);
 
 //        MoonBiomes.addDefaultMoonOres(generation);
 //        MoonBiomes.addDefaultSoftDisks(generation);
 //        MoonBiomes.monsters(spawnBuilder, 95, 5, 100);
 
         return new Biome.BiomeBuilder()
+                .setAttribute(EnvironmentAttributes.FOG_COLOR, 10518688)
+                .setAttribute(EnvironmentAttributes.WATER_FOG_COLOR, 329011)
+                .setAttribute(EnvironmentAttributes.SKY_COLOR, 0)
+                .setAttribute(EnvironmentAttributes.AMBIENT_SOUNDS, AmbientSounds.LEGACY_CAVE_SETTINGS)
+                .setAttribute(EnvironmentAttributes.BACKGROUND_MUSIC, new BackgroundMusic(GCSounds.MUSIC_MARS))
                 .mobSpawnSettings(spawnBuilder.build())
                 .hasPrecipitation(false)
                 .temperature(2.0F) // temp is hot to prevent snow

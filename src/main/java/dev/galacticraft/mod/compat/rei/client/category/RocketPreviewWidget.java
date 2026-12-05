@@ -27,7 +27,7 @@ import dev.galacticraft.mod.content.entity.vehicle.RocketEntity;
 import me.shedaniel.math.Point;
 import me.shedaniel.rei.api.client.REIRuntime;
 import me.shedaniel.rei.api.client.gui.widgets.Widget;
-import net.minecraft.client.gui.GuiGraphics;
+import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.SmithingScreen;
 import org.jetbrains.annotations.Nullable;
@@ -52,13 +52,13 @@ public class RocketPreviewWidget extends Widget {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         if (REIRuntime.getInstance().isDarkThemeEnabled()) {
-            graphics.blit(SCREEN_TEXTURE, this.previewX, this.previewY, PREVIEW_DARK_U, PREVIEW_DARK_V, PREVIEW_WIDTH, PREVIEW_HEIGHT);
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SCREEN_TEXTURE, this.previewX, this.previewY, PREVIEW_DARK_U, PREVIEW_DARK_V, PREVIEW_WIDTH, PREVIEW_HEIGHT, 256, 256);
         } else {
-            graphics.blit(SCREEN_TEXTURE, this.previewX, this.previewY, PREVIEW_U, PREVIEW_V, PREVIEW_WIDTH, PREVIEW_HEIGHT);
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SCREEN_TEXTURE, this.previewX, this.previewY, PREVIEW_U, PREVIEW_V, PREVIEW_WIDTH, PREVIEW_HEIGHT, 256, 256);
         }
 
         this.entity.setYRot(this.entity.getYRot() + delta);
-        RocketWorkbenchScreen.renderEntityInInventory(graphics, this.rocketX, this.rocketY, 15, SmithingScreen.ARMOR_STAND_ANGLE, null, this.entity);
+        RocketWorkbenchScreen.extractPreview(graphics, this.entity, this.rocketX, this.rocketY);
     }
 
     @Override

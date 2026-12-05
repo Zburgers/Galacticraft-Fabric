@@ -31,7 +31,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -39,7 +39,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(DimensionTransition.class)
+@Mixin(TeleportTransition.class)
 public abstract class DimensionTransitionMixin {
     @Inject(
             method = "missingRespawnBlock",
@@ -47,56 +47,21 @@ public abstract class DimensionTransitionMixin {
             cancellable = true
     )
     private static void findRespawnAndUseCryoChamber(
-            ServerLevel overworld,
-            Entity entity,
-            DimensionTransition.PostDimensionTransition postDimensionTransition,
-            CallbackInfoReturnable<DimensionTransition> cir
+            ServerPlayer player,
+            TeleportTransition.PostTeleportTransition postTransition,
+            CallbackInfoReturnable<TeleportTransition> cir
     ) {
-        if (!(entity instanceof ServerPlayer serverPlayer)) {
-            return;
-        }
+        ServerPlayer.RespawnConfig config = player.getRespawnConfig();
+        if (config == null) return;
 
-        /*
-         * Do not even ask Minecraft for the world if that respawn dimension
-         * has been explicitly disabled.
-         *
-         * By returning without setting cir here, vanilla's normal
-         * missing-respawn fallback continues and places the player safely in
-         * the overworld.
-         */
-        if (GCConfigUtil.isDimensionDisabled(serverPlayer.server, serverPlayer.getRespawnDimension())) {
-            return;
-        }
+        var respawn = config.respawnData();
+        var server = player.level().getServer();
+        if (GCConfigUtil.isDimensionDisabled(server, respawn.dimension())) return;
 
-        BlockPos blockPos = serverPlayer.getRespawnPosition();
-
-        if (blockPos == null) {
-            return;
-        }
-
-        ServerLevel serverLevel = serverPlayer.server.getLevel(serverPlayer.getRespawnDimension());
-
-        /*
-         * The dimension might not be blacklisted but may still have vanished,
-         * for example because another mod/datapack was removed.
-         */
-        if (serverLevel == null) {
-            return;
-        }
-
-        float yaw = serverPlayer.getRespawnAngle();
-
-        if (gc$canRespawn(serverLevel, blockPos)) {
-            cir.setReturnValue(
-                    new DimensionTransition(
-                            serverLevel,
-                            blockPos.getBottomCenter(),
-                            Vec3.ZERO,
-                            yaw,
-                            0.0F,
-                            postDimensionTransition
-                    )
-            );
+        ServerLevel level = server.getLevel(respawn.dimension());
+        if (level != null && gc$canRespawn(level, respawn.pos())) {
+            cir.setReturnValue(new TeleportTransition(level, Vec3.atBottomCenterOf(respawn.pos()), Vec3.ZERO,
+                    respawn.yaw(), respawn.pitch(), postTransition));
         }
     }
 

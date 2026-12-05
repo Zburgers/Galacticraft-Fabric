@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.content.block.special.launchpad;
 
+import net.minecraft.server.level.ServerLevel;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -118,7 +119,7 @@ public abstract class AbstractLaunchPad extends BaseEntityBlock {
     }
 
     @Override
-    public void onRemove(BlockState blockState, Level level, BlockPos blockPos, BlockState newState, boolean moved) {
+    public void affectNeighborsAfterRemoval(BlockState blockState, ServerLevel level, BlockPos blockPos, boolean moved) {
         // do nothing if it's not part of a multiblock
         if (blockState.getValue(PART) == Part.NONE) {
             return;
@@ -130,12 +131,15 @@ public abstract class AbstractLaunchPad extends BaseEntityBlock {
                 pad.getDockedEntity().onPadDestroyed();
             }
         }
-        // calling this removes the block entity
-        super.onRemove(blockState, level, blockPos, newState, moved);
         // remove the launch pad blocks
         for (var x = -1; x <= 1; x++) {
             for (var z = -1; z <= 1; z++) {
-                level.destroyBlock(center.offset(x, 0, z), true);
+                BlockPos member = center.offset(x, 0, z);
+                BlockState state = level.getBlockState(member);
+                if (state.is(this) && state.getValue(PART) != Part.NONE
+                        && member.offset(partToCenterPos(state.getValue(PART))).equals(center)) {
+                    level.destroyBlock(member, true);
+                }
             }
         }
     }

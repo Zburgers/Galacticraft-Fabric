@@ -25,7 +25,10 @@ package dev.galacticraft.mod.client.util;
 import dev.galacticraft.api.component.GCDataComponents;
 import dev.galacticraft.mod.content.item.CannedFoodItem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
@@ -118,22 +121,11 @@ public final class CannedFoodColorCache {
     }
 
     private static int calculateItemColor(Item item) {
-        ItemRenderer itemRenderer = Minecraft.getInstance().getItemRenderer();
-        if (itemRenderer == null) {
-            return FALLBACK_COLOR;
-        }
-
-        ItemStack stack = item.getDefaultInstance();
-
-        TextureAtlasSprite sprite = itemRenderer
-                .getModel(stack, null, null, 0)
-                .getParticleIcon();
-
-        if (sprite == null) {
-            return FALLBACK_COLOR;
-        }
-
-        return calculateDominantColor(sprite);
+        ItemStackRenderState renderState = new ItemStackRenderState();
+        Minecraft.getInstance().getItemModelResolver().updateForTopItem(
+                renderState, item.getDefaultInstance(), ItemDisplayContext.GUI, null, null, 0);
+        Material.Baked material = renderState.pickParticleMaterial(RandomSource.create(0));
+        return material == null ? FALLBACK_COLOR : calculateDominantColor(material.sprite());
     }
 
     private static int calculateDominantColor(TextureAtlasSprite sprite) {
@@ -145,12 +137,12 @@ public final class CannedFoodColorCache {
 
         for (int y = 0; y < height; y++) {
             for (int x = 0; x < width; x++) {
-                int rgba = image.getPixelRGBA(x, y);
+                int argb = image.getPixel(x, y);
 
-                int red = rgba & 0xFF;
-                int green = rgba >> 8 & 0xFF;
-                int blue = rgba >> 16 & 0xFF;
-                int alpha = rgba >> 24 & 0xFF;
+                int red = argb >> 16 & 0xFF;
+                int green = argb >> 8 & 0xFF;
+                int blue = argb & 0xFF;
+                int alpha = argb >>> 24;
 
                 if (alpha < MIN_ALPHA) {
                     continue;

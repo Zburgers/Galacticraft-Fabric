@@ -23,7 +23,7 @@
 package dev.galacticraft.api.data;
 
 import com.google.gson.JsonObject;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -32,7 +32,7 @@ import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.EntityType;
@@ -53,17 +53,17 @@ public abstract class TranslationProvider implements DataProvider {
     private final String modId;
     private final Path path;
 
-    public TranslationProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
+    public TranslationProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
         this.registriesFuture = registriesFuture;
         this.modId = output.getModId();
-        this.path = output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "lang").json(ResourceLocation.fromNamespaceAndPath(modId, "en_us"));
+        this.path = output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "lang").json(Identifier.fromNamespaceAndPath(modId, "en_us"));
     }
 
     protected void generateDefaultTranslations(@NotNull HolderLookup.Provider registries) {
-        registries.lookupOrThrow(Registries.BLOCK).listElements().filter(k -> k.key().location().getNamespace().equals(this.modId)).forEach(this::defaultedBlock);
-        registries.lookupOrThrow(Registries.ITEM).listElements().filter(k -> k.key().location().getNamespace().equals(this.modId)).filter(k -> !(k.value() instanceof BlockItem)).forEach(this::defaultedItem);
-        registries.lookupOrThrow(Registries.ENTITY_TYPE).listElements().filter(k -> k.key().location().getNamespace().equals(this.modId)).forEach(this::defaultedEntity);
-        registries.lookupOrThrow(Registries.BIOME).listElements().filter(k -> k.key().location().getNamespace().equals(this.modId)).forEach(this::addDefaulted);
+        registries.lookupOrThrow(Registries.BLOCK).listElements().filter(k -> k.key().identifier().getNamespace().equals(this.modId)).forEach(this::defaultedBlock);
+        registries.lookupOrThrow(Registries.ITEM).listElements().filter(k -> k.key().identifier().getNamespace().equals(this.modId)).filter(k -> !(k.value() instanceof BlockItem)).forEach(this::defaultedItem);
+        registries.lookupOrThrow(Registries.ENTITY_TYPE).listElements().filter(k -> k.key().identifier().getNamespace().equals(this.modId)).forEach(this::defaultedEntity);
+        registries.lookupOrThrow(Registries.BIOME).listElements().filter(k -> k.key().identifier().getNamespace().equals(this.modId)).forEach(this::addDefaulted);
     }
 
     protected abstract void generateTranslations(@NotNull HolderLookup.Provider registries);
@@ -77,14 +77,14 @@ public abstract class TranslationProvider implements DataProvider {
     }
 
     protected <T> void add(ResourceKey<T> key, String translation) {
-        this.add(getBaseKey(key.registry()) + '.' + key.location().toLanguageKey(), translation);
+        this.add(getBaseKey(key.registry()) + '.' + key.identifier().toLanguageKey(), translation);
     }
 
     protected void block(Block block, String translation) {
         this.add(block.getDescriptionId(), translation);
     }
 
-    protected void biome(ResourceLocation id, String translation) {
+    protected void biome(Identifier id, String translation) {
         this.add(id.toLanguageKey("biome"), translation);
     }
 
@@ -93,7 +93,7 @@ public abstract class TranslationProvider implements DataProvider {
     }
 
     protected void tag(TagKey<?> tag, String translation) {
-        String prefix = "tag." + tag.registry().location().getPath();
+        String prefix = "tag." + tag.registry().identifier().getPath();
         this.add(tag.location().toLanguageKey(prefix).replace("/", "."), translation);
     }
 
@@ -109,28 +109,28 @@ public abstract class TranslationProvider implements DataProvider {
         this.add(((TranslatableContents) enchantment.description().getContents()).getKey(), translation);
     }
 
-    protected void stat(ResourceLocation id, String translation) {
+    protected void stat(Identifier id, String translation) {
         this.add(id.toLanguageKey("stat"), translation);
     }
 
     protected <T> void addDefaulted(Holder.Reference<T> reference) {
         ResourceKey<T> key = reference.key();
-        this.add(getBaseKey(key.registry()) + '.' + key.location().toLanguageKey(), createDefaulted(key.location()));
+        this.add(getBaseKey(key.registry()) + '.' + key.identifier().toLanguageKey(), createDefaulted(key.identifier()));
     }
 
     protected void defaultedItem(Holder.Reference<Item> reference) {
-        this.add(reference.value().getDescriptionId(), createDefaulted(reference.key().location()));
+        this.add(reference.value().getDescriptionId(), createDefaulted(reference.key().identifier()));
     }
 
     protected void defaultedBlock(Holder.Reference<Block> reference) {
-        this.add(reference.value().getDescriptionId(), createDefaulted(reference.key().location()));
+        this.add(reference.value().getDescriptionId(), createDefaulted(reference.key().identifier()));
     }
 
     protected void defaultedEntity(Holder.Reference<EntityType<?>> reference) {
-        this.add(reference.value().getDescriptionId(), createDefaulted(reference.key().location()));
+        this.add(reference.value().getDescriptionId(), createDefaulted(reference.key().identifier()));
     }
 
-    protected static String createDefaulted(ResourceLocation id) {
+    protected static String createDefaulted(Identifier id) {
         String path = id.getPath();
         if (path.endsWith("_block")) {
             return "Block of " + normalizeName(path.substring(0, path.length() - 6));
@@ -139,7 +139,7 @@ public abstract class TranslationProvider implements DataProvider {
         return normalizeName(path);
     }
 
-    private static @NotNull String getBaseKey(ResourceLocation id) {
+    private static @NotNull String getBaseKey(Identifier id) {
         String baseKey = id.toShortLanguageKey();
         baseKey = baseKey.substring(baseKey.lastIndexOf('/') + 1);
         return baseKey;

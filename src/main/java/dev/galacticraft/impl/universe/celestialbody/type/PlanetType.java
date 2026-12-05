@@ -66,7 +66,7 @@ public class PlanetType extends CelestialBodyType<PlanetConfig> implements Tiere
     @Override
     public @NotNull Optional<ResourceKey<Galaxy>> galaxy(Registry<CelestialBody<?, ?>> registry, PlanetConfig config) {
         if (config.parent().isPresent()) {
-            CelestialBody<?, ?> body = registry.get(config.parent().get());
+            CelestialBody<?, ?> body = registry.getValue(config.parent().get());
             if (body != null && body.type() instanceof StarType starType) {
                 return starType.galaxy(registry, (StarConfig) body.config());
             }

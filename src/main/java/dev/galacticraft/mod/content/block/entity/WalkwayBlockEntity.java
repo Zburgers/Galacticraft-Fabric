@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.block.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.mod.api.block.entity.Connected;
 import dev.galacticraft.mod.content.GCBlockEntityTypes;
 import net.minecraft.core.BlockPos;
@@ -52,19 +54,19 @@ public class WalkwayBlockEntity extends BlockEntity implements Connected {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag compound, HolderLookup.Provider registryLookup) {
-        super.loadAdditional(compound, registryLookup);
-        this.readConnectionNbt(compound);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.readConnectionNbt(input);
 
-        if (this.level != null && this.level.isClientSide) {
+        if (this.level != null && this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.getBlockPos(), this.getBlockState(), this.getBlockState(), Block.UPDATE_IMMEDIATE);
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag compound, HolderLookup.Provider registryLookup) {
-        super.saveAdditional(compound, registryLookup);
-        this.writeConnectionNbt(compound);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        this.writeConnectionNbt(output);
     }
 
     @Override

@@ -24,22 +24,22 @@ package dev.galacticraft.mod.compat.rei.client.category;
 
 import me.shedaniel.math.Rectangle;
 import me.shedaniel.rei.api.client.gui.widgets.WidgetWithBounds;
-import net.minecraft.client.gui.GuiGraphics;
+import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
 import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 import java.util.Collections;
 import java.util.List;
 
 public class CustomArrowWidget extends WidgetWithBounds {
-    private final ResourceLocation texture;
+    private final Identifier texture;
     private Rectangle bounds;
     private int progressU;
     private int progressV;
     private double animationDuration = -1;
 
-    public CustomArrowWidget(ResourceLocation texture, Rectangle bounds, int progressU, int progressV, double animationDurationMS) {
+    public CustomArrowWidget(Identifier texture, Rectangle bounds, int progressU, int progressV, double animationDurationMS) {
         this.texture = texture;
         this.bounds = bounds;
         this.progressU = progressU;
@@ -68,7 +68,7 @@ public class CustomArrowWidget extends WidgetWithBounds {
             int quotient = this.bounds.getWidth() + 2;
             int width = Mth.ceil((System.currentTimeMillis() / (this.animationDuration / quotient) % (double) quotient));
             width = Mth.clamp(width - 1, 0, this.bounds.getWidth());
-            graphics.blit(this.texture, this.bounds.getX(), this.bounds.getY(), this.progressU, this.progressV, width, this.bounds.getHeight());
+            graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, this.texture, this.bounds.getX(), this.bounds.getY(), this.progressU, this.progressV, width, this.bounds.getHeight(), 256, 256);
         }
     }
 

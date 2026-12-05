@@ -25,20 +25,15 @@ package dev.galacticraft.mod.recipe;
 import dev.galacticraft.mod.content.item.EmergencyKitItem;
 import dev.galacticraft.mod.content.item.GCItems;
 import dev.galacticraft.mod.content.item.ParachuteItem;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
 public class EmergencyKitRecipe extends CustomRecipe {
-    public EmergencyKitRecipe(CraftingBookCategory craftingBookCategory) {
-        super(craftingBookCategory);
-    }
 
     @Override
     public boolean matches(CraftingInput craftingInput, Level level) {
@@ -79,7 +74,7 @@ public class EmergencyKitRecipe extends CustomRecipe {
     }
 
     @Override
-    public ItemStack assemble(CraftingInput craftingInput, HolderLookup.Provider provider) {
+    public ItemStack assemble(CraftingInput craftingInput) {
         DyeColor color = DyeColor.RED;
         for (int i = 0; i < craftingInput.ingredientCount(); ++i) {
             ItemStack itemStack = craftingInput.getItem(i);
@@ -97,12 +92,8 @@ public class EmergencyKitRecipe extends CustomRecipe {
     }
 
     @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<EmergencyKitRecipe> getSerializer() {
         return GCRecipes.EMERGENCY_KIT_SERIALIZER;
     }
 
-    @Override
-    public boolean canCraftInDimensions(int n, int n2) {
-        return n >= 3 && n2 >= 3;
-    }
 }

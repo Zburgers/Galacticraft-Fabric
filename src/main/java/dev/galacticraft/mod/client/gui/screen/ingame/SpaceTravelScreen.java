@@ -22,21 +22,19 @@
 
 package dev.galacticraft.mod.client.gui.screen.ingame;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import net.minecraft.client.renderer.RenderPipelines;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.util.Translations;
 import net.minecraft.client.GameNarrator;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.Level;
 
 public class SpaceTravelScreen extends Screen {
-    private static final ResourceLocation TEXTURE = Constant.id("textures/block/tin_decoration.png");
+    private static final Identifier TEXTURE = Constant.id("textures/block/tin_decoration.png");
     private static final String[] POSSIBLE_TEXTS = new String[]{
             Translations.Ui.SMALL_STEP,
             Translations.Ui.GIANT_LEAP,
@@ -60,28 +58,25 @@ public class SpaceTravelScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        this.minecraft.getTextureManager().bindForSetup(TEXTURE);
-        RenderSystem.setShaderTexture(0, TEXTURE);
-        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-        buffer.addVertex(0.0F, this.height, 0.0F).setUv(0.0F, (float) this.height / 32.0F).setColor(200, 200, 200, 255)
-                .addVertex(this.width, this.height, 0.0F).setUv((float) this.width / 32.0F, (float) this.height / 32.0F).setColor(200, 200, 200, 255)
-                .addVertex(this.width, 0.0F, 0.0F).setUv((float) this.width / 32.0F, 0.0F).setColor(200, 200, 200, 255)
-                .addVertex(0.0F, 0.0F, 0.0F).setUv(0.0F, 0.0F).setColor(200, 200, 200, 255);
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        for (int y = 0; y < this.height; y += 32) {
+            for (int x = 0; x < this.width; x += 32) {
+                graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x, y, 0, 0,
+                        Math.min(32, this.width - x), Math.min(32, this.height - y), 32, 32, 0xFFC8C8C8);
+            }
+        }
 
-        if (minecraft.level.random.nextInt(30) == 1) {
+        if (minecraft.level.getRandom().nextInt(30) == 1) {
             if (dots.equals("...")) {
                 dots = ".";
             } else {
                 dots += '.';
             }
         }
-        graphics.drawCenteredString(this.font, Component.translatable(Translations.Ui.TRAVELING_TO, this.planet), this.width / 2, this.height / 2 - 40, 16777215);
-        graphics.drawCenteredString(this.font, Component.translatable(POSSIBLE_TEXTS[this.text]).append(this.dots), this.width / 2, this.height / 2 - 50, 16777215);
-        super.render(graphics, mouseX, mouseY, delta);
-        if (minecraft.level.dimension().equals(this.target)) this.minecraft.setScreen(null);
+        graphics.centeredText(this.font, Component.translatable(Translations.Ui.TRAVELING_TO, this.planet), this.width / 2, this.height / 2 - 40, 0xFFFFFFFF);
+        graphics.centeredText(this.font, Component.translatable(POSSIBLE_TEXTS[this.text]).append(this.dots), this.width / 2, this.height / 2 - 50, 0xFFFFFFFF);
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        if (minecraft.level.dimension().equals(this.target)) this.minecraft.gui.setScreen(null);
     }
 
     @Override

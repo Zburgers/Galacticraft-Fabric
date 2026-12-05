@@ -22,8 +22,8 @@
 
 package dev.galacticraft.mod.client.render.entity.model;
 
-import dev.galacticraft.mod.content.entity.ParachestEntity;
-import net.minecraft.client.model.HierarchicalModel;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -32,7 +32,7 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 
-public class ParachestModel extends HierarchicalModel<ParachestEntity> {
+public class ParachestModel extends EntityModel<EntityRenderState> {
     private static final String PARACHUTE_0 = "parachute_0";
     private static final String PARACHUTE_1 = "parachute_1";
     private static final String PARACHUTE_2 = "parachute_2";
@@ -40,12 +40,11 @@ public class ParachestModel extends HierarchicalModel<ParachestEntity> {
     private static final String PARACHUTE_STRING_1 = "parachute_string_1";
     private static final String PARACHUTE_STRING_2 = "parachute_string_2";
     private static final String PARACHUTE_STRING_3 = "parachute_string_3";
-    private final ModelPart root;
     public ModelPart[] parachute = new ModelPart[3];
     public ModelPart[] parachuteStrings = new ModelPart[4];
 
     public ParachestModel(ModelPart parachute) {
-        this.root = parachute;
+        super(parachute);
         this.parachute[0] = parachute.getChild(PARACHUTE_0);
         this.parachute[1] = parachute.getChild(PARACHUTE_1);
         this.parachute[2] = parachute.getChild(PARACHUTE_2);
@@ -72,7 +71,7 @@ public class ParachestModel extends HierarchicalModel<ParachestEntity> {
     }
 
     @Override
-    public void setupAnim(ParachestEntity entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+    public void setupAnim(EntityRenderState state) {
         this.parachute[0].yRot = 0.0F;
         this.parachute[2].yRot = 0.0F;
         this.parachuteStrings[0].yRot = 0.0F;
@@ -104,8 +103,4 @@ public class ParachestModel extends HierarchicalModel<ParachestEntity> {
         this.parachuteStrings[3].zRot = -zRot;
     }
 
-    @Override
-    public ModelPart root() {
-        return this.root;
-    }
 }

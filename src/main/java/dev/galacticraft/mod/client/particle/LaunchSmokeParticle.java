@@ -22,14 +22,12 @@
 
 package dev.galacticraft.mod.client.particle;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.galacticraft.mod.particle.LaunchSmokeParticleOption;
-import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SpriteSet;
 
 public class LaunchSmokeParticle extends LaunchParticle {
@@ -37,7 +35,7 @@ public class LaunchSmokeParticle extends LaunchParticle {
     private final SpriteSet sprites;
 
     public LaunchSmokeParticle(ClientLevel level, double posX, double posY, double posZ, double motX, double motY, double motZ, float size, boolean launched, SpriteSet sprites) {
-        super(level, posX, posY, posZ, 0.0D, 0.0D, 0.0D);
+        super(level, posX, posY, posZ, 0.0D, 0.0D, 0.0D, sprites.get(0, 1));
         this.xd *= 0.10000000149011612D;
         this.yd *= 0.10000000149011612D;
         this.zd *= 0.10000000149011612D;
@@ -55,9 +53,9 @@ public class LaunchSmokeParticle extends LaunchParticle {
         if (launched) {
             this.lifetime = (int) (this.lifetime * size) + 10;
         } else {
-            this.xd += level.random.nextDouble() / 2 - 0.25;
-            this.yd += level.random.nextDouble() / 20;
-            this.zd += level.random.nextDouble() / 2 - 0.25;
+            this.xd += level.getRandom().nextDouble() / 2 - 0.25;
+            this.yd += level.getRandom().nextDouble() / 20;
+            this.zd += level.getRandom().nextDouble() / 2 - 0.25;
             this.lifetime = 30 + this.lifetime;
         }
 
@@ -66,29 +64,13 @@ public class LaunchSmokeParticle extends LaunchParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+    protected Layer getLayer() {
+        return GCParticleLayers.EXHAUST;
     }
 
     @Override
-    public void render(VertexConsumer buffer, Camera camera, float partialTicks) {
-        RenderSystem.depthMask(false);
-        RenderSystem.disableDepthTest();
-        float var8 = (this.age + partialTicks) / this.lifetime * 32.0F;
-
-        if (var8 < 0.0F) {
-            var8 = 0.0F;
-        }
-
-        if (var8 > 1.0F) {
-            var8 = 1.0F;
-        }
-
-        this.quadSize = this.smokeParticleScale * var8;
-        super.render(buffer, camera, partialTicks);
-
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(true);
+    public float getQuadSize(float partialTicks) {
+        return this.smokeParticleScale * Mth.clamp((this.age + partialTicks) / this.lifetime * 32.0F, 0.0F, 1.0F);
     }
 
     @Override
@@ -107,7 +89,7 @@ public class LaunchSmokeParticle extends LaunchParticle {
 
     public record Provider(SpriteSet sprites) implements ParticleProvider<LaunchSmokeParticleOption> {
         @Override
-        public Particle createParticle(LaunchSmokeParticleOption option, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(LaunchSmokeParticleOption option, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             return new LaunchSmokeParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, option.scale(), option.launched(), this.sprites);
         }
     }

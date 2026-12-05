@@ -22,9 +22,7 @@
 
 package dev.galacticraft.mod.client.render.block.entity;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.client.render.entity.model.GCEntityModelLayer;
@@ -34,17 +32,23 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
 
 @Environment(EnvType.CLIENT)
-public class SolarPanelBlockEntityRenderer implements BlockEntityRenderer<AbstractSolarPanelBlockEntity> {
-    private static final ResourceLocation TEXTURE = Constant.id("textures/model/solar_panel.png");
+public class SolarPanelBlockEntityRenderer implements BlockEntityRenderer<AbstractSolarPanelBlockEntity, SolarPanelBlockEntityRenderer.State> {
+    private static final Identifier TEXTURE = Constant.id("textures/model/solar_panel.png");
     private final ModelPart panel;
     private final ModelPart pole;
 
@@ -70,24 +74,36 @@ public class SolarPanelBlockEntityRenderer implements BlockEntityRenderer<Abstra
     }
 
     @Override
-    public void render(AbstractSolarPanelBlockEntity blockEntity, float tickDelta, PoseStack matrices, MultiBufferSource vertexConsumers, int light, int overlay) {
-        light = LevelRenderer.getLightColor(blockEntity.getLevel(), blockEntity.getBlockPos().relative(Direction.UP, 2));
+    public State createRenderState() {
+        return new State();
+    }
 
+    @Override
+    public void extractRenderState(AbstractSolarPanelBlockEntity blockEntity, State state, float partialTick, Vec3 camera,
+                                   ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(blockEntity, state, partialTick, camera, breakProgress);
+        if (blockEntity.getLevel() != null) {
+            state.lightCoords = LightCoordsUtil.getLightCoords(blockEntity.getLevel(), state.blockPos.above(2));
+        }
+        state.tilt = blockEntity.getTilt(partialTick);
+    }
+
+    @Override
+    public void submit(State state, PoseStack matrices, SubmitNodeCollector collector, CameraRenderState camera) {
+        int light = state.lightCoords;
+        RenderType renderType = RenderTypes.entityCutout(TEXTURE);
         matrices.pushPose();
         matrices.translate(0.5F, 1.0F, 0.5F);
-        RenderSystem.setShaderTexture(0, SolarPanelBlockEntityRenderer.TEXTURE);
-        this.render(matrices, vertexConsumers.getBuffer(RenderType.entityCutout(TEXTURE)), light, overlay, blockEntity.getTilt(tickDelta));
+        collector.submitModelPart(this.pole, matrices, renderType, light, OverlayTexture.NO_OVERLAY, null);
+        matrices.translate(0.0F, 1.5F, 0.0F);
+        matrices.mulPose(Axis.ZP.rotationDegrees(180.0F));
+        matrices.mulPose(Axis.YP.rotationDegrees(-90.0F));
+        matrices.mulPose(Axis.XP.rotation(state.tilt));
+        collector.submitModelPart(this.panel, matrices, renderType, light, OverlayTexture.NO_OVERLAY, null);
         matrices.popPose();
     }
 
-    public void render(PoseStack matrices, VertexConsumer vertexConsumer, int light, int overlay, float tilt) {
-        this.pole.render(matrices, vertexConsumer, light, overlay);
-        matrices.translate(0.0F, 1.5F, 0.0F);
-
-        matrices.mulPose(Axis.ZP.rotationDegrees(180.0F));
-        matrices.mulPose(Axis.YP.rotationDegrees(-90.0F));
-        matrices.mulPose(Axis.XP.rotation(tilt));
-
-        this.panel.render(matrices, vertexConsumer, light, overlay);
+    public static final class State extends BlockEntityRenderState {
+        float tilt;
     }
 }

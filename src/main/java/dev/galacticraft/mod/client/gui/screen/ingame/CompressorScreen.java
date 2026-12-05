@@ -22,15 +22,13 @@
 
 package dev.galacticraft.mod.client.gui.screen.ingame;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import dev.galacticraft.machinelib.client.api.screen.MachineScreen;
 import dev.galacticraft.mod.content.block.entity.machine.CompressorBlockEntity;
 import dev.galacticraft.mod.screen.CompressorMenu;
 import dev.galacticraft.mod.util.DrawableUtil;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
@@ -44,25 +42,25 @@ public class CompressorScreen extends MachineScreen<CompressorBlockEntity, Compr
     }
 
     @Override
-    protected void renderMachineBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    protected void renderMachineBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.renderMachineBackground(graphics, mouseX, mouseY, delta);
-        this.drawFuelProgressBar(graphics.pose());
-        this.drawCraftProgressBar(graphics.pose());
+        this.drawFuelProgressBar(graphics);
+        this.drawCraftProgressBar(graphics);
     }
 
-    protected void drawFuelProgressBar(PoseStack matrices) {
+    protected void drawFuelProgressBar(GuiGraphicsExtractor graphics) {
         if (this.menu.getFuelLength() > 0) {
             float fuelUsageScale = 1.0F - (float) (this.menu.getFuelLength() - this.menu.getFuelTime()) / (float) this.menu.getFuelLength();
             int height = Mth.ceil((FIRE_HEIGHT - 1) * fuelUsageScale) + 1;
-            RenderSystem.setShaderTexture(0, SCREEN_TEXTURE);
-            DrawableUtil.drawProgressTexture(matrices, this.leftPos + FIRE_X, (this.topPos + FIRE_Y + FIRE_HEIGHT - height), FIRE_U, FIRE_V + (FIRE_HEIGHT - height), FIRE_WIDTH, height);
+
+            DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, this.leftPos + FIRE_X, (this.topPos + FIRE_Y + FIRE_HEIGHT - height), FIRE_U, FIRE_V + (FIRE_HEIGHT - height), FIRE_WIDTH, height);
         }
     }
 
-    protected void drawCraftProgressBar(PoseStack matrices) {
+    protected void drawCraftProgressBar(GuiGraphicsExtractor graphics) {
         float progressScale = (float) this.menu.getProgress() / (float) this.menu.getMaxProgress();
         int width = Mth.ceil(PROGRESS_WIDTH * progressScale);
-        RenderSystem.setShaderTexture(0, SCREEN_TEXTURE);
-        DrawableUtil.drawProgressTexture(matrices, this.leftPos + PROGRESS_X, this.topPos + PROGRESS_Y, PROGRESS_U, PROGRESS_V, width, PROGRESS_HEIGHT);
+
+        DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, this.leftPos + PROGRESS_X, this.topPos + PROGRESS_Y, PROGRESS_U, PROGRESS_V, width, PROGRESS_HEIGHT);
     }
 }

@@ -22,7 +22,7 @@
 
 package dev.galacticraft.mod.client.gui.screen.ingame;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.renderer.RenderPipelines;
 import dev.galacticraft.api.gas.Gases;
 import dev.galacticraft.machinelib.client.api.util.GraphicsUtil;
 import dev.galacticraft.mod.Constant;
@@ -36,10 +36,9 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -49,7 +48,7 @@ public class GCPlayerInventoryScreen extends AbstractContainerScreen<GCPlayerInv
     }
 
     @Override
-    protected void renderTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void extractTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         if (DrawableUtil.mouseIn(mouseX, mouseY, this.leftPos + 128, this.topPos + 7, Constant.ScreenTexture.OXYGEN_TANK_WIDTH + 2, Constant.ScreenTexture.OXYGEN_TANK_HEIGHT + 2)) {
             Storage<FluidVariant> storage = ContainerItemContext.withConstant(this.menu.inventory.getItem(GCAccessorySlots.OXYGEN_TANK_1_SLOT)).find(FluidStorage.ITEM);
             if (storage != null) {
@@ -61,7 +60,7 @@ public class GCPlayerInventoryScreen extends AbstractContainerScreen<GCPlayerInv
                         amount += view.getAmount();
                     }
                 }
-                graphics.renderTooltip(this.font, Component.translatable(Translations.Ui.OXYGEN_TANK_1_LEVEL, TooltipUtil.formatFluidRemaining(amount, capacity)), mouseX, mouseY);
+                graphics.setTooltipForNextFrame(this.font, Component.translatable(Translations.Ui.OXYGEN_TANK_1_LEVEL, TooltipUtil.formatFluidRemaining(amount, capacity)), mouseX, mouseY);
             }
         } else if (DrawableUtil.mouseIn(mouseX, mouseY, this.leftPos + 151, this.topPos + 7, Constant.ScreenTexture.OXYGEN_TANK_WIDTH + 2, Constant.ScreenTexture.OXYGEN_TANK_HEIGHT + 2)) {
             Storage<FluidVariant> storage = ContainerItemContext.withConstant(this.menu.inventory.getItem(GCAccessorySlots.OXYGEN_TANK_2_SLOT)).find(FluidStorage.ITEM);
@@ -74,23 +73,16 @@ public class GCPlayerInventoryScreen extends AbstractContainerScreen<GCPlayerInv
                         amount += view.getAmount();
                     }
                 }
-                graphics.renderTooltip(this.font, Component.translatable(Translations.Ui.OXYGEN_TANK_2_LEVEL, TooltipUtil.formatFluidRemaining(amount, capacity)), mouseX, mouseY);
+                graphics.setTooltipForNextFrame(this.font, Component.translatable(Translations.Ui.OXYGEN_TANK_2_LEVEL, TooltipUtil.formatFluidRemaining(amount, capacity)), mouseX, mouseY);
             }
         }
-        super.renderTooltip(graphics, mouseX, mouseY);
+        super.extractTooltip(graphics, mouseX, mouseY);
     }
 
-    @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        super.render(graphics, mouseX, mouseY, delta);
-        this.renderTooltip(graphics, mouseX, mouseY);
-    }
 
     @Override
-    public void renderBg(GuiGraphics graphics, float v, int mouseX, int mouseY) {
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        graphics.blit(Constant.ScreenTexture.PLAYER_INVENTORY_SCREEN, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight);
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float v) {
+        graphics.blit(RenderPipelines.GUI_TEXTURED, Constant.ScreenTexture.PLAYER_INVENTORY_SCREEN, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight, 256, 256);
         Storage<FluidVariant> storage1 = ContainerItemContext.withConstant(this.menu.inventory.getItem(GCAccessorySlots.OXYGEN_TANK_1_SLOT)).find(FluidStorage.ITEM);
         if (storage1 != null) {
             long capacity = 0;
@@ -122,10 +114,10 @@ public class GCPlayerInventoryScreen extends AbstractContainerScreen<GCPlayerInv
             }
         }
 
-        InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, this.leftPos + 26, this.topPos + 8, this.leftPos + 75, this.topPos + 78, 30, 0.0625F, mouseX, mouseY, this.minecraft.player);
+        InventoryScreen.extractEntityInInventoryFollowsMouse(graphics, this.leftPos + 26, this.topPos + 8, this.leftPos + 75, this.topPos + 78, 30, 0.0625F, mouseX, mouseY, this.minecraft.player);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int i, int j) {
+    protected void extractLabels(GuiGraphicsExtractor graphics, int i, int j) {
     }
 }

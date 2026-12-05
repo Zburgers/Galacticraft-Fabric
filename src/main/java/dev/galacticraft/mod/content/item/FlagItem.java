@@ -45,10 +45,7 @@ public class FlagItem extends BlockItem {
         }
     }
 
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        BannerItem.appendHoverTextFromBannerBlockEntityTag(stack, tooltip);
-    }
+
 
     public static ItemStack fromBanner(ItemStack stack) {
         DyeColor color = DyeColor.WHITE;
@@ -68,7 +65,7 @@ public class FlagItem extends BlockItem {
             color = flag.getColor();
         }
 
-        ItemStack banner = new ItemStack(BannerBlock.byColor(color));
+        ItemStack banner = new ItemStack(net.minecraft.world.level.block.Blocks.BANNER.pick(color));
         banner.set(DataComponents.BANNER_PATTERNS, stack.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY));
         return banner;
     }

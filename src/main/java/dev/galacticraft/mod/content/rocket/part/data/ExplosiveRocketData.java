@@ -25,16 +25,16 @@ package dev.galacticraft.mod.content.rocket.part.data;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public record ExplosiveRocketData(
-        ResourceLocation explosiveBlock
+        Identifier explosiveBlock
 ) implements RocketUpgradeData {
 
     public static final String TYPE_NAME = "explosive";
 
     public static final MapCodec<ExplosiveRocketData> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            ResourceLocation.CODEC.fieldOf("explosive_block").forGetter(ExplosiveRocketData::explosiveBlock)
+            Identifier.CODEC.fieldOf("explosive_block").forGetter(ExplosiveRocketData::explosiveBlock)
     ).apply(instance, ExplosiveRocketData::new));
 
     public static final Codec<ExplosiveRocketData> CODEC = MAP_CODEC.codec();

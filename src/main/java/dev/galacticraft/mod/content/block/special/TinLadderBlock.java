@@ -22,12 +22,14 @@
 
 package dev.galacticraft.mod.content.block.special;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
 import dev.galacticraft.mod.content.GCBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -49,12 +51,12 @@ public class TinLadderBlock extends LadderBlock {
     }
 
     @Nullable
-    private ItemInteractionResult checkCanTinLadderBePlaced(Level level, BlockPos checkPos, Player player, ItemStack itemStack, BlockState blockState) {
+    private InteractionResult checkCanTinLadderBePlaced(Level level, BlockPos checkPos, Player player, ItemStack itemStack, BlockState blockState) {
         BlockState checkState = level.getBlockState(checkPos);
 
         // Added check to ensure ladders are all facing the same way.
         if (checkState.is(GCBlocks.TIN_LADDER) && blockState.is(GCBlocks.TIN_LADDER) && checkState.getValue(FACING) != blockState.getValue(FACING)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
         // Can only place into a fluid if its water.
         if (checkState.canBeReplaced()) {
@@ -69,19 +71,19 @@ public class TinLadderBlock extends LadderBlock {
             if (!player.getAbilities().instabuild) {
                 itemStack.shrink(1);
             }
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         } else if (!checkState.is(this)) {
-            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.PASS;
         }
         return null;
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         if (stack.is(GCBlocks.TIN_LADDER.asItem())) { // Checks stack in hand is a tin ladder.
             if (player.getXRot() < 0f) { // If looking above horizontal plane.
                 // Find a pos directly above the existing ladder (this) but below world height where the ladder can be placed.
-                for (BlockPos checkPos = new BlockPos.MutableBlockPos(pos.getX(), pos.getY(), pos.getZ()); checkPos.getY() < level.getMaxBuildHeight(); checkPos = checkPos.offset(0, 1, 0)) {
+                for (BlockPos checkPos = new BlockPos.MutableBlockPos(pos.getX(), pos.getY(), pos.getZ()); checkPos.getY() < (level.getMaxY() + 1); checkPos = checkPos.offset(0, 1, 0)) {
                     var result = this.checkCanTinLadderBePlaced(level, checkPos, player, stack, state);
                     if (result != null) {
                         return result;
@@ -89,7 +91,7 @@ public class TinLadderBlock extends LadderBlock {
                 }
             } else {
                 // Find a pos directly below the existing ladder (this) but above world bottom where the ladder can be placed.
-                for (BlockPos checkPos = new BlockPos.MutableBlockPos(pos.getX(), pos.getY(), pos.getZ()); checkPos.getY() > level.getMinBuildHeight(); checkPos = checkPos.offset(0, -1, 0)) {
+                for (BlockPos checkPos = new BlockPos.MutableBlockPos(pos.getX(), pos.getY(), pos.getZ()); checkPos.getY() > level.getMinY(); checkPos = checkPos.offset(0, -1, 0)) {
                     var result = this.checkCanTinLadderBePlaced(level, checkPos, player, stack, state);
                     if (result != null) {
                         return result;
@@ -104,11 +106,12 @@ public class TinLadderBlock extends LadderBlock {
     /// functionality, however, we want to pay attention to blocks above and below the ladders as well. This is handled
     /// in the isSupported method.
     @Override
-    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+                                    Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
         if (!isSupported(state, level, pos, direction.getOpposite(), state.getValue(FACING))) {
             return Blocks.AIR.defaultBlockState();
         }
-        return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+        return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
     }
 
     /// Checks to see if a ladder could survive in the suggested location. Called when a nearby block is broken or

@@ -22,8 +22,9 @@
 
 package dev.galacticraft.mod.content.entity.vehicle;
 
-import com.mojang.datafixers.util.Pair;
-import com.mojang.serialization.DataResult;
+import net.minecraft.world.level.ServerExplosion;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.api.entity.ControllableEntity;
 import dev.galacticraft.api.entity.IgnoreShift;
 import dev.galacticraft.api.rocket.LaunchStage;
@@ -55,7 +56,7 @@ import dev.galacticraft.mod.tag.GCFluidTags;
 import dev.galacticraft.mod.util.FluidUtil;
 import dev.galacticraft.mod.util.Translations;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage;
@@ -68,15 +69,12 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -88,7 +86,7 @@ import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.EitherHolder;
+import dev.galacticraft.api.rocket.RocketPartReference;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
@@ -104,14 +102,13 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 
 import static dev.galacticraft.mod.content.entity.damage.GCDamageTypes.CRASH_LANDING;
 
 @SuppressWarnings("UnstableApiUsage")
-public class RocketEntity extends AdvancedVehicle implements Rocket, IgnoreShift, ControllableEntity, HasCustomInventoryScreen, ExtendedScreenHandlerFactory<Integer> {
+public class RocketEntity extends AdvancedVehicle implements Rocket, IgnoreShift, ControllableEntity, HasCustomInventoryScreen, ExtendedMenuProvider<Integer> {
     private static final EntityDataAccessor<LaunchStage> STAGE = SynchedEntityData.defineId(RocketEntity.class, GCEntityDataSerializers.LAUNCH_STAGE);
     private static final EntityDataAccessor<Integer> TIME_AS_STATE = SynchedEntityData.defineId(RocketEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> THRUST = SynchedEntityData.defineId(RocketEntity.class, EntityDataSerializers.FLOAT);
@@ -271,7 +268,9 @@ public class RocketEntity extends AdvancedVehicle implements Rocket, IgnoreShift
 
     @Override
     public void onPadDestroyed() {
-        this.spawnAtLocation(this.getDropItem());
+        if (this.level() instanceof ServerLevel serverLevel) {
+            this.spawnAtLocation(serverLevel, this.getDropItem());
+        }
         this.remove(RemovalReason.DISCARDED);
     }
 
@@ -299,8 +298,8 @@ public class RocketEntity extends AdvancedVehicle implements Rocket, IgnoreShift
 
     @Override
     public void dropItems(DamageSource damageSource, boolean exploded) {
-        if (!exploded) {
-            this.spawnAtLocation(this.getDropItem());
+        if (!exploded && this.level() instanceof ServerLevel serverLevel) {
+            this.spawnAtLocation(serverLevel, this.getDropItem());
         }
         this.remove(RemovalReason.KILLED);
     }
@@ -343,7 +342,7 @@ public class RocketEntity extends AdvancedVehicle implements Rocket, IgnoreShift
     @Override
     public void setDeltaMovement(Vec3 vec3d) {
         super.setDeltaMovement(vec3d);
-        this.hasImpulse = true;
+        this.needsSync = true;
     }
 
     public float getZRot() {
@@ -394,15 +393,11 @@ public class RocketEntity extends AdvancedVehicle implements Rocket, IgnoreShift
     }
 
     @Override
-    public InteractionResult interactAt(Player player, Vec3 vec3d, InteractionHand hand) {
-        return interact(player, hand);
-    }
-
-    @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 hitLocation) {
         if (this.getPassengers().isEmpty()) {
             this.setInitialYRot(this.getYRot());
-            player.absRotateTo(this.getYRot(), this.getXRot());
+            player.setYRot(this.getYRot());
+            player.setXRot(this.getXRot());
             player.startRiding(this);
             return InteractionResult.SUCCESS;
         }
@@ -460,10 +455,10 @@ public class RocketEntity extends AdvancedVehicle implements Rocket, IgnoreShift
 
         ResourceKey<?> key = data.upgrade().get().key();
 
-        ResourceLocation expectedRegistry = Constant.id("rocket_upgrade");
-        ResourceLocation expectedId = Constant.id("explosive");
+        Identifier expectedRegistry = Constant.id("rocket_upgrade");
+        Identifier expectedId = Constant.id("explosive");
 
-        return key.registry().equals(expectedRegistry) && key.location().equals(expectedId);
+        return key.registry().equals(expectedRegistry) && key.identifier().equals(expectedId);
     }
 
     private void crashNow(@NotNull Vec3 preMoveDelta) {
@@ -487,9 +482,9 @@ public class RocketEntity extends AdvancedVehicle implements Rocket, IgnoreShift
                     this,
                     this.damageSources().source(CRASH_LANDING),
                     new ExplosionDamageCalculator(),
-                    this.getX() + (this.level().random.nextDouble() - 0.5 * 4),
-                    this.getY() + (this.level().random.nextDouble() * 3),
-                    this.getZ() + (this.level().random.nextDouble() - 0.5 * 4),
+                    this.getX() + (this.level().getRandom().nextDouble() - 0.5 * 4),
+                    this.getY() + (this.level().getRandom().nextDouble() * 3),
+                    this.getZ() + (this.level().getRandom().nextDouble() - 0.5 * 4),
                     10.0F,
                     createFire,
                     Level.ExplosionInteraction.TNT
@@ -515,7 +510,7 @@ public class RocketEntity extends AdvancedVehicle implements Rocket, IgnoreShift
             return;
         }
 
-        Block payload = BuiltInRegistries.BLOCK.get(explosiveRocketData.get().explosiveBlock());
+        Block payload = BuiltInRegistries.BLOCK.getValue(explosiveRocketData.get().explosiveBlock());
         if (!(payload instanceof TntBlock tntBlock)) {
             boolean createFire = this.level().getDefaultBreathable();
             this.level().explode(
@@ -532,8 +527,7 @@ public class RocketEntity extends AdvancedVehicle implements Rocket, IgnoreShift
             return;
         }
 
-        Level level = this.level();
-        if (level.isClientSide) return;
+        if (!(this.level() instanceof ServerLevel level)) return;
 
         BlockPos pos = this.blockPosition();
 
@@ -548,15 +542,8 @@ public class RocketEntity extends AdvancedVehicle implements Rocket, IgnoreShift
         level.setBlock(pos, payloadState, Block.UPDATE_ALL);
 
         try {
-            Explosion dummy = level.explode(
-                    this,
-                    pos.getX() + 0.5,
-                    pos.getY() + 0.5,
-                    pos.getZ() + 0.5,
-                    0.0F,
-                    false,
-                    Level.ExplosionInteraction.NONE
-            );
+            Explosion dummy = new ServerExplosion(level, this, null, null, Vec3.atCenterOf(pos),
+                    0.0F, false, Explosion.BlockInteraction.KEEP);
 
             tntBlock.wasExploded(level, pos, dummy);
 
@@ -638,9 +625,9 @@ public class RocketEntity extends AdvancedVehicle implements Rocket, IgnoreShift
         if (isOnFire()) {
             for (int i = 0; i < 4; i++) {
                 level().explode(this,
-                        this.position().x + (level().random.nextDouble() - 0.5 * 4),
-                        this.position().y + (level().random.nextDouble() * 3),
-                        this.position().z + (level().random.nextDouble() - 0.5 * 4),
+                        this.position().x + (level().getRandom().nextDouble() - 0.5 * 4),
+                        this.position().y + (level().getRandom().nextDouble() * 3),
+                        this.position().z + (level().getRandom().nextDouble() - 0.5 * 4),
                         10.0F,
                         Level.ExplosionInteraction.TNT);
             }
@@ -724,16 +711,12 @@ public class RocketEntity extends AdvancedVehicle implements Rocket, IgnoreShift
                         gcPlayer.setRocketItem(rocket);
 
                         serverPlayer.galacticraft$openCelestialScreen(d);
-                        try (Level level = this.level()) {
-                            ServerPlayNetworking.send(serverPlayer, new OpenCelestialScreenPayload(
-                                    this.getRocketData(),
-                                    level.galacticraft$getCelestialBody(),
-                                    Galacticraft.CONFIG.enableSpaceStationCreation(),
-                                    GCConfigUtil.disabledCelestialScreenDestinations(serverPlayer.getServer())
-                            ));
-                        } catch (IOException e) {
-                            throw new RuntimeException(e);
-                        }
+                        ServerPlayNetworking.send(serverPlayer, new OpenCelestialScreenPayload(
+                                this.getRocketData(),
+                                this.level().galacticraft$getCelestialBody(),
+                                Galacticraft.CONFIG.enableSpaceStationCreation(),
+                                GCConfigUtil.disabledCelestialScreenDestinations(serverPlayer.level().getServer())
+                        ));
 
                         remove(RemovalReason.UNLOADED_WITH_PLAYER);
                         break;
@@ -754,21 +737,21 @@ public class RocketEntity extends AdvancedVehicle implements Rocket, IgnoreShift
 
         if (getLaunchStage() == LaunchStage.FAILED) {
             setRot(
-                    (this.getYRot() + level().random.nextFloat() - 0.5F * 8.0F) % 360.0F,
-                    (this.getXRot() + level().random.nextFloat() - 0.5F * 8.0F) % 360.0F
+                    (this.getYRot() + level().getRandom().nextFloat() - 0.5F * 8.0F) % 360.0F,
+                    (this.getXRot() + level().getRandom().nextFloat() - 0.5F * 8.0F) % 360.0F
             );
 
             ServerLevel serverLevel = (ServerLevel) this.level();
             for (int i = 0; i < 4; i++) {
                 serverLevel.sendParticles(
                         ParticleTypes.FLAME,
-                        this.getX() + (level().random.nextDouble() - 0.5) * 0.12F,
+                        this.getX() + (level().getRandom().nextDouble() - 0.5) * 0.12F,
                         this.getY() + 2,
-                        this.getZ() + (level().random.nextDouble() - 0.5),
+                        this.getZ() + (level().getRandom().nextDouble() - 0.5),
                         0,
-                        level().random.nextDouble() - 0.5,
+                        level().getRandom().nextDouble() - 0.5,
                         1,
-                        level().random.nextDouble() - 0.5,
+                        level().getRandom().nextDouble() - 0.5,
                         0.12000000596046448D
                 );
             }
@@ -879,37 +862,37 @@ public class RocketEntity extends AdvancedVehicle implements Rocket, IgnoreShift
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        this.setData(RocketData.CODEC.decode(NbtOps.INSTANCE, tag.getCompound("data")).mapOrElse(Pair::getFirst, e -> RocketPrefabs.TIER_1));
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.setData(input.read("data", RocketData.CODEC).orElse(RocketPrefabs.TIER_1));
+        input.getString("Stage").map(LaunchStage::valueOf).ifPresent(this::setLaunchStage);
+        this.setThrust(input.getFloatOr("Thrust", this.getThrust()));
+        this.setZRot(input.getFloatOr("ZRot", this.getZRot()));
+        this.setInitialYRot(input.getFloatOr("InitialYRot", this.getInitialYRot()));
+        this.setFuel(input.getLongOr("Fuel", this.getFuel()));
+        this.crashArmTimer = input.getIntOr("CrashArmTimer", this.crashArmTimer);
+        this.crashed = input.getBooleanOr("Crashed", this.crashed);
 
-        if (tag.contains("Stage")) this.setLaunchStage(LaunchStage.valueOf(tag.getString("Stage")));
-        if (tag.contains("Thrust")) this.setThrust(tag.getFloat("Thrust"));
-        if (tag.contains("ZRot")) this.setZRot(tag.getFloat("ZRot"));
-        if (tag.contains("InitialYRot")) this.setInitialYRot(tag.getFloat("InitialYRot"));
-        if (tag.contains("Fuel")) this.setFuel(tag.getLong("Fuel"));
-
-        if (tag.contains("CrashArmTimer")) this.crashArmTimer = tag.getInt("CrashArmTimer");
-        if (tag.contains("Crashed")) this.crashed = tag.getBoolean("Crashed");
-
-        BlockEntity be = this.level().getBlockEntity(BlockPos.of(tag.getLong("Linked")));
-        if (be instanceof FuelDock pad) this.linkedPad = pad;
+        input.getLong("Linked").ifPresent(link -> {
+            if (this.level().getBlockEntity(BlockPos.of(link)) instanceof FuelDock pad) {
+                this.linkedPad = pad;
+            }
+        });
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        DataResult<Tag> result = RocketData.CODEC.encodeStart(NbtOps.INSTANCE, getRocketData());
-        tag.put("data", result.getPartialOrThrow());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.store("data", RocketData.CODEC, getRocketData());
 
-        tag.putString("Stage", getLaunchStage().name());
-        tag.putFloat("Thrust", this.getThrust());
-        tag.putFloat("ZRot", this.getZRot());
-        tag.putFloat("InitialYRot", this.getInitialYRot());
-        tag.putLong("Fuel", this.getFuel());
+        output.putString("Stage", getLaunchStage().name());
+        output.putFloat("Thrust", this.getThrust());
+        output.putFloat("ZRot", this.getZRot());
+        output.putFloat("InitialYRot", this.getInitialYRot());
+        output.putLong("Fuel", this.getFuel());
 
-        tag.putInt("CrashArmTimer", this.crashArmTimer);
-        tag.putBoolean("Crashed", this.crashed);
+        output.putInt("CrashArmTimer", this.crashArmTimer);
+        output.putBoolean("Crashed", this.crashed);
 
-        if (this.linkedPad != null) tag.putLong("Linked", this.linkedPad.getDockPos().asLong());
+        if (this.linkedPad != null) output.putLong("Linked", this.linkedPad.getDockPos().asLong());
     }
 
     @Override
@@ -952,8 +935,8 @@ public class RocketEntity extends AdvancedVehicle implements Rocket, IgnoreShift
     @Override public @Nullable Holder<RocketEngine<?, ?>> engine() { return maybeGet(getRocketData().engine()); }
     @Override public @Nullable Holder<RocketUpgrade<?, ?>> upgrade() { return maybeGet(getRocketData().upgrade()); }
 
-    private <T> @Nullable Holder<T> maybeGet(Optional<EitherHolder<T>> holder) {
-        return holder.flatMap(tEitherHolder -> tEitherHolder.unwrap(this.registryAccess())).orElse(null);
+    private <T> @Nullable Holder<T> maybeGet(Optional<RocketPartReference<T>> holder) {
+        return holder.flatMap(part -> part.unwrap(this.registryAccess())).orElse(null);
     }
 
     public void setData(RocketData data) {

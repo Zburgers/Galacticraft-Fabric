@@ -29,7 +29,7 @@ import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
 
@@ -44,7 +44,7 @@ public record OxygenDetectorControlPayload(boolean andMode) implements C2SPayloa
             return new OxygenDetectorControlPayload(andMode);
         }
     );
-    public static final ResourceLocation ID = Constant.id("oxygen_detector_control");
+    public static final Identifier ID = Constant.id("oxygen_detector_control");
     public static final Type<OxygenDetectorControlPayload> TYPE = new Type<>(ID);
 
     @Override

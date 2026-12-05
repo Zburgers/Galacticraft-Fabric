@@ -46,7 +46,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.function.Supplier;
 
 @Mixin(Level.class)
 public abstract class LevelMixin implements LevelOxygenAccessor, InternalLevelOxygenAccessor, LevelAccessor {
@@ -60,7 +59,7 @@ public abstract class LevelMixin implements LevelOxygenAccessor, InternalLevelOx
     private ResourceKey<Level> dimension;
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void initializeOxygenValues(WritableLevelData writableLevelData, ResourceKey<Level> resourceKey, RegistryAccess registryAccess, Holder holder, Supplier supplier, boolean bl, boolean bl2, long l, int i, CallbackInfo ci) {
+    private void initializeOxygenValues(WritableLevelData writableLevelData, ResourceKey<Level> resourceKey, RegistryAccess registryAccess, Holder<?> holder, boolean bl, boolean bl2, long l, int i, CallbackInfo ci) {
         Holder<CelestialBody<?, ?>> holder1 = ((LevelBodyAccessor) this).galacticraft$getCelestialBody();
         this.setDefaultBreathable(holder1 != null ? holder1.value().atmosphere().breathable() : this.breathable);
     }
@@ -70,7 +69,7 @@ public abstract class LevelMixin implements LevelOxygenAccessor, InternalLevelOx
         if (this.validPosition(x, y, z)) {
             return this.isBreathableChunk(this.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z)), x & 15, y, z & 15);
         }
-        return this.breathable/* && y < this.getMaxBuildHeight() * 2*/;
+        return this.breathable;
     }
 
     @Override
@@ -79,12 +78,12 @@ public abstract class LevelMixin implements LevelOxygenAccessor, InternalLevelOx
         if (this.withinBuildHeight(y)) {
             return this.breathable ^ ((ChunkOxygenAccessor) chunk).galacticraft$isInverted(x, y, z);
         }
-        return this.breathable/* && y < this.getMaxBuildHeight() * 2*/;
+        return this.breathable;
     }
 
     @Override
     public void setBreathable(int x, int y, int z, boolean value) {
-        if (withinWorldSize(x, z) && y >= this.getMinBuildHeight() && y < this.getMaxBuildHeight()) {
+        if (this.validPosition(x, y, z)) {
             this.setBreathableChunk(this.getChunk(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(z)), x & 15, y, z & 15, value);
         }
     }
@@ -92,7 +91,7 @@ public abstract class LevelMixin implements LevelOxygenAccessor, InternalLevelOx
     @Override
     public void setBreathableChunk(LevelChunk chunk, int x, int y, int z, boolean value) {
         assert x >= 0 && x < 16 && z >= 0 && z < 16;
-        if (y < this.getMinBuildHeight() || y >= this.getMaxBuildHeight()) return;
+        if (!this.withinBuildHeight(y)) return;
         ((ChunkOxygenAccessor) chunk).galacticraft$setInverted(x, y, z, this.breathable ^ value);
         if (!value) {
             BlockPos blockPos = chunk.getPos().getBlockAt(x, y, z);
@@ -112,7 +111,7 @@ public abstract class LevelMixin implements LevelOxygenAccessor, InternalLevelOx
 
     @Unique
     private boolean withinBuildHeight(int y) {
-        return y >= this.getMinBuildHeight() && y < this.getMaxBuildHeight();
+        return this.isInsideBuildHeight(y);
     }
 
     @Unique

@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.world.gen.feature;
 
+import net.minecraft.world.level.levelgen.blockpredicates.BlockPredicate;
+import net.minecraft.tags.BlockTags;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.content.GCBlocks;
 import net.minecraft.core.registries.Registries;
@@ -38,6 +40,11 @@ public class GCConfiguredFeature {
 
     public static void bootstrapRegistries(BootstrapContext<ConfiguredFeature<?, ?>> context) {
         context.register(OIL_LAKE, new ConfiguredFeature<>(Feature.LAKE,
-                new LakeFeature.Configuration(BlockStateProvider.simple(GCBlocks.CRUDE_OIL), BlockStateProvider.simple(Blocks.STONE))));
+                new LakeFeature.Configuration(
+                        BlockStateProvider.simple(GCBlocks.CRUDE_OIL),
+                        BlockStateProvider.simple(Blocks.STONE),
+                        BlockPredicate.alwaysTrue(),
+                        BlockPredicate.not(BlockPredicate.matchesTag(BlockTags.FEATURES_CANNOT_REPLACE)),
+                        BlockPredicate.not(BlockPredicate.matchesTag(BlockTags.LAVA_POOL_STONE_CANNOT_REPLACE)))));
     }
 }

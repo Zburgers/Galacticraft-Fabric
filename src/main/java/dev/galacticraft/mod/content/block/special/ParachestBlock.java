@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.block.special;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
 import dev.galacticraft.mod.content.GCBlockEntityTypes;
 import dev.galacticraft.mod.content.GCStats;
 import dev.galacticraft.mod.content.block.GCBlock;
@@ -54,7 +56,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
@@ -65,7 +66,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class ParachestBlock extends GCBlock implements EntityBlock, SimpleWaterloggedBlock {
     public static final String COLOR_TAG = "color";
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
     public static final EnumProperty<DyeColor> COLOR = EnumProperty.create("color", DyeColor.class);
     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
@@ -97,11 +98,12 @@ public class ParachestBlock extends GCBlock implements EntityBlock, SimpleWaterl
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState newState, LevelAccessor levelAccessor, BlockPos pos, BlockPos posFrom) {
+    public BlockState updateShape(BlockState state, LevelReader levelAccessor, ScheduledTickAccess ticks, BlockPos pos,
+                                    Direction direction, BlockPos posFrom, BlockState newState, RandomSource random) {
         if (state.getValue(WATERLOGGED)) {
-            levelAccessor.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(levelAccessor));
+            ticks.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(levelAccessor));
         }
-        return super.updateShape(state, direction, newState, levelAccessor, pos, posFrom);
+        return super.updateShape(state, levelAccessor, ticks, pos, direction, posFrom, newState, random);
     }
 
     @Override
@@ -110,7 +112,7 @@ public class ParachestBlock extends GCBlock implements EntityBlock, SimpleWaterl
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader levelReader, BlockPos blockPos, BlockState blockState) {
+    public ItemStack getCloneItemStack(LevelReader levelReader, BlockPos blockPos, BlockState blockState, boolean includeData) {
         ItemStack parachest = new ItemStack(this);
         parachest.set(DataComponents.BASE_COLOR, blockState.getValue(COLOR));
         return parachest;
@@ -136,21 +138,8 @@ public class ParachestBlock extends GCBlock implements EntityBlock, SimpleWaterl
     }
 
     @Override
-    public void onRemove(BlockState blockState, Level level, BlockPos blockPos, BlockState blockState2, boolean bl) {
-        if (!blockState.is(blockState2.getBlock())) {
-            BlockEntity blockEntity = level.getBlockEntity(blockPos);
-            if (blockEntity instanceof Container container) {
-                Containers.dropContents(level, blockPos, container);
-                level.updateNeighbourForOutputSignal(blockPos, this);
-            }
-
-            super.onRemove(blockState, level, blockPos, blockState2, bl);
-        }
-    }
-
-    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         } else {
             MenuProvider menuProvider = this.getMenuProvider(state, level, pos);
@@ -171,7 +160,7 @@ public class ParachestBlock extends GCBlock implements EntityBlock, SimpleWaterl
     @Nullable
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-        return level.isClientSide ? null : type == GCBlockEntityTypes.PARACHEST ? (level1, blockPos, blockState, blockEntity) -> {
+        return level.isClientSide() ? null : type == GCBlockEntityTypes.PARACHEST ? (level1, blockPos, blockState, blockEntity) -> {
             ((ParachestBlockEntity) blockEntity).tick();
         } : null;
     }

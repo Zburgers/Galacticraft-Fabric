@@ -23,17 +23,18 @@
 package dev.galacticraft.mod.client.particle;
 
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
-public class CryoFreezeParticle extends TextureSheetParticle {
+public class CryoFreezeParticle extends SingleQuadParticle {
     private final SpriteSet spriteSet;
     float scaleStart;
 
     protected CryoFreezeParticle(ClientLevel clientLevel, double x, double y, double z, double mX, double mY, double mZ, SpriteSet spriteSet) {
-        super(clientLevel, x, y, z, mX, mY, mZ);
+        super(clientLevel, x, y, z, mX, mY, mZ, spriteSet.get(0, 1));
         float f = 2.5F;
         this.xd *= 0.0;
         this.yd *= 0.10000000149011612;
@@ -60,8 +61,8 @@ public class CryoFreezeParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+    protected Layer getLayer() {
+        return Layer.OPAQUE;
     }
 
     @Override
@@ -94,7 +95,7 @@ public class CryoFreezeParticle extends TextureSheetParticle {
     public record Provider(SpriteSet spriteSet) implements ParticleProvider<SimpleParticleType> {
 
         @Override
-        public Particle createParticle(SimpleParticleType particleOptions, ClientLevel clientLevel, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType particleOptions, ClientLevel clientLevel, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             return new CryoFreezeParticle(clientLevel, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet);
         }
     }

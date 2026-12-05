@@ -22,39 +22,31 @@
 
 package dev.galacticraft.mod.client.gui.screen.ingame;
 
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
-import dev.galacticraft.mod.client.util.Graphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import org.joml.Vector3f;
 import dev.galacticraft.mod.content.GCEntityTypes;
 import dev.galacticraft.mod.content.entity.vehicle.RocketEntity;
 import dev.galacticraft.mod.machine.storage.VariableSizedContainer;
 import dev.galacticraft.mod.screen.RocketWorkbenchMenu;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.SmithingScreen;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
-import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 import static dev.galacticraft.mod.Constant.RocketWorkbench.*;
 
 public class RocketWorkbenchScreen extends AbstractContainerScreen<RocketWorkbenchMenu> implements VariableSizedContainer.Listener {
     private static final int UI_WIDTH = 176;
-    private static final int MAIN_UI_WIDTH = 176;
     private static final int UI_HEIGHT = 249;
 
     private final RocketEntity entity;
 
     public RocketWorkbenchScreen(RocketWorkbenchMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
+        super(menu, inventory, title, UI_WIDTH, UI_HEIGHT);
         this.inventoryLabelX = this.inventoryLabelY = Integer.MAX_VALUE;
 
         this.entity = new RocketEntity(GCEntityTypes.ROCKET, menu.workbench.getLevel());
@@ -74,13 +66,8 @@ public class RocketWorkbenchScreen extends AbstractContainerScreen<RocketWorkben
 
     @Override
     protected void init() {
-        this.imageWidth = MAIN_UI_WIDTH;
-        this.imageHeight = UI_HEIGHT;
         super.init();
-
-        if (FabricLoader.getInstance().isModLoaded("emi")) {
-            this.topPos = Mth.clamp(this.height - this.imageHeight - 23, 2, this.topPos);
-        }
+        this.inventoryLabelY = this.imageHeight - 96;
     }
 
     @Override
@@ -88,7 +75,6 @@ public class RocketWorkbenchScreen extends AbstractContainerScreen<RocketWorkben
         super.added();
         this.menu.workbench.ingredients.addListener(this);
         this.menu.workbench.ingredients.addListener(this.menu);
-        this.menu.workbench.chests.addListener(this.menu);
     }
 
     @Override
@@ -96,59 +82,29 @@ public class RocketWorkbenchScreen extends AbstractContainerScreen<RocketWorkben
         super.removed();
         this.menu.workbench.ingredients.removeListener(this);
         this.menu.workbench.ingredients.removeListener(this.menu);
-        this.menu.workbench.chests.removeListener(this.menu);
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float delta, int mouseX, int mouseY) {
-        this.inventoryLabelY = this.imageHeight - 96;
-
-        try (Graphics graphics = Graphics.managed(guiGraphics, this.font)) {
-            try (Graphics.Texture texture = graphics.texture(SCREEN_TEXTURE, 256, 256)) {
-                texture.blit(this.leftPos, this.topPos, 0, 0, UI_WIDTH, UI_HEIGHT);
-
-                for (Slot slot : this.menu.slots) {
-                    if (slot.container instanceof VariableSizedContainer) {
-                        texture.blit(this.leftPos + slot.x - 1, this.topPos + slot.y - 1, SLOT_U, SLOT_V, SLOT_WIDTH, SLOT_HEIGHT);
-                    }
-                }
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float delta) {
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, SCREEN_TEXTURE, this.leftPos, this.topPos, 0, 0,
+                UI_WIDTH, UI_HEIGHT, 256, 256);
+        for (Slot slot : this.menu.slots) {
+            if (slot.container instanceof VariableSizedContainer) {
+                guiGraphics.blit(RenderPipelines.GUI_TEXTURED, SCREEN_TEXTURE, this.leftPos + slot.x - 1,
+                        this.topPos + slot.y - 1, SLOT_U, SLOT_V, SLOT_WIDTH, SLOT_HEIGHT, 256, 256);
             }
         }
 
-        renderEntityInInventory(guiGraphics, this.leftPos + ROCKET_X, this.topPos + ROCKET_Y, 15, SmithingScreen.ARMOR_STAND_ANGLE, null, this.entity);
-    }
-
-    @Override
-    public void render(GuiGraphics context, int mouseX, int mouseY, float delta) {
-        super.render(context, mouseX, mouseY, delta);
         this.entity.setYRot(this.entity.getYRot() + delta);
-        this.renderTooltip(context, mouseX, mouseY);
+        this.entity.yRotO = this.entity.getYRot();
+        extractPreview(guiGraphics, this.entity, this.leftPos + ROCKET_X, this.topPos + ROCKET_Y);
     }
 
-    @Override
-    protected boolean hasClickedOutside(double mouseX, double mouseY, int left, int top, int button) {
-        return mouseX < (double)left || mouseY < (double)top || mouseX >= (double)(left + UI_WIDTH) || mouseY >= (double)(top + UI_HEIGHT);
-    }
-
-    public static void renderEntityInInventory(
-            GuiGraphics guiGraphics, double x, double y, int scale, Quaternionf pose, @Nullable Quaternionf cameraOrientation, RocketEntity entity
-    ) {
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(x, y, 50.0);
-        guiGraphics.pose().mulPose(new Matrix4f().scaling((float)scale, (float)scale, (float)(-scale)));
-        guiGraphics.pose().mulPose(pose);
-        Lighting.setupForEntityInInventory();
-        EntityRenderDispatcher entityRenderDispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-        if (cameraOrientation != null) {
-            cameraOrientation.conjugate();
-            entityRenderDispatcher.overrideCameraOrientation(cameraOrientation);
-        }
-
-        entityRenderDispatcher.setRenderShadow(false);
-        RenderSystem.runAsFancy(() -> entityRenderDispatcher.render(entity, 0.0, 0.0, 0.0, 0.0F, 1.0F, guiGraphics.pose(), guiGraphics.bufferSource(), LightTexture.FULL_BRIGHT));
-        guiGraphics.flush();
-        entityRenderDispatcher.setRenderShadow(true);
-        guiGraphics.pose().popPose();
-        Lighting.setupFor3DItems();
+    public static void extractPreview(GuiGraphicsExtractor guiGraphics, RocketEntity entity, int x, int y) {
+        var state = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(entity, 1.0F);
+        state.shadowPieces.clear();
+        state.outlineColor = 0;
+        guiGraphics.entity(state, 15, new Vector3f(), new Quaternionf().rotationXYZ(0.43633232F, 0.0F, (float) Math.PI), null,
+                x - 40, y - 48, x + 40, y + 48);
     }
 }

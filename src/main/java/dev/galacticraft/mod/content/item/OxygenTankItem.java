@@ -22,6 +22,9 @@
 
 package dev.galacticraft.mod.content.item;
 
+import java.util.function.Consumer;
+import java.util.ArrayList;
+import net.minecraft.world.item.component.TooltipDisplay;
 import dev.galacticraft.api.gas.Gases;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.storage.PlaceholderItemStorage;
@@ -89,15 +92,7 @@ public class OxygenTankItem extends AccessoryItem {
         return Constant.Text.getStorageLevelColor(scale);
     }
 
-    @Override
-    public int getEnchantmentValue() {
-        return -1;
-    }
 
-    @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return false;
-    }
 
     @Override
     public boolean isFoil(ItemStack stack) {
@@ -105,9 +100,11 @@ public class OxygenTankItem extends AccessoryItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag type) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> output, TooltipFlag type) {
+        List<Component> tooltip = new ArrayList<>();
         this.appendOxygenTankTooltip(stack, context, tooltip, type);
-        super.appendHoverText(stack, context, tooltip, type);
+        tooltip.forEach(output);
+        super.appendHoverText(stack, context, display, output, type);
     }
 
     protected void appendOxygenTankTooltip(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag type) {

@@ -26,10 +26,10 @@ import dev.galacticraft.mod.recipe.ShapelessCompressingRecipe;
 import net.minecraft.core.NonNullList;
 import net.minecraft.data.recipes.RecipeBuilder;
 import net.minecraft.data.recipes.RecipeCategory;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
@@ -61,9 +61,6 @@ public class GCShapelessRecipeBuilder extends GCRecipeBuilder<GCShapelessRecipeB
         return new GCShapelessRecipeBuilder("compressing/", null, result, count);
     }
 
-    public GCShapelessRecipeBuilder requires(TagKey<Item> tagKey) {
-        return this.requires(Ingredient.of(tagKey));
-    }
 
     public GCShapelessRecipeBuilder requires(ItemLike itemLike) {
         return this.requires(itemLike, 1);
@@ -95,11 +92,11 @@ public class GCShapelessRecipeBuilder extends GCRecipeBuilder<GCShapelessRecipeB
     }
 
     @Override
-    public Recipe<?> createRecipe(ResourceLocation id) {
+    public Recipe<?> createRecipe(Identifier id) {
         String groupName = Objects.requireNonNullElse(this.group, "");
         ItemStack itemStack = new ItemStack(this.result, this.count);
         if (this.category != null) {
-            return new ShapelessRecipe(groupName, RecipeBuilder.determineBookCategory(this.category), itemStack, this.ingredients);
+            return new ShapelessRecipe(RecipeBuilder.createCraftingCommonInfo(true), RecipeBuilder.createCraftingBookInfo(this.category, groupName), ItemStackTemplate.fromNonEmptyStack(itemStack), this.ingredients);
         } else {
             return new ShapelessCompressingRecipe(groupName, itemStack, this.ingredients, this.time > 1 ? this.time : 200);
         }

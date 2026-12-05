@@ -1,0 +1,9 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "galacticraft:item/template_flag",
+    "model": {
+      "type": "galacticraft:flag"
+    }
+  }
+}

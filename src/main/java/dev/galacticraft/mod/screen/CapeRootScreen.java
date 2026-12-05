@@ -28,14 +28,14 @@ import dev.galacticraft.mod.util.Translations;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.options.OptionsSubScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -67,14 +67,13 @@ public class CapeRootScreen extends OptionsSubScreen {
         List<AbstractWidget> widgets = new ArrayList<>();
 
         CycleButton<CapeMode> modeBtn = CycleButton.<CapeMode>builder(v ->
-                        Component.translatable(Translations.Ui.CAPES_STATE + v.name().toLowerCase(Locale.ROOT)))
+                        Component.translatable(Translations.Ui.CAPES_STATE + v.name().toLowerCase(Locale.ROOT)), prefs.mode)
                 .withValues(CapeMode.OFF, CapeMode.VANILLA, CapeMode.GC)
-                .withInitialValue(prefs.mode)
                 .create(Component.translatable(Translations.Ui.CAPE_BUTTON), (btn, value) -> {
                     prefs.mode = value;
                     prefs.save();
                     CapeClientNet.sendSelectionIfOnline(value, value == CapeMode.GC ? prefs.gcCapeId : null);
-                    Minecraft.getInstance().setScreen(new CapeRootScreen(this.lastScreen));
+                    Minecraft.getInstance().gui.setScreen(new CapeRootScreen(this.lastScreen));
                 });
         widgets.add(modeBtn);
         this.list.addSmall(widgets);
@@ -123,12 +122,12 @@ public class CapeRootScreen extends OptionsSubScreen {
     }
 
     private static class CapeThumb extends AbstractWidget {
-        private final ResourceLocation texture;
+        private final Identifier texture;
         final String id;
         private boolean selected;
         private final Runnable onClick;
 
-        public CapeThumb(ResourceLocation texture, String id, boolean selected, Runnable onClick) {
+        public CapeThumb(Identifier texture, String id, boolean selected, Runnable onClick) {
             super(0, 0, 150, 24, Component.translatable(Translations.Ui.CAPE + id));
             this.texture = texture;
             this.id = id;
@@ -137,7 +136,7 @@ public class CapeRootScreen extends OptionsSubScreen {
         }
 
         @Override
-        protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        protected void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
             int x0 = this.getX();
             int y0 = this.getY();
             int w = this.getWidth();
@@ -150,8 +149,7 @@ public class CapeRootScreen extends OptionsSubScreen {
             int imgX = x0 + pad;
             int imgY = y0 + pad;
 
-            g.blit(this.texture, imgX, imgY,
-                    CAPE_SRC_W, CAPE_SRC_H,
+            g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, this.texture, imgX, imgY,
                     CAPE_SRC_U, CAPE_SRC_V,
                     CAPE_SRC_W, CAPE_SRC_H,
                     TEX_W, TEX_H);
@@ -159,7 +157,7 @@ public class CapeRootScreen extends OptionsSubScreen {
             var font = Minecraft.getInstance().font;
             int textX = imgX + CAPE_SRC_W + pad;
             int textY = y0 + (h - 8) / 2;
-            g.drawString(font, this.getMessage(), textX, textY, 0xFFEEEEEE, false);
+            g.text(font, this.getMessage(), textX, textY, 0xFFEEEEEE, false);
 
             if (selected) {
                 int c = 0xFF00FF00;
@@ -171,7 +169,7 @@ public class CapeRootScreen extends OptionsSubScreen {
         }
 
         @Override
-        public void onClick(double mouseX, double mouseY) {
+        public void onClick(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
             this.onClick.run();
         }
 

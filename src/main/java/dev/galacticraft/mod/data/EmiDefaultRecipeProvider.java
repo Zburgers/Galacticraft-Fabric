@@ -25,24 +25,24 @@ package dev.galacticraft.mod.data;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import dev.galacticraft.mod.Constant;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 public class EmiDefaultRecipeProvider implements DataProvider {
-    private static final List<ResourceLocation> DEFAULT_RECIPES = new ArrayList<>();
+    private static final List<Identifier> DEFAULT_RECIPES = new ArrayList<>();
 
-    private final FabricDataOutput output;
+    private final FabricPackOutput output;
     private final CompletableFuture<HolderLookup.Provider> registries;
 
-    public EmiDefaultRecipeProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+    public EmiDefaultRecipeProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
         this.output = output;
         this.registries = registries;
     }
@@ -54,10 +54,10 @@ public class EmiDefaultRecipeProvider implements DataProvider {
         JsonObject jsonObject = new JsonObject();
         jsonObject.add("added", jsonArray);
         return DataProvider.saveStable(writer, jsonObject,
-                this.output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "recipe/defaults").json(ResourceLocation.fromNamespaceAndPath("emi", Constant.MOD_ID)));
+                this.output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "recipe/defaults").json(Identifier.fromNamespaceAndPath("emi", Constant.MOD_ID)));
     }
 
-    public static void add(ResourceLocation resourceLocation) {
+    public static void add(Identifier resourceLocation) {
         DEFAULT_RECIPES.add(resourceLocation);
     }
 

@@ -24,105 +24,65 @@ package dev.galacticraft.mod.client.render.entity.rocket;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import dev.galacticraft.api.entity.rocket.render.RocketPartRendererRegistry;
-import dev.galacticraft.api.rocket.part.RocketPart;
+import dev.galacticraft.api.rocket.RocketData;
+import dev.galacticraft.mod.client.render.rocket.GalacticraftRocketPartRenderers;
 import dev.galacticraft.mod.Galacticraft;
 import dev.galacticraft.mod.content.entity.vehicle.RocketEntity;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.inventory.InventoryMenu;
 import org.joml.Quaternionf;
 
-public class RocketEntityRenderer extends EntityRenderer<RocketEntity> {
+public class RocketEntityRenderer extends EntityRenderer<RocketEntity, RocketEntityRenderer.State> {
     public RocketEntityRenderer(EntityRendererProvider.Context context) {
         super(context);
     }
 
     @Override
-    public void render(RocketEntity entity, float yaw, float partialTick, PoseStack matrices, MultiBufferSource vertexConsumers, int light) {
-        super.render(entity, yaw, partialTick, matrices, vertexConsumers, light);
-        matrices.pushPose();
-        Minecraft client = Minecraft.getInstance();
+    public State createRenderState() {
+        return new State();
+    }
 
-        double amplitude = switch(entity.getLaunchStage()) {
+    @Override
+    public void extractRenderState(RocketEntity entity, State state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        state.data = entity.getRocketData();
+        double amplitude = switch (entity.getLaunchStage()) {
             case IGNITED -> 0.1D;
             case LAUNCHED -> 0.04D;
             default -> 0.0D;
         };
-        if (client.options.getCameraType().isFirstPerson()) {
+        if (Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
             amplitude *= 0.5D;
         }
         if (amplitude > 0.0D && !Galacticraft.CONFIG.disableRocketShake()) {
-            matrices.translate((entity.level().random.nextDouble() - 0.5D) * amplitude, 0, (entity.level().random.nextDouble() - 0.5D) * amplitude);
+            state.shakeX = (entity.getRandom().nextDouble() - 0.5D) * amplitude;
+            state.shakeZ = (entity.getRandom().nextDouble() - 0.5D) * amplitude;
         }
 
-        Quaternionf rotation = new Quaternionf();
-        rotation.rotateYXZ(-entity.getViewYRot(partialTick) * Mth.DEG_TO_RAD, entity.getViewXRot(partialTick) * Mth.DEG_TO_RAD, 0);
-        rotation.mul(Axis.YN.rotationDegrees(180.0F + entity.getViewZRot(partialTick)));
-        matrices.rotateAround(rotation, 0.0F, 1.6F, 0.0F);
+        state.rotation.rotationYXZ(-entity.getViewYRot(partialTick) * Mth.DEG_TO_RAD,
+                entity.getViewXRot(partialTick) * Mth.DEG_TO_RAD, 0.0F);
+        state.rotation.mul(Axis.YN.rotationDegrees(180.0F + entity.getViewZRot(partialTick)));
+        float wobbleTicks = entity.getHurtTime() - partialTick;
+        float wobbleStrength = Math.max(entity.getDamage() - partialTick, 0.0F);
+        state.wobble = wobbleTicks > 0.0F ? Mth.sin(wobbleTicks) * wobbleTicks * wobbleStrength / 10.0F * entity.getHurtDir() : 0.0F;
+    }
 
-        float wobbleTicks = (float) entity.getHurtTime() - partialTick;
-        float wobbleStrength = entity.getDamage() - partialTick;
-
-        if (wobbleStrength < 0.0F) {
-            wobbleStrength = 0.0F;
-        }
-
-        if (wobbleTicks > 0.0F) {
-            matrices.mulPose(Axis.XP.rotationDegrees(Mth.sin(wobbleTicks) * wobbleTicks * wobbleStrength / 10.0F * (float) entity.getHurtDir()));
-        }
-
-//        RenderSystem.setShaderTexture(0, getTextureLocation(entity));
+    @Override
+    public void submit(State state, PoseStack matrices, SubmitNodeCollector collector, CameraRenderState camera) {
+        super.submit(state, matrices, collector, camera);
+        matrices.pushPose();
+        matrices.translate(state.shakeX, 0.0D, state.shakeZ);
+        matrices.rotateAround(state.rotation, 0.0F, 1.6F, 0.0F);
+        matrices.mulPose(Axis.XP.rotationDegrees(state.wobble));
         matrices.translate(0.0F, 0.4375F, 0.0F);
-
-        Holder<? extends RocketPart<?, ?>> part = entity.engine();
-        if (part != null) {
-            matrices.pushPose();
-            RocketPartRendererRegistry.INSTANCE.getRenderer(part.unwrapKey().get()).render(client.level, matrices, entity, vertexConsumers, partialTick, light, OverlayTexture.NO_OVERLAY);
-            matrices.popPose();
-        }
-
-        matrices.translate(0.0F, 0.5F, 0.0F);
-
-        part = entity.booster();
-        if (part != null) {
-            matrices.pushPose();
-            RocketPartRendererRegistry.INSTANCE.getRenderer(part.unwrapKey().get()).render(client.level, matrices, entity, vertexConsumers, partialTick, light, OverlayTexture.NO_OVERLAY);
-            matrices.popPose();
-        }
-
-        part = entity.fin();
-        if (part != null) {
-            matrices.pushPose();
-            RocketPartRendererRegistry.INSTANCE.getRenderer(part.unwrapKey().get()).render(client.level, matrices, entity, vertexConsumers, partialTick, light, OverlayTexture.NO_OVERLAY);
-            matrices.popPose();
-        }
-
-        matrices.translate(0.0F, 1.0F, 0.0F);
-
-        part = entity.body();
-        if (part != null) {
-            matrices.pushPose();
-            RocketPartRendererRegistry.INSTANCE.getRenderer(part.unwrapKey().get()).render(client.level, matrices, entity, vertexConsumers, partialTick, light, OverlayTexture.NO_OVERLAY);
-            matrices.popPose();
-        }
-
-        matrices.translate(0.0F, 1.75F, 0.0F);
-
-        part = entity.cone();
-        if (part != null) {
-            matrices.pushPose();
-            RocketPartRendererRegistry.INSTANCE.getRenderer(part.unwrapKey().get()).render(client.level, matrices, entity, vertexConsumers, partialTick, light, OverlayTexture.NO_OVERLAY);
-            matrices.popPose();
-        }
-
+        GalacticraftRocketPartRenderers.submit(matrices, state.data, collector, state.lightCoords, OverlayTexture.NO_OVERLAY);
         matrices.popPose();
     }
 
@@ -131,8 +91,11 @@ public class RocketEntityRenderer extends EntityRenderer<RocketEntity> {
         return true; //maybe fix this later
     }
 
-    @Override
-    public ResourceLocation getTextureLocation(RocketEntity entity) {
-        return InventoryMenu.BLOCK_ATLAS;
+    public static final class State extends EntityRenderState {
+        RocketData data;
+        double shakeX;
+        double shakeZ;
+        final Quaternionf rotation = new Quaternionf();
+        float wobble;
     }
 }

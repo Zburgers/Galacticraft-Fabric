@@ -25,19 +25,20 @@ package dev.galacticraft.mod.api.data.recipe;
 import dev.galacticraft.api.component.GCDataComponents;
 import dev.galacticraft.api.rocket.RocketData;
 import dev.galacticraft.mod.recipe.RocketRecipe;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.TagKey;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.ItemLike;
 
+import java.util.Optional;
+
 public class RocketRecipeBuilder extends GCRecipeBuilder<RocketRecipeBuilder> {
     private int bodyHeight;
     private Ingredient body, cone, engine, fins;
-    private Ingredient boosters = Ingredient.EMPTY;
-    private Ingredient storage = Ingredient.EMPTY;
+    private Optional<Ingredient> boosters = Optional.empty();
+    private Optional<Ingredient> storage = Optional.empty();
     private RocketData rocketData;
 
     protected RocketRecipeBuilder(ItemLike result, int count) {
@@ -53,13 +54,19 @@ public class RocketRecipeBuilder extends GCRecipeBuilder<RocketRecipeBuilder> {
         return this;
     }
 
+    public RocketRecipeBuilder body(Ingredient body) {
+        this.body = body;
+        return this;
+    }
+
     public RocketRecipeBuilder body(ItemLike body) {
         this.body = Ingredient.of(body);
         return this;
     }
 
-    public RocketRecipeBuilder body(TagKey<Item> body) {
-        this.body = Ingredient.of(body);
+
+    public RocketRecipeBuilder cone(Ingredient cone) {
+        this.cone = cone;
         return this;
     }
 
@@ -68,8 +75,9 @@ public class RocketRecipeBuilder extends GCRecipeBuilder<RocketRecipeBuilder> {
         return this;
     }
 
-    public RocketRecipeBuilder cone(TagKey<Item> cone) {
-        this.cone = Ingredient.of(cone);
+
+    public RocketRecipeBuilder engine(Ingredient engine) {
+        this.engine = engine;
         return this;
     }
 
@@ -78,8 +86,9 @@ public class RocketRecipeBuilder extends GCRecipeBuilder<RocketRecipeBuilder> {
         return this;
     }
 
-    public RocketRecipeBuilder engine(TagKey<Item> engine) {
-        this.engine = Ingredient.of(engine);
+
+    public RocketRecipeBuilder fins(Ingredient fins) {
+        this.fins = fins;
         return this;
     }
 
@@ -88,30 +97,28 @@ public class RocketRecipeBuilder extends GCRecipeBuilder<RocketRecipeBuilder> {
         return this;
     }
 
-    public RocketRecipeBuilder fins(TagKey<Item> fins) {
-        this.fins = Ingredient.of(fins);
+
+    public RocketRecipeBuilder boosters(Ingredient boosters) {
+        this.boosters = Optional.of(boosters);
         return this;
     }
 
     public RocketRecipeBuilder boosters(ItemLike boosters) {
-        this.boosters = Ingredient.of(boosters);
+        this.boosters = Optional.of(Ingredient.of(boosters));
         return this;
     }
 
-    public RocketRecipeBuilder boosters(TagKey<Item> boosters) {
-        this.boosters = Ingredient.of(boosters);
+
+    public RocketRecipeBuilder storage(Ingredient storage) {
+        this.storage = Optional.of(storage);
         return this;
     }
 
     public RocketRecipeBuilder storage(ItemLike storage) {
-        this.storage = Ingredient.of(storage);
+        this.storage = Optional.of(Ingredient.of(storage));
         return this;
     }
 
-    public RocketRecipeBuilder storage(TagKey<Item> storage) {
-        this.storage = Ingredient.of(storage);
-        return this;
-    }
 
     public RocketRecipeBuilder rocketData(RocketData rocketData) {
         this.rocketData = rocketData;
@@ -119,7 +126,7 @@ public class RocketRecipeBuilder extends GCRecipeBuilder<RocketRecipeBuilder> {
     }
 
     @Override
-    public Recipe<?> createRecipe(ResourceLocation id) {
+    public Recipe<?> createRecipe(Identifier id) {
         if (this.criteria.isEmpty()) {
             throw new IllegalStateException("No way of obtaining recipe " + id);
         }

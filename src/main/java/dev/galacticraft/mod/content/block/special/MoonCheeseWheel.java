@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.content.block.special;
 
+import dev.galacticraft.mod.api.block.BlockItemTooltip;
 import dev.galacticraft.mod.content.GCStats;
 import dev.galacticraft.mod.tag.GCItemTags;
 import dev.galacticraft.mod.util.TooltipUtil;
@@ -33,7 +34,6 @@ import net.minecraft.stats.Stats;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -54,14 +54,14 @@ import java.util.List;
 
 import static dev.galacticraft.mod.content.item.GCItems.MOON_CHEESE_SLICE;
 
-public class MoonCheeseWheel extends CakeBlock {
+public class MoonCheeseWheel extends CakeBlock implements BlockItemTooltip {
     public MoonCheeseWheel(BlockBehaviour.Properties properties) {
         super(properties);
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level world, BlockPos pos, Player player, BlockHitResult hit) {
-        if (world.isClientSide) {
+        if (world.isClientSide()) {
             if (eat(world, pos, state, player).consumesAction()) {
                 return InteractionResult.SUCCESS;
             }
@@ -75,7 +75,7 @@ public class MoonCheeseWheel extends CakeBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
         Item item = stack.getItem();
         if (stack.is(ItemTags.CANDLES) && state.getValue(BITES) == 0 && Block.byItem(item) instanceof CandleBlock candleBlock) {
             stack.consume(1, player);
@@ -83,7 +83,7 @@ public class MoonCheeseWheel extends CakeBlock {
             level.setBlockAndUpdate(pos, CandleMoonCheeseWheel.byCandle(candleBlock));
             level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
             player.awardStat(Stats.ITEM_USED.get(item));
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         } else if (stack.is(GCItemTags.CUTS_CHEESE)) {
             if (stack.isDamageableItem()) {
                 stack.hurtAndBreak(1, player, EquipmentSlot.MAINHAND);
@@ -100,9 +100,9 @@ public class MoonCheeseWheel extends CakeBlock {
             level.addFreshEntity(new ItemEntity(level, pos.getX() + 0.125D * n, pos.getY() + 0.25D, pos.getZ() + 0.5D, MOON_CHEESE_SLICE.getDefaultInstance()));
             player.awardStat(GCStats.CHEESE_SLICED);
             player.awardStat(Stats.ITEM_USED.get(item));
-            return ItemInteractionResult.SUCCESS;
+            return InteractionResult.SUCCESS;
         } else {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
     }
 
@@ -126,6 +126,5 @@ public class MoonCheeseWheel extends CakeBlock {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag options) {
         TooltipUtil.appendLshiftTooltip(this.getDescriptionId() + ".description", tooltip);
-        super.appendHoverText(stack, context, tooltip, options);
     }
 }

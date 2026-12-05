@@ -25,11 +25,12 @@ package dev.galacticraft.impl.internal.mixin.research;
 import dev.galacticraft.api.accessor.ServerResearchAccessor;
 import dev.galacticraft.impl.network.s2c.ResearchUpdatePayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -48,24 +49,24 @@ public abstract class ServerPlayerMixin implements ServerResearchAccessor {
     @Shadow
     public abstract boolean isCreative();
 
-    private final @Unique Set<ResourceLocation> unlockedRecipes = new HashSet<>();
+    private final @Unique Set<Identifier> unlockedRecipes = new HashSet<>();
 
     @Override
-    public boolean galacticraft$isUnlocked(ResourceLocation id) {
+    public boolean galacticraft$isUnlocked(Identifier id) {
         if (this.isCreative()) return true;
         return this.unlockedRecipes.contains(id);
     }
 
     @Override
-    public void galacticraft$unlockRocketPartRecipes(ResourceLocation... ids) {
+    public void galacticraft$unlockRocketPartRecipes(Identifier... ids) {
         Collections.addAll(this.unlockedRecipes, ids);
 
         ServerPlayNetworking.send((ServerPlayer) (Object) this, new ResearchUpdatePayload(true, List.of(ids)));
     }
 
     @Override
-    public void galacticraft$unlearnRocketPartRecipes(ResourceLocation... ids) {
-        for (ResourceLocation id : ids) {
+    public void galacticraft$unlearnRocketPartRecipes(Identifier... ids) {
+        for (Identifier id : ids) {
             this.unlockedRecipes.remove(id);
         }
 
@@ -73,20 +74,13 @@ public abstract class ServerPlayerMixin implements ServerResearchAccessor {
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("RETURN"))
-    private void galacticraft_readCustomDataFromNbt(CompoundTag nbt, CallbackInfo ci) {
+    private void galacticraft_readCustomDataFromNbt(ValueInput nbt, CallbackInfo ci) {
         this.unlockedRecipes.clear();
-        ListTag list = nbt.getList("gcResearch", Tag.TAG_STRING);
-        for (int i = 0; i < list.size(); i++) {
-            this.unlockedRecipes.add(ResourceLocation.parse(list.getString(i)));
-        }
+        nbt.read("gcResearch", Identifier.CODEC.listOf()).ifPresent(this.unlockedRecipes::addAll);
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("RETURN"))
-    private void galacticraft_writeCustomDataToNbt(CompoundTag nbt, CallbackInfo ci) {
-        ListTag list = new ListTag();
-        for (ResourceLocation id : this.unlockedRecipes) {
-            list.add(StringTag.valueOf(id.toString()));
-        }
-        nbt.put("gcResearch", list);
+    private void galacticraft_writeCustomDataToNbt(ValueOutput nbt, CallbackInfo ci) {
+        nbt.store("gcResearch", Identifier.CODEC.listOf(), List.copyOf(this.unlockedRecipes));
     }
 }

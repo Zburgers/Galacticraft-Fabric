@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.entity.vehicle;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.api.entity.ControllableEntity;
 import dev.galacticraft.api.universe.celestialbody.CelestialBody;
 import dev.galacticraft.mod.Constant;
@@ -31,7 +33,6 @@ import dev.galacticraft.mod.util.FluidUtil;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.base.SingleFluidStorage;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -46,10 +47,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.function.IntFunction;
 
-public class Buggy extends GCVehicle implements ContainerListener, ControllableEntity, Dockable, VariantHolder<Buggy.BuggyType> {
+public class Buggy extends GCVehicle implements ControllableEntity, Dockable {
     private static final EntityDataAccessor<Integer> DATA_TYPE_ID = SynchedEntityData.defineId(Buggy.class, EntityDataSerializers.INT);
     public static final int TANK_CAPACITY = 1;
     private final SingleFluidStorage tank = SingleFluidStorage.withFixedCapacity(FluidUtil.bucketsToDroplets(TANK_CAPACITY), () -> {
@@ -78,14 +80,14 @@ public class Buggy extends GCVehicle implements ContainerListener, ControllableE
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag nbt) {
-        setVariant(BuggyType.byName(nbt.getString("Type")));
+    protected void readAdditionalSaveData(ValueInput input) {
+        setVariant(BuggyType.byName(input.getStringOr("Type", "")));
         createInventory();
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag nbt) {
-        nbt.putString("Type", getVariant().getSerializedName());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putString("Type", getVariant().getSerializedName());
     }
 
     @Override
@@ -116,7 +118,6 @@ public class Buggy extends GCVehicle implements ContainerListener, ControllableE
         SimpleContainer simpleContainer = this.inventory;
         this.inventory = new SimpleContainer(this.getInventorySize());
         if (simpleContainer != null) {
-            simpleContainer.removeListener(this);
             int size = Math.min(simpleContainer.getContainerSize(), this.inventory.getContainerSize());
 
             for (int j = 0; j < size; ++j) {
@@ -127,11 +128,10 @@ public class Buggy extends GCVehicle implements ContainerListener, ControllableE
             }
         }
 
-        this.inventory.addListener(this);
     }
 
     @Override
-    public boolean canBeCollidedWith() {
+    public boolean canBeCollidedWith(Entity other) {
         return true;
     }
 
@@ -141,8 +141,8 @@ public class Buggy extends GCVehicle implements ContainerListener, ControllableE
     }
 
     @Override
-    public InteractionResult interact(Player player, InteractionHand hand) {
-        if (!this.level().isClientSide) {
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 hitLocation) {
+        if (!this.level().isClientSide()) {
             return player.startRiding(this) ? InteractionResult.CONSUME : InteractionResult.PASS;
         } else {
             if (this.getPassengers().isEmpty()) {
@@ -159,7 +159,7 @@ public class Buggy extends GCVehicle implements ContainerListener, ControllableE
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             this.wheelRotationX += Mth.sqrt((float) this.getDeltaMovement().horizontalDistanceSqr()) * 150.0F * (this.speed < 0 ? 1 : -1);
             this.wheelRotationX %= 360;
             this.wheelRotationZ = Mth.clamp(this.wheelRotationZ * 0.9F, -30.0F, 30.0F);
@@ -171,7 +171,7 @@ public class Buggy extends GCVehicle implements ContainerListener, ControllableE
 
         if (this.wasTouchingWater && this.speed > 0.2D) {
             level().playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_BURN, SoundSource.NEUTRAL, 0.5F,
-                    2.6F + (this.level().random.nextFloat() - this.level().random.nextFloat()) * 0.8F);
+                    2.6F + (this.level().getRandom().nextFloat() - this.level().getRandom().nextFloat()) * 0.8F);
         }
 
         this.speed *= 0.98D;
@@ -192,7 +192,7 @@ public class Buggy extends GCVehicle implements ContainerListener, ControllableE
             this.timeClimbing = 0;
         }
 
-        if (isControlledByLocalInstance()) {
+        if (isLocalInstanceAuthoritative()) {
             if (!this.tank.isResourceBlank() && this.tank.getAmount() > 0) {
                 setDeltaMovement(-(this.speed * Math.cos((getYRot() - 90F) / Constant.RADIANS_TO_DEGREES)), getDeltaMovement().y, -(this.speed * Math.sin((getYRot() - 90F) / Constant.RADIANS_TO_DEGREES)));
             }
@@ -203,7 +203,7 @@ public class Buggy extends GCVehicle implements ContainerListener, ControllableE
 
     @Override
     public SlotAccess getSlot(int mappedIndex) {
-        return SlotAccess.forContainer(this.inventory, mappedIndex);
+        return SlotAccess.forListElement(this.inventory.getItems(), mappedIndex);
     }
 
     @Override
@@ -211,17 +211,11 @@ public class Buggy extends GCVehicle implements ContainerListener, ControllableE
         return getFirstPassenger() instanceof LivingEntity livingEntity ? livingEntity : super.getControllingPassenger();
     }
 
-    @Override
-    public void containerChanged(Container sender) {
 
-    }
-
-    @Override
     public void setVariant(BuggyType type) {
         this.entityData.set(DATA_TYPE_ID, type.getId());
     }
 
-    @Override
     public BuggyType getVariant() {
         return BuggyType.byId(this.entityData.get(DATA_TYPE_ID));
     }

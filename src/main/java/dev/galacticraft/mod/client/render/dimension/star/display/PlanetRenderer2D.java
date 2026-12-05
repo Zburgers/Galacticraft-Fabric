@@ -22,14 +22,11 @@
 
 package dev.galacticraft.mod.client.render.dimension.star.display;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import dev.galacticraft.mod.client.render.dimension.star.GeographicalSolarPosition;
 import dev.galacticraft.mod.client.render.dimension.star.data.CelestialBody;
 import dev.galacticraft.mod.client.render.dimension.star.data.PlanetData;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.minecraft.client.renderer.FogRenderer;
-import net.minecraft.client.renderer.GameRenderer;
+import dev.galacticraft.mod.client.render.dimension.SkyDraw;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3d;
 
@@ -48,7 +45,7 @@ public class PlanetRenderer2D implements CelestialBodyRenderer {
     }
 
     @Override
-    public void render(CelestialBody body, WorldRenderContext worldRenderContext) {
+    public void render(CelestialBody body, SkyDraw worldRenderContext) {
         if (!(body instanceof PlanetData planet)) {
             return;
         }
@@ -63,14 +60,8 @@ public class PlanetRenderer2D implements CelestialBodyRenderer {
         double planetSize = planet.getSize();
 
         // Set up rendering
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderTexture(0, planet.getTexture());
-        RenderSystem.enableBlend();
-        RenderSystem.disableCull();
-        FogRenderer.setupNoFog();
 
         // Create buffer for this planet
-        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
 
         // Calculate vectors for billboarding
         Vec3 planetToCamera = new Vec3(x, y, z);
@@ -98,52 +89,37 @@ public class PlanetRenderer2D implements CelestialBodyRenderer {
                 sin * right.z + cos * up.z
         ).normalize();
 
-        // Define vertices of the quad (billboard) with texture coordinates
-        buffer.addVertex(
-                (float) (planetToCamera.x - rotatedRight.x * planetSize - rotatedUp.x * planetSize),
-                (float) (planetToCamera.y - rotatedRight.y * planetSize - rotatedUp.y * planetSize),
-                (float) (planetToCamera.z - rotatedRight.z * planetSize - rotatedUp.z * planetSize)
-        ).setUv(0.0F, 0.0F);
+        worldRenderContext.draw(SkyDraw.TEXTURED, new org.joml.Matrix4f(), planet.getTexture(),
+                new org.joml.Vector4f(1.0F), buffer -> {
+            // Define vertices of the quad (billboard) with texture coordinates
+            buffer.addVertex(
+                    (float) (planetToCamera.x - rotatedRight.x * planetSize - rotatedUp.x * planetSize),
+                    (float) (planetToCamera.y - rotatedRight.y * planetSize - rotatedUp.y * planetSize),
+                    (float) (planetToCamera.z - rotatedRight.z * planetSize - rotatedUp.z * planetSize)
+            ).setUv(0.0F, 0.0F);
 
-        buffer.addVertex(
-                (float) (planetToCamera.x + rotatedRight.x * planetSize - rotatedUp.x * planetSize),
-                (float) (planetToCamera.y + rotatedRight.y * planetSize - rotatedUp.y * planetSize),
-                (float) (planetToCamera.z + rotatedRight.z * planetSize - rotatedUp.z * planetSize)
-        ).setUv(1.0F, 0.0F);
+            buffer.addVertex(
+                    (float) (planetToCamera.x + rotatedRight.x * planetSize - rotatedUp.x * planetSize),
+                    (float) (planetToCamera.y + rotatedRight.y * planetSize - rotatedUp.y * planetSize),
+                    (float) (planetToCamera.z + rotatedRight.z * planetSize - rotatedUp.z * planetSize)
+            ).setUv(1.0F, 0.0F);
 
-        buffer.addVertex(
-                (float) (planetToCamera.x + rotatedRight.x * planetSize + rotatedUp.x * planetSize),
-                (float) (planetToCamera.y + rotatedRight.y * planetSize + rotatedUp.y * planetSize),
-                (float) (planetToCamera.z + rotatedRight.z * planetSize + rotatedUp.z * planetSize)
-        ).setUv(1.0F, 1.0F);
+            buffer.addVertex(
+                    (float) (planetToCamera.x + rotatedRight.x * planetSize + rotatedUp.x * planetSize),
+                    (float) (planetToCamera.y + rotatedRight.y * planetSize + rotatedUp.y * planetSize),
+                    (float) (planetToCamera.z + rotatedRight.z * planetSize + rotatedUp.z * planetSize)
+            ).setUv(1.0F, 1.0F);
 
-        buffer.addVertex(
-                (float) (planetToCamera.x - rotatedRight.x * planetSize + rotatedUp.x * planetSize),
-                (float) (planetToCamera.y - rotatedRight.y * planetSize + rotatedUp.y * planetSize),
-                (float) (planetToCamera.z - rotatedRight.z * planetSize + rotatedUp.z * planetSize)
-        ).setUv(0.0F, 1.0F);
-
-        // Draw the planet
-        PoseStack matrices = new PoseStack();
-        matrices.mulPose(worldRenderContext.positionMatrix());
-
-        // Create a temporary VertexBuffer to draw with shader
-        VertexBuffer vertexBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-        vertexBuffer.bind();
-        vertexBuffer.upload(buffer.build());
-
-        vertexBuffer.drawWithShader(
-                matrices.last().pose(),
-                worldRenderContext.projectionMatrix(),
-                GameRenderer.getPositionTexShader()
-        );
-
-        VertexBuffer.unbind();
-        RenderSystem.enableCull();
+            buffer.addVertex(
+                    (float) (planetToCamera.x - rotatedRight.x * planetSize + rotatedUp.x * planetSize),
+                    (float) (planetToCamera.y - rotatedRight.y * planetSize + rotatedUp.y * planetSize),
+                    (float) (planetToCamera.z - rotatedRight.z * planetSize + rotatedUp.z * planetSize)
+            ).setUv(0.0F, 1.0F);
+        });
     }
 
     @Override
-    public void renderAll(List<CelestialBody> bodies, WorldRenderContext worldRenderContext) {
+    public void renderAll(List<CelestialBody> bodies, SkyDraw worldRenderContext) {
         // Render each planet individually with its own texture
         for (CelestialBody body : bodies) {
             if (body instanceof PlanetData) {

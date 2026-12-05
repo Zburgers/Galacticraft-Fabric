@@ -32,11 +32,11 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 public record AddSatellitePayload(SatelliteConfig config, boolean newlyCreated) implements S2CPayload {
-    public static final ResourceLocation ID = Constant.id("add_satellite");
+    public static final Identifier ID = Constant.id("add_satellite");
     public static final Type<AddSatellitePayload> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, AddSatellitePayload> CODEC = StreamCodec.composite(
             SatelliteConfig.STREAM_CODEC,

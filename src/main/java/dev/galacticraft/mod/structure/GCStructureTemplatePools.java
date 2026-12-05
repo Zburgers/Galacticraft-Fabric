@@ -31,7 +31,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.data.worldgen.ProcessorLists;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.structure.pools.LegacySinglePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
@@ -41,7 +41,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProc
 import java.util.function.Function;
 
 public final class GCStructureTemplatePools {
-    private static final ResourceKey<StructureTemplatePool> EMPTY = ResourceKey.create(Registries.TEMPLATE_POOL, ResourceLocation.withDefaultNamespace("empty"));
+    private static final ResourceKey<StructureTemplatePool> EMPTY = ResourceKey.create(Registries.TEMPLATE_POOL, Identifier.withDefaultNamespace("empty"));
 
     public static final class Moon {
         public static final class PillagerOutpost {
@@ -280,7 +280,7 @@ public final class GCStructureTemplatePools {
         ));
     }
 
-    public static Function<Projection, LegacySinglePoolElement> single(ResourceLocation id, Holder<StructureProcessorList> list) { // Legacy means that air CAN be replaced by worldgen.
+    public static Function<Projection, LegacySinglePoolElement> single(Identifier id, Holder<StructureProcessorList> list) { // Legacy means that air CAN be replaced by worldgen.
         return StructurePoolElement.legacy(id.toString(), list);
     }
 }

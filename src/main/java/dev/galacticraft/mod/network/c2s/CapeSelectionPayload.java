@@ -32,7 +32,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
@@ -40,7 +40,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 
 public record CapeSelectionPayload(CapeMode mode, String gcCapeId) implements C2SPayload {
-    public static final ResourceLocation ID = Constant.id("cape_select");
+    public static final Identifier ID = Constant.id("cape_select");
     public static final Type<CapeSelectionPayload> TYPE = new Type<>(ID);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, CapeSelectionPayload> STREAM_CODEC =

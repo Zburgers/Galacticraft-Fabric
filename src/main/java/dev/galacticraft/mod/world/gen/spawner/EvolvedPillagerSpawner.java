@@ -22,93 +22,60 @@
 
 package dev.galacticraft.mod.world.gen.spawner;
 
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import dev.galacticraft.api.universe.celestialbody.CelestialBody;
 import dev.galacticraft.mod.content.GCEntityTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.monster.PatrollingMonster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.CustomSpawner;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.NaturalSpawner;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 public class EvolvedPillagerSpawner implements CustomSpawner {
     private int ticksUntilNextSpawn;
 
-    public int tick(ServerLevel level, boolean spawnMonsters, boolean spawnAnimals) {
-        if (!spawnMonsters) {
-            return 0;
-        } else if (!level.getGameRules().getBoolean(GameRules.RULE_DO_PATROL_SPAWNING)) {
-            return 0;
-        } else {
-            RandomSource random = level.random;
-            --this.ticksUntilNextSpawn;
-            if (this.ticksUntilNextSpawn > 0) {
-                return 0;
-            } else {
-                this.ticksUntilNextSpawn += 10000 + random.nextInt(1000);
-                Holder<CelestialBody<?, ?>> holder = level.galacticraft$getCelestialBody();
-                long dayLength = holder != null ? holder.value().dayLength() : 24000;
-                long l = level.getDayTime() / dayLength;
-                if (l >= 5L && level.isDay()) {
-                    if (random.nextInt(5) != 0) {
-                        return 0;
-                    } else {
-                        int i = level.players().size();
-                        if (i < 1) {
-                            return 0;
-                        } else {
-                            Player player = level.players().get(random.nextInt(i));
-                            if (player.isSpectator()) {
-                                return 0;
-                            } else if (level.isCloseToVillage(player.blockPosition(), 2)) {
-                                return 0;
-                            } else {
-                                int j = (24 + random.nextInt(24)) * (random.nextBoolean() ? -1 : 1);
-                                int k = (24 + random.nextInt(24)) * (random.nextBoolean() ? -1 : 1);
-                                BlockPos.MutableBlockPos mutable = player.blockPosition().mutable().move(j, 0, k);
-                                if (!level.hasChunksAt(mutable.getX() - 10, mutable.getY() - 10, mutable.getZ() - 10, mutable.getX() + 10, mutable.getY() + 10, mutable.getZ() + 10)) {
-                                    return 0;
-                                } else {
-                                    Holder<Biome> biome = level.getBiome(mutable);
-                                    if (biome.is(BiomeTags.WITHOUT_PATROL_SPAWNS)) {
-                                        return 0;
-                                    } else {
-                                        int m = 0;
-                                        int n = (int) Math.ceil(level.getCurrentDifficultyAt(mutable).getEffectiveDifficulty()) + 1;
+    @Override
+    public void tick(ServerLevel level, boolean spawnMonsters) {
+        if (!spawnMonsters || !level.getGameRules().get(GameRules.SPAWN_PATROLS) || --this.ticksUntilNextSpawn > 0) {
+            return;
+        }
 
-                                        for (int o = 0; o < n; ++o) {
-                                            ++m;
-                                            mutable.setY(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, mutable).getY());
-                                            if (o == 0) {
-                                                if (!this.spawnPillager(level, mutable, random, true)) {
-                                                    break;
-                                                }
-                                            } else {
-                                                this.spawnPillager(level, mutable, random, false);
-                                            }
+        RandomSource random = level.getRandom();
+        this.ticksUntilNextSpawn += 10000 + random.nextInt(1000);
+        Holder<CelestialBody<?, ?>> body = level.galacticraft$getCelestialBody();
+        long dayLength = body != null ? body.value().dayLength() : 24000;
+        long elapsedDays = level.getOverworldClockTime() / dayLength;
+        if (elapsedDays < 5 || !level.isBrightOutside() || random.nextInt(5) != 0 || level.players().isEmpty()) {
+            return;
+        }
 
-                                            mutable.setX(mutable.getX() + random.nextInt(5) - random.nextInt(5));
-                                            mutable.setZ(mutable.getZ() + random.nextInt(5) - random.nextInt(5));
-                                        }
+        Player player = level.players().get(random.nextInt(level.players().size()));
+        if (player.isSpectator() || level.isCloseToVillage(player.blockPosition(), 2)) {
+            return;
+        }
+        int dx = (24 + random.nextInt(24)) * (random.nextBoolean() ? -1 : 1);
+        int dz = (24 + random.nextInt(24)) * (random.nextBoolean() ? -1 : 1);
+        BlockPos.MutableBlockPos pos = player.blockPosition().mutable().move(dx, 0, dz);
+        if (!level.hasChunksAt(pos.getX() - 10, pos.getZ() - 10, pos.getX() + 10, pos.getZ() + 10)
+                || !level.environmentAttributes().getValue(EnvironmentAttributes.CAN_PILLAGER_PATROL_SPAWN, pos)) {
+            return;
+        }
 
-                                        return m;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    return 0;
-                }
+        int groupSize = (int) Math.ceil(level.getCurrentDifficultyAt(pos).getEffectiveDifficulty()) + 1;
+        for (int member = 0; member < groupSize; member++) {
+            pos.setY(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos).getY());
+            if (!this.spawnPillager(level, pos, random, member == 0) && member == 0) {
+                break;
             }
+            pos.setX(pos.getX() + random.nextInt(5) - random.nextInt(5));
+            pos.setZ(pos.getZ() + random.nextInt(5) - random.nextInt(5));
         }
     }
 
@@ -119,10 +86,10 @@ public class EvolvedPillagerSpawner implements CustomSpawner {
         BlockState blockState = level.getBlockState(pos);
         if (!NaturalSpawner.isValidEmptySpawnBlock(level, pos, blockState, blockState.getFluidState(), GCEntityTypes.EVOLVED_PILLAGER)) {
             return false;
-        } else if (!PatrollingMonster.checkPatrollingMonsterSpawnRules(GCEntityTypes.EVOLVED_PILLAGER, level, MobSpawnType.PATROL, pos, random)) {
+        } else if (!PatrollingMonster.checkPatrollingMonsterSpawnRules(GCEntityTypes.EVOLVED_PILLAGER, level, EntitySpawnReason.PATROL, pos, random)) {
             return false;
         } else {
-            PatrollingMonster patrolEntity = GCEntityTypes.EVOLVED_PILLAGER.create(level);
+            PatrollingMonster patrolEntity = GCEntityTypes.EVOLVED_PILLAGER.create(level, EntitySpawnReason.PATROL);
             if (patrolEntity != null) {
                 if (captain) {
                     patrolEntity.setPatrolLeader(true);
@@ -130,7 +97,7 @@ public class EvolvedPillagerSpawner implements CustomSpawner {
                 }
 
                 patrolEntity.setPos(pos.getX(), pos.getY(), pos.getZ());
-                patrolEntity.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.PATROL, null);
+                patrolEntity.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), EntitySpawnReason.PATROL, null);
                 level.addFreshEntityWithPassengers(patrolEntity);
                 return true;
             } else {

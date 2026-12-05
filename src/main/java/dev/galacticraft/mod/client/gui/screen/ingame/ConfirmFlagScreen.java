@@ -22,17 +22,18 @@
 
 package dev.galacticraft.mod.client.gui.screen.ingame;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 
 public class ConfirmFlagScreen extends ConfirmScreen {
-    protected final ResourceLocation imageLocation;
+    protected final Identifier imageLocation;
 
-    public ConfirmFlagScreen(BooleanConsumer booleanConsumer, ResourceLocation flagImage, Component component, Component component2) {
+    public ConfirmFlagScreen(BooleanConsumer booleanConsumer, Identifier flagImage, Component component, Component component2) {
         super(booleanConsumer, component, component2);
         this.imageLocation = flagImage;
     }
@@ -47,8 +48,8 @@ public class ConfirmFlagScreen extends ConfirmScreen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        super.render(graphics, mouseX, mouseY, delta);
-        graphics.blit(this.imageLocation, this.width / 2 - 24, this.flagTop(), 0, 0, 0, 48, 32, 48, 32);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, this.imageLocation, this.width / 2 - 24, this.flagTop(), 0, 0, 48, 32, 48, 32);
     }
 }

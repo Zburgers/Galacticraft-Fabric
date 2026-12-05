@@ -27,7 +27,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
@@ -78,9 +78,9 @@ public abstract class BucketItemMixin extends Item {
     }
 
     @Inject(method = "use", at = @At(value = "INVOKE", target = "net/minecraft/world/level/block/BucketPickup.getPickupSound()Ljava/util/Optional;"), locals = LocalCapture.CAPTURE_FAILSOFT)
-    private void getPickupSoundFluidLoggable_gc(Level level, Player player, InteractionHand interactionHand, CallbackInfoReturnable<InteractionResultHolder<ItemStack>> info, ItemStack itemStack, BlockHitResult blockHitResult, BlockPos blockPos, Direction direction, BlockPos blockPos2, BlockState blockState, BucketPickup bucketPickup, ItemStack itemStack2) {
+    private void getPickupSoundFluidLoggable_gc(Level level, Player player, InteractionHand interactionHand, CallbackInfoReturnable<InteractionResult> info, ItemStack itemStack, BlockHitResult blockHitResult, BlockPos blockPos, Direction direction, BlockPos blockPos2, BlockState blockState, BucketPickup bucketPickup, ItemStack itemStack2) {
         if (blockState.getBlock() instanceof FluidLoggable) {
-            BuiltInRegistries.FLUID.get(blockState.getValue(FluidLoggable.FLUID)).getPickupSound().ifPresent(soundEvent -> player.playSound(soundEvent, 1.0F, 1.0F));
+            BuiltInRegistries.FLUID.getValue(blockState.getValue(FluidLoggable.FLUID)).getPickupSound().ifPresent(soundEvent -> player.playSound(soundEvent, 1.0F, 1.0F));
         }
     }
 

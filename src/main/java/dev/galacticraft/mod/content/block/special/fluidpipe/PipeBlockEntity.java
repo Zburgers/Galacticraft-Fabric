@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.block.special.fluidpipe;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.mod.api.pipe.FluidPipe;
 import dev.galacticraft.mod.api.pipe.PipeNetwork;
 import dev.galacticraft.mod.api.pipe.impl.PipeNetworkImpl;
@@ -63,7 +65,7 @@ public abstract class PipeBlockEntity extends BlockEntity implements FluidPipe, 
 
     private void createNetwork() {
         assert this.network == null || this.network.markedForRemoval();
-        if (!this.level.isClientSide) {
+        if (!this.level.isClientSide()) {
             this.network = new PipeNetworkImpl((ServerLevel) this.level, this.maxTransferRate, this.getBlockPos());
         }
     }
@@ -137,19 +139,19 @@ public abstract class PipeBlockEntity extends BlockEntity implements FluidPipe, 
     }
 
     @Override
-    protected void loadAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
-        super.loadAdditional(nbt, registryLookup);
-        this.readConnectionNbt(nbt);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.readConnectionNbt(input);
 
-        if (this.level != null && this.level.isClientSide) {
+        if (this.level != null && this.level.isClientSide()) {
             this.level.sendBlockUpdated(this.getBlockPos(), this.getBlockState(), this.getBlockState(), Block.UPDATE_IMMEDIATE);
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag nbt, HolderLookup.Provider registryLookup) {
-        super.saveAdditional(nbt, registryLookup);
-        this.writeConnectionNbt(nbt);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        this.writeConnectionNbt(output);
     }
 
     @Override

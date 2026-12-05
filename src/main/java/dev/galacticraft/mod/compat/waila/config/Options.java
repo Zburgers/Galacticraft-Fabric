@@ -23,9 +23,9 @@
 package dev.galacticraft.mod.compat.waila.config;
 
 import dev.galacticraft.mod.Constant;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public final class Options {
-    public static final ResourceLocation FUEL_LEVEL = Constant.id("fuel_level.enabled");
-    public static final ResourceLocation OXYGEN_LEVEL = Constant.id("oxygen_level.enabled");
+    public static final Identifier FUEL_LEVEL = Constant.id("fuel_level.enabled");
+    public static final Identifier OXYGEN_LEVEL = Constant.id("oxygen_level.enabled");
 }

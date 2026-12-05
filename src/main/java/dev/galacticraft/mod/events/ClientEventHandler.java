@@ -24,7 +24,6 @@ package dev.galacticraft.mod.events;
 
 import dev.galacticraft.api.rocket.LaunchStage;
 import dev.galacticraft.api.rocket.entity.Rocket;
-import dev.galacticraft.api.universe.celestialbody.CelestialBody;
 import dev.galacticraft.machinelib.client.api.event.MachineStatusEvents;
 import dev.galacticraft.mod.client.GCKeyBinds;
 import dev.galacticraft.mod.client.gui.overlay.CountdownOverlay;
@@ -33,33 +32,32 @@ import dev.galacticraft.mod.client.gui.overlay.OxygenOverlay;
 import dev.galacticraft.mod.client.gui.overlay.RocketOverlay;
 import dev.galacticraft.mod.client.render.FootprintRenderer;
 import dev.galacticraft.mod.client.render.GCBlockOutlineRenderer;
-import dev.galacticraft.mod.client.render.dimension.SatelliteSkyRenderer;
 import dev.galacticraft.mod.client.sounds.GCSoundManager;
 import dev.galacticraft.mod.client.sounds.RocketSound;
 import dev.galacticraft.mod.content.entity.vehicle.RocketEntity;
 import dev.galacticraft.mod.misc.footprint.FootprintManager;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.DimensionRenderingRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import dev.galacticraft.mod.Constant;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.Holder;
 
 public class ClientEventHandler {
     public static void init() {
         RocketEvents.STAGE_CHANGED.register(ClientEventHandler::rocketLaunchSound);
-        ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register(ClientEventHandler::initializeSatelliteSkybox);
         ClientTickEvents.END_CLIENT_TICK.register(ClientEventHandler::clientTick);
-        WorldRenderEvents.BLOCK_OUTLINE.register(GCBlockOutlineRenderer::renderBlockOutlines);
-        WorldRenderEvents.LAST.register(FootprintRenderer::renderFootprints);
-        ClientTickEvents.END_WORLD_TICK.register(ClientEventHandler::tickFootprints);
+        LevelExtractionEvents.AFTER_BLOCK_OUTLINE_EXTRACTION.register(GCBlockOutlineRenderer::extractBlockOutline);
+        LevelExtractionEvents.END_EXTRACTION.register(FootprintRenderer::extractFootprints);
+        LevelRenderEvents.COLLECT_SUBMITS.register(FootprintRenderer::submitFootprints);
+        ClientTickEvents.END_LEVEL_TICK.register(ClientEventHandler::tickFootprints);
         MachineStatusEvents.MACHINE_STATUS_CHANGED.register(GCSoundManager::onStatusChanged);
-        HudRenderCallback.EVENT.register(OxygenOverlay::onHudRender);
-        HudRenderCallback.EVENT.register(RocketOverlay::onHudRender);
-        HudRenderCallback.EVENT.register(LanderOverlay::onRenderHud);
-        HudRenderCallback.EVENT.register(CountdownOverlay::renderCountdown);
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Constant.id("oxygen_hud"), OxygenOverlay::onHudRender);
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Constant.id("rocket_hud"), RocketOverlay::onHudRender);
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Constant.id("lander_hud"), LanderOverlay::onRenderHud);
+        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, Constant.id("countdown_hud"), CountdownOverlay::renderCountdown);
     }
 
     public static void rocketLaunchSound(Rocket rocket, LaunchStage oldStage) {
@@ -68,13 +66,6 @@ public class ClientEventHandler {
             if (launchStage == LaunchStage.IGNITED || (launchStage == LaunchStage.LAUNCHED && oldStage == LaunchStage.IDLE)) {
                 Minecraft.getInstance().getSoundManager().play(new RocketSound(rocketEntity));
             }
-        }
-    }
-
-    public static void initializeSatelliteSkybox(Minecraft minecraft, ClientLevel level) {
-        Holder<CelestialBody<?, ?>> holder = level.galacticraft$getCelestialBody();
-        if (holder != null && holder.value().isSatellite()) {
-            DimensionRenderingRegistry.registerSkyRenderer(level.dimension(), SatelliteSkyRenderer.INSTANCE);
         }
     }
 

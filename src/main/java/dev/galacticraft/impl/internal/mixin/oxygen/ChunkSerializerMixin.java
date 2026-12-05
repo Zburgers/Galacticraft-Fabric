@@ -22,53 +22,64 @@
 
 package dev.galacticraft.impl.internal.mixin.oxygen;
 
-import com.mojang.serialization.Codec;
 import dev.galacticraft.impl.internal.accessor.ChunkSectionOxygenAccessor;
 import dev.galacticraft.mod.Constant;
-import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
-import net.minecraft.core.SectionPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.ai.village.poi.PoiManager;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.chunk.*;
-import net.minecraft.world.level.chunk.storage.ChunkSerializer;
-import net.minecraft.world.level.chunk.storage.RegionStorageInfo;
-import net.minecraft.world.level.levelgen.BelowZeroRetrogen;
-import net.minecraft.world.level.levelgen.blending.BlendingData;
-import net.minecraft.world.level.lighting.LevelLightEngine;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.chunk.storage.SerializableChunkData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
 import java.util.BitSet;
-import java.util.Objects;
+import java.util.HashMap;
+import java.util.Map;
 
-@Mixin(ChunkSerializer.class)
+@Mixin(SerializableChunkData.class)
 public abstract class ChunkSerializerMixin {
-    @Inject(method = "write", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/chunk/LevelChunkSection;getStates()Lnet/minecraft/world/level/chunk/PalettedContainer;"), locals = LocalCapture.CAPTURE_FAILHARD)
-    private static void galacticraft_serializeOxygen(ServerLevel level, ChunkAccess chunk, CallbackInfoReturnable<CompoundTag> cir, ChunkPos chunkPos, CompoundTag nbtCompound, BlendingData blendingData, BelowZeroRetrogen belowZeroRetrogen, UpgradeData upgradeData, LevelChunkSection[] chunkSections, ListTag nbtList, LevelLightEngine lightingProvider, Registry<Biome> registry, Codec<PalettedContainerRO<Holder<Biome>>> codec, boolean bl, int i, int j, boolean bl2, DataLayer chunkNibbleArray, DataLayer chunkNibbleArray2, CompoundTag nbtCompound2, LevelChunkSection section) {
-        var accessor = (ChunkSectionOxygenAccessor) section;
-        if (!accessor.galacticraft$isEmpty()) {
-            CompoundTag nbt = new CompoundTag();
-            nbt.putByteArray(Constant.Nbt.OXYGEN, Objects.requireNonNull(accessor.galacticraft$getBits()).toByteArray());
-            nbtCompound2.put(Constant.Nbt.GC_API, nbt);
+    @Inject(method = "write", at = @At("RETURN"))
+    private void galacticraft$serializeOxygen(CallbackInfoReturnable<CompoundTag> cir) {
+        SerializableChunkData snapshot = (SerializableChunkData) (Object) this;
+        Map<Integer, byte[]> oxygenBySection = new HashMap<>();
+        for (var section : snapshot.sectionData()) {
+            if (section.chunkSection() instanceof ChunkSectionOxygenAccessor accessor && !accessor.galacticraft$isEmpty()) {
+                oxygenBySection.put(section.y(), accessor.galacticraft$getBits().toByteArray());
+            }
+        }
+        for (Tag tag : cir.getReturnValue().getListOrEmpty("sections")) {
+            if (tag instanceof CompoundTag section && section.getByte("Y").isPresent()) {
+                byte[] oxygen = oxygenBySection.get((int) section.getByteOr("Y", (byte) 0));
+                if (oxygen != null) {
+                    CompoundTag nbt = new CompoundTag();
+                    nbt.putByteArray(Constant.Nbt.OXYGEN, oxygen);
+                    section.put(Constant.Nbt.GC_API, nbt);
+                }
+            }
         }
     }
 
-    @Inject(method = "read", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/ai/village/poi/PoiManager;checkConsistencyWithBlocks(Lnet/minecraft/core/SectionPos;Lnet/minecraft/world/level/chunk/LevelChunkSection;)V"), locals = LocalCapture.CAPTURE_FAILHARD)
-    private static void galacticraft_deserializeOxygen(ServerLevel level, PoiManager poiStorage, RegionStorageInfo key, ChunkPos chunkPos, CompoundTag nbt, CallbackInfoReturnable<ProtoChunk> cir, ChunkPos chunkPos2, UpgradeData upgradeData, boolean bl, ListTag listTag, int i, LevelChunkSection[] levelChunkSections, boolean bl2, ChunkSource chunkSource, LevelLightEngine levelLightEngine, Registry registry, Codec codec, boolean bl3, int j, CompoundTag compoundTag, int k, int l, PalettedContainer palettedContainer, PalettedContainerRO palettedContainerRO, LevelChunkSection levelChunkSection, SectionPos sectionPos) {
-        CompoundTag apiCompound = compoundTag.getCompound(Constant.Nbt.GC_API);
-        if (apiCompound.contains(Constant.Nbt.OXYGEN, Tag.TAG_BYTE_ARRAY)) {
-            ((ChunkSectionOxygenAccessor) levelChunkSection).galacticraft$setBits(BitSet.valueOf(apiCompound.getByteArray(Constant.Nbt.OXYGEN)));
-        } else {
-            ((ChunkSectionOxygenAccessor) levelChunkSection).galacticraft$setBits(null);
+    @Inject(method = "parse", at = @At("RETURN"))
+    private static void galacticraft$deserializeOxygen(LevelHeightAccessor height, PalettedContainerFactory containers,
+                                                       CompoundTag chunkData, CallbackInfoReturnable<SerializableChunkData> cir) {
+        SerializableChunkData snapshot = cir.getReturnValue();
+        if (snapshot == null) {
+            return;
+        }
+        Map<Integer, BitSet> oxygenBySection = new HashMap<>();
+        for (Tag tag : chunkData.getListOrEmpty("sections")) {
+            if (tag instanceof CompoundTag section && section.getByte("Y").isPresent()) {
+                section.getCompoundOrEmpty(Constant.Nbt.GC_API).getByteArray(Constant.Nbt.OXYGEN)
+                        .filter(bytes -> bytes.length > 0 && bytes.length <= 512)
+                        .ifPresent(bytes -> oxygenBySection.put((int) section.getByteOr("Y", (byte) 0), BitSet.valueOf(bytes)));
+            }
+        }
+        for (var section : snapshot.sectionData()) {
+            if (section.chunkSection() instanceof ChunkSectionOxygenAccessor accessor) {
+                accessor.galacticraft$setBits(oxygenBySection.get(section.y()));
+            }
         }
     }
 }

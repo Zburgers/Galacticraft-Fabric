@@ -30,7 +30,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.ArrayList;
@@ -38,7 +38,7 @@ import java.util.HashMap;
 import java.util.List;
 
 public record CapeAssignmentsPacket(List<Entry> entries) implements S2CPayload {
-    public static final ResourceLocation ID = Constant.id("cape_assignments");
+    public static final Identifier ID = Constant.id("cape_assignments");
     public static final Type<CapeAssignmentsPacket> TYPE = new Type<>(ID);
 
     public static final class Entry {

@@ -25,7 +25,7 @@ package dev.galacticraft.mod.content.block.machine;
 import dev.galacticraft.machinelib.api.block.SimpleMachineBlock;
 import dev.galacticraft.mod.content.block.entity.machine.CookingMachineBlockEntity;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -35,16 +35,9 @@ import net.minecraft.world.phys.Vec3;
  * A machine block that drops the experience stored in its {@link CookingMachineBlockEntity} when it is removed.
  */
 public class CookingMachineBlock extends SimpleMachineBlock {
-    public CookingMachineBlock(Properties settings, ResourceLocation id) {
+    public CookingMachineBlock(Properties settings, Identifier id) {
         super(settings, id);
     }
 
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel
-                && level.getBlockEntity(pos) instanceof CookingMachineBlockEntity<?> machine && !machine.areDropsDisabled()) {
-            machine.popExperience(serverLevel, Vec3.atCenterOf(pos));
-        }
-        super.onRemove(state, level, pos, newState, moved);
-    }
+
 }

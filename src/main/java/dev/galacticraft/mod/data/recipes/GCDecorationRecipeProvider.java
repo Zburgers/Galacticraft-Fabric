@@ -30,13 +30,12 @@ import dev.galacticraft.mod.content.item.GCItems;
 import dev.galacticraft.mod.data.model.GCBlockFamilies;
 import dev.galacticraft.mod.recipe.FlagRecipe;
 import dev.galacticraft.mod.tag.GCItemTags;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.BlockFamily;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
+import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.SingleItemRecipeBuilder;
 import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.world.item.Items;
@@ -44,20 +43,20 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 
-import java.util.concurrent.CompletableFuture;
 
 /**
  * Decoration block recipes
  */
-public class GCDecorationRecipeProvider extends FabricRecipeProvider {
-    public GCDecorationRecipeProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> lookup) {
-        super(output, lookup);
+public class GCDecorationRecipeProvider extends RecipeProvider {
+    public GCDecorationRecipeProvider(HolderLookup.Provider lookup, RecipeOutput output) {
+        super(lookup, output);
     }
 
     @Override
-    public void buildRecipes(RecipeOutput output) {
+    public void buildRecipes() {
+        RecipeOutput output = this.output;
         GCBlockFamilies.getAllFamilies()
-                .filter(BlockFamily::shouldGenerateRecipe)
+                .filter(BlockFamily::shouldGenerateCraftingRecipe)
                 .forEach(blockFamily -> generateBlockFamilyRecipes(output, blockFamily));
 
         baseDecorationBlocks(output, GCItems.COMPRESSED_ALUMINUM, GCBlockFamilies.ALUMINUM_DECORATIONS);
@@ -84,8 +83,8 @@ public class GCDecorationRecipeProvider extends FabricRecipeProvider {
         smeltBuildingBlock(output, GCBlocks.MARS_STONE, GCBlocks.MARS_COBBLESTONE, true);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCItems.GLOWSTONE_TORCH, 4)
-                .define('G', ConventionalItemTags.GLOWSTONE_DUSTS)
-                .define('S', ConventionalItemTags.WOODEN_RODS)
+                .define('G', tagIngredient(ConventionalItemTags.GLOWSTONE_DUSTS))
+                .define('S', tagIngredient(ConventionalItemTags.WOODEN_RODS))
                 .pattern("G")
                 .pattern("S")
                 .unlockedBy(getHasName(Items.GLOWSTONE_DUST), has(ConventionalItemTags.GLOWSTONE_DUSTS))
@@ -94,7 +93,7 @@ public class GCDecorationRecipeProvider extends FabricRecipeProvider {
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.GLOWSTONE_LANTERN)
                 .define('G', GCItems.GLOWSTONE_TORCH)
-                .define('I', ConventionalItemTags.IRON_NUGGETS)
+                .define('I', tagIngredient(ConventionalItemTags.IRON_NUGGETS))
                 .pattern("III")
                 .pattern("IGI")
                 .pattern("III")
@@ -104,8 +103,8 @@ public class GCDecorationRecipeProvider extends FabricRecipeProvider {
 
         // Vacuum glass
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.VACUUM_GLASS)
-                .define('G', ConventionalItemTags.GLASS_BLOCKS_COLORLESS)
-                .define('T', GCItemTags.TIN_INGOTS)
+                .define('G', tagIngredient(ConventionalItemTags.GLASS_BLOCKS_COLORLESS))
+                .define('T', tagIngredient(GCItemTags.TIN_INGOTS))
                 .pattern("TGT")
                 .pattern("GGG")
                 .pattern("TGT")
@@ -113,8 +112,8 @@ public class GCDecorationRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.CLEAR_VACUUM_GLASS)
-                .define('G', ConventionalItemTags.GLASS_BLOCKS_COLORLESS)
-                .define('A', GCItemTags.ALUMINUM_INGOTS)
+                .define('G', tagIngredient(ConventionalItemTags.GLASS_BLOCKS_COLORLESS))
+                .define('A', tagIngredient(GCItemTags.ALUMINUM_INGOTS))
                 .pattern("AGA")
                 .pattern("GGG")
                 .pattern("AGA")
@@ -122,7 +121,7 @@ public class GCDecorationRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.STRONG_VACUUM_GLASS)
-                .define('G', ConventionalItemTags.GLASS_BLOCKS_COLORLESS)
+                .define('G', tagIngredient(ConventionalItemTags.GLASS_BLOCKS_COLORLESS))
                 .define('A', GCItems.COMPRESSED_ALUMINUM)
                 .pattern("AGA")
                 .pattern("GGG")
@@ -140,7 +139,7 @@ public class GCDecorationRecipeProvider extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.TIN_LADDER, 6)
-                .define('T', GCItemTags.TIN_INGOTS)
+                .define('T', tagIngredient(GCItemTags.TIN_INGOTS))
                 .pattern("T T")
                 .pattern("TTT")
                 .pattern("T T")
@@ -148,15 +147,15 @@ public class GCDecorationRecipeProvider extends FabricRecipeProvider {
                 .emiDefaultRecipe(true)
                 .save(output);
 
-        SpecialRecipeBuilder.special(FlagRecipe::new).save(output, Constant.Block.FLAG);
+        SpecialRecipeBuilder.special(FlagRecipe::new).save(output, Constant.key(net.minecraft.core.registries.Registries.RECIPE, Constant.Block.FLAG));
     }
 
-    private static void generateBlockFamilyRecipes(RecipeOutput output, BlockFamily blockFamily) {
+    private void generateBlockFamilyRecipes(RecipeOutput output, BlockFamily blockFamily) {
         Block base = blockFamily.getBaseBlock();
         blockFamily.getVariants().forEach((variant, block) -> {
             switch (variant) {
                 case SLAB: {
-                    slab(output, RecipeCategory.BUILDING_BLOCKS, block, base);
+                    slabBuilder(RecipeCategory.BUILDING_BLOCKS, block, Ingredient.of(base)).unlockedBy(getHasName(base), has(base)).save(output);
                     stonecutterResultFromBase(output, RecipeCategory.BUILDING_BLOCKS, block, base, 2);
                     break;
                 }
@@ -166,7 +165,7 @@ public class GCDecorationRecipeProvider extends FabricRecipeProvider {
                     break;
                 }
                 case WALL: {
-                    wall(output, RecipeCategory.DECORATIONS, block, base);
+                    wallBuilder(RecipeCategory.DECORATIONS, block, Ingredient.of(base)).unlockedBy(getHasName(base), has(base)).save(output);
                     stonecutterResultFromBase(output, RecipeCategory.DECORATIONS, block, base);
                     break;
                 }
@@ -174,7 +173,7 @@ public class GCDecorationRecipeProvider extends FabricRecipeProvider {
         });
     }
 
-    public static void pillar(RecipeOutput output, ItemLike pillar, ItemLike base) {
+    private void pillar(RecipeOutput output, ItemLike pillar, ItemLike base) {
         GCShapedRecipeBuilder.crafting(RecipeCategory.BUILDING_BLOCKS, pillar, 2)
                 .define('#', base)
                 .pattern("#")
@@ -185,7 +184,7 @@ public class GCDecorationRecipeProvider extends FabricRecipeProvider {
         stonecutterResultFromBase(output, RecipeCategory.BUILDING_BLOCKS, pillar, base);
     }
 
-    public static void squareStone(RecipeOutput output, ItemLike brick, ItemLike base) {
+    private void squareStone(RecipeOutput output, ItemLike brick, ItemLike base) {
         stonecutterResultFromBase(output, RecipeCategory.BUILDING_BLOCKS, brick, base);
         GCShapedRecipeBuilder.crafting(RecipeCategory.BUILDING_BLOCKS, brick, 4)
                 .define('#', base)
@@ -195,20 +194,20 @@ public class GCDecorationRecipeProvider extends FabricRecipeProvider {
                 .save(output);
     }
 
-    public static void smeltBuildingBlock(RecipeOutput output, ItemLike result, ItemLike ingredient, boolean emiDefaultRecipe) {
+    private void smeltBuildingBlock(RecipeOutput output, ItemLike result, ItemLike ingredient, boolean emiDefaultRecipe) {
         GCCookingRecipeBuilder.smelting(Ingredient.of(ingredient), RecipeCategory.BUILDING_BLOCKS, result, 0.1F, 200)
                 .unlockedBy(getHasName(ingredient), has(ingredient))
                 .emiDefaultRecipe(emiDefaultRecipe)
                 .save(output);
     }
 
-    public static void chiseledStone(RecipeOutput output, ItemLike chiseled, ItemLike brickSlab, ItemLike base, ItemLike brick) {
-        chiseled(output, RecipeCategory.BUILDING_BLOCKS, chiseled, brickSlab);
+    private void chiseledStone(RecipeOutput output, ItemLike chiseled, ItemLike brickSlab, ItemLike base, ItemLike brick) {
+        chiseledBuilder(RecipeCategory.BUILDING_BLOCKS, chiseled, Ingredient.of(brickSlab)).unlockedBy(getHasName(brickSlab), has(brickSlab)).save(output);
         stonecutterResultFromBase(output, RecipeCategory.BUILDING_BLOCKS, chiseled, base);
         stonecutterResultFromBase(output, RecipeCategory.BUILDING_BLOCKS, chiseled, brick);
     }
 
-    public static void baseDecorationBlocks(RecipeOutput output, ItemLike input, GCBlockFamilies.DecorationFamily family) {
+    private void baseDecorationBlocks(RecipeOutput output, ItemLike input, GCBlockFamilies.DecorationFamily family) {
         GCShapedRecipeBuilder.crafting(RecipeCategory.BUILDING_BLOCKS, family.original().getBaseBlock(), 4)
                 .define('#', Items.STONE)
                 .define('X', input)
@@ -229,24 +228,23 @@ public class GCDecorationRecipeProvider extends FabricRecipeProvider {
                 .save(output);
     }
 
-    public static void stairs(RecipeOutput output, ItemLike stairs, ItemLike base) {
+    private void stairs(RecipeOutput output, ItemLike stairs, ItemLike base) {
         stairBuilder(stairs, Ingredient.of(base))
                 .unlockedBy(getHasName(base), has(base))
                 .save(output);
     }
 
-    public static void stonecutterResultFromBase(RecipeOutput recipeOutput, RecipeCategory recipeCategory, ItemLike input, ItemLike result) {
+    private void stonecutterResultFromBase(RecipeOutput recipeOutput, RecipeCategory recipeCategory, ItemLike input, ItemLike result) {
         stonecutterResultFromBase(recipeOutput, recipeCategory, input, result, 1);
     }
 
-    public static void stonecutterResultFromBase(RecipeOutput recipeOutput, RecipeCategory recipeCategory, ItemLike input, ItemLike result, int n) {
+    private void stonecutterResultFromBase(RecipeOutput recipeOutput, RecipeCategory recipeCategory, ItemLike input, ItemLike result, int n) {
         SingleItemRecipeBuilder.stonecutting(Ingredient.of(result), recipeCategory, input, n)
                 .unlockedBy(getHasName(result), has(result))
-                .save(recipeOutput, Constant.id(getConversionRecipeName(input, result) + "_stonecutting"));
+                .save(recipeOutput, Constant.key(net.minecraft.core.registries.Registries.RECIPE, getConversionRecipeName(input, result) + "_stonecutting"));
     }
 
-    @Override
-    public String getName() {
-        return "Decoration Recipes";
+    private Ingredient tagIngredient(net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tag) {
+        return Ingredient.of(this.registries.getOrThrow(tag));
     }
 }

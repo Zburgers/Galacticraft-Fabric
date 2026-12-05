@@ -7,11 +7,6 @@
     },
     {
       "type": "directory",
-      "source": "gui/slot",
-      "prefix": "slot/"
-    },
-    {
-      "type": "directory",
       "source": "model",
       "prefix": "model/"
     },

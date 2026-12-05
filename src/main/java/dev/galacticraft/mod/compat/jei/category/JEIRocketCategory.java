@@ -39,7 +39,7 @@ import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.SmithingScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -98,10 +98,10 @@ public class JEIRocketCategory implements IRecipeCategory<RocketRecipe> {
             Ingredient ingredient = switch(data.partType()) {
                 case CONE -> recipe.cone();
                 case BODY -> recipe.body();
-                case BOOSTER -> recipe.boosters();
+                case BOOSTER -> recipe.boosters().orElseThrow();
                 case FIN -> recipe.fins();
                 case ENGINE -> recipe.engine();
-                default -> Ingredient.EMPTY;
+                default -> throw new IllegalStateException("Unexpected rocket part slot: " + data.partType());
             };
 
             IRecipeSlotBuilder slotBuilder = builder
@@ -115,9 +115,9 @@ public class JEIRocketCategory implements IRecipeCategory<RocketRecipe> {
         }
 
         // Storage
-        IRecipeSlotBuilder storageSlot = builder.addInputSlot(CHEST_X - RECIPE_VIEWER_X, CHEST_Y - RECIPE_VIEWER_Y)
-                    .addIngredients(recipe.storage());
-        if (recipe.storage() == Ingredient.EMPTY) {
+        IRecipeSlotBuilder storageSlot = builder.addInputSlot(CHEST_X - RECIPE_VIEWER_X, CHEST_Y - RECIPE_VIEWER_Y);
+        recipe.storage().ifPresent(storageSlot::addIngredients);
+        if (recipe.storage().isEmpty()) {
             storageSlot.setBackground(this.chestSprite, 0, 0);
         } else {
             storageSlot.setStandardSlotBackground();
@@ -129,12 +129,12 @@ public class JEIRocketCategory implements IRecipeCategory<RocketRecipe> {
     }
 
     @Override
-    public void draw(RocketRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
-        graphics.blit(SCREEN_TEXTURE, CHEST_BORDER_X, CHEST_BORDER_Y, CHEST_U, CHEST_V, CHEST_WIDTH, CHEST_HEIGHT);
-        graphics.blit(SCREEN_TEXTURE, OUTPUT_BORDER_X, OUTPUT_BORDER_Y, OUTPUT_U, OUTPUT_V, OUTPUT_WIDTH, OUTPUT_HEIGHT);
-        graphics.blit(SCREEN_TEXTURE, PREVIEW_BACKGROUND_X, PREVIEW_BACKGROUND_Y, PREVIEW_U, PREVIEW_V, PREVIEW_WIDTH, PREVIEW_HEIGHT);
+    public void draw(RocketRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SCREEN_TEXTURE, CHEST_BORDER_X, CHEST_BORDER_Y, CHEST_U, CHEST_V, CHEST_WIDTH, CHEST_HEIGHT, 256, 256);
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SCREEN_TEXTURE, OUTPUT_BORDER_X, OUTPUT_BORDER_Y, OUTPUT_U, OUTPUT_V, OUTPUT_WIDTH, OUTPUT_HEIGHT, 256, 256);
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, SCREEN_TEXTURE, PREVIEW_BACKGROUND_X, PREVIEW_BACKGROUND_Y, PREVIEW_U, PREVIEW_V, PREVIEW_WIDTH, PREVIEW_HEIGHT, 256, 256);
 
         ROCKET_ENTITY.setYRot(ROCKET_ENTITY.getYRot() + 0.2F);
-        RocketWorkbenchScreen.renderEntityInInventory(graphics, PREVIEW_ROCKET_X, PREVIEW_ROCKET_Y, 15, SmithingScreen.ARMOR_STAND_ANGLE, null, ROCKET_ENTITY);
+        RocketWorkbenchScreen.extractPreview(graphics, ROCKET_ENTITY, PREVIEW_ROCKET_X, PREVIEW_ROCKET_Y);
     }
 }

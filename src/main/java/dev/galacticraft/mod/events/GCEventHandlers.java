@@ -41,7 +41,7 @@ import dev.galacticraft.mod.misc.footprint.FootprintManager;
 import dev.galacticraft.mod.network.c2s.CapeSelectionPayload;
 import dev.galacticraft.mod.network.s2c.FootprintRemovedPacket;
 import dev.galacticraft.mod.util.Translations;
-import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -53,7 +53,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -72,8 +72,8 @@ public class GCEventHandlers {
         GCSleepEventHandlers.init();
         GCInteractionEventHandlers.init();
 
-        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register(GCEventHandlers::onPlayerChangeWorld);
-        ServerTickEvents.END_WORLD_TICK.register(GCEventHandlers::onWorldTick);
+        ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(GCEventHandlers::onPlayerChangeWorld);
+        ServerTickEvents.END_LEVEL_TICK.register(GCEventHandlers::onWorldTick);
         ServerTickEvents.END_SERVER_TICK.register(GCEventHandlers::onServerTick);
         ServerTickEvents.END_SERVER_TICK.register(PipeNetworkImpl::tickDisplayedFluids);
 
@@ -119,7 +119,7 @@ public class GCEventHandlers {
             Constant.LOGGER.warn(
                     "Blocked {} from travelling to disabled dimension {}.",
                     player.getScoreboardName(),
-                    destinationKey.location()
+                    destinationKey.identifier()
             );
 
             player.galacticraft$closeCelestialScreen();
@@ -132,7 +132,7 @@ public class GCEventHandlers {
             Constant.LOGGER.warn(
                     "Blocked {} from travelling to unavailable dimension {}.",
                     player.getScoreboardName(),
-                    destinationKey.location()
+                    destinationKey.identifier()
             );
 
             player.galacticraft$closeCelestialScreen();
@@ -168,8 +168,8 @@ public class GCEventHandlers {
         FootprintManager footprintManager = level.galacticraft$getFootprintManager();
         if (!footprintManager.footprintBlockChanges.isEmpty()) {
             for (GlobalPos targetPoint : footprintManager.footprintBlockChanges) {
-                if (level.dimension().location().equals(targetPoint.dimension().location())) {
-                    long packedPos = ChunkPos.asLong(targetPoint.pos());
+                if (level.dimension().identifier().equals(targetPoint.dimension().identifier())) {
+                    long packedPos = ChunkPos.pack(targetPoint.pos());
                     PlayerLookup.around(level, targetPoint.pos(), 50).forEach(player -> {
                         ServerPlayNetworking.send(player, new FootprintRemovedPacket(packedPos, targetPoint.pos()));
                     });
@@ -184,7 +184,7 @@ public class GCEventHandlers {
     public static void onServerTick(MinecraftServer server) {
         // throw meteors around players
         PlayerLookup.all(server).forEach(player -> {
-            ServerLevel level = player.serverLevel();
+            ServerLevel level = player.level();
             Holder<CelestialBody<?, ?>> celestialBody = level.galacticraft$getCelestialBody();
             if (celestialBody == null || celestialBody.is(GCCelestialBodies.EARTH)) return;
 
@@ -195,12 +195,12 @@ public class GCEventHandlers {
 
             // throw meteor
             int chance = Math.max(1, (int) (frequency * 750.0f));
-            if (level.random.nextInt(chance) == 0) {
+            if (level.getRandom().nextInt(chance) == 0) {
                 throwMeteor(server, level, player, 1);
             }
 
             // throw bigger meteor if you're lucky enough
-            if (level.random.nextInt(chance * 3) == 0) {
+            if (level.getRandom().nextInt(chance * 3) == 0) {
                 throwMeteor(server, level, player, 6);
             }
         });
@@ -212,7 +212,7 @@ public class GCEventHandlers {
     ) {
         ServerPlayerAccessor accessor = (ServerPlayerAccessor) player;
 
-        ResourceLocation savedDimension =
+        Identifier savedDimension =
                 accessor.galacticraft$getSavedLoginDimension();
 
         /*
@@ -246,7 +246,7 @@ public class GCEventHandlers {
 
         ServerLevel overworld = server.overworld();
 
-        BlockPos spawn = overworld.getSharedSpawnPos();
+        BlockPos spawn = overworld.getRespawnData().pos();
 
         Constant.LOGGER.warn(
                 "Player {} was saved in unavailable dimension {}. " +
@@ -273,8 +273,10 @@ public class GCEventHandlers {
                 spawn.getX() + 0.5D,
                 spawn.getY() + 0.1D,
                 spawn.getZ() + 0.5D,
+                java.util.Set.of(),
                 player.getYRot(),
-                player.getXRot()
+                player.getXRot(),
+                true
         );
 
         player.setDeltaMovement(Vec3.ZERO);
@@ -287,13 +289,13 @@ public class GCEventHandlers {
 
         int maxOffset = server.getPlayerList().getViewDistance() * Constant.Chunk.WIDTH - 1;
 
-        int offsetX = Math.min(maxOffset, level.random.nextInt(20) + 160);
-        int offsetZ = level.random.nextInt(20) - 10;
-        double deltaX = (level.random.nextDouble() - 0.5) * 2.0;
-        double deltaZ = (level.random.nextDouble() - 0.5) * 5.0;
+        int offsetX = Math.min(maxOffset, level.getRandom().nextInt(20) + 160);
+        int offsetZ = level.getRandom().nextInt(20) - 10;
+        double deltaX = (level.getRandom().nextDouble() - 0.5) * 2.0;
+        double deltaZ = (level.getRandom().nextDouble() - 0.5) * 5.0;
 
         FallingMeteorEntity meteor = new FallingMeteorEntity(GCEntityTypes.FALLING_METEOR, level);
-        meteor.setPos(targetPlayer.getX() + offsetX, level.getMaxBuildHeight() + 99.0, targetPlayer.getZ() + offsetZ);
+        meteor.setPos(targetPlayer.getX() + offsetX, (level.getMaxY() + 1) + 99.0, targetPlayer.getZ() + offsetZ);
         meteor.setDeltaMovement(deltaX, 0.0, deltaZ);
         meteor.setSize(meteorSize);
 

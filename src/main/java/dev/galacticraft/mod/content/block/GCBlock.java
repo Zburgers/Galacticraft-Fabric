@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.content.block;
 
+import dev.galacticraft.mod.api.block.BlockItemTooltip;
 import dev.galacticraft.mod.util.TooltipUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -37,7 +38,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public class GCBlock extends Block {
+public class GCBlock extends Block implements BlockItemTooltip {
     public GCBlock(Properties properties) {
         super(properties);
     }
@@ -45,7 +46,6 @@ public class GCBlock extends Block {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag options) {
         TooltipUtil.appendLshiftTooltip(getDescriptionId() + ".description", tooltip);
-        super.appendHoverText(stack, context, tooltip, options);
     }
 
     @Override

@@ -26,16 +26,16 @@ import dev.galacticraft.api.universe.celestialbody.CelestialBody;
 import dev.galacticraft.dynamicdimensions.api.event.DynamicDimensionLoadCallback;
 import dev.galacticraft.impl.universe.celestialbody.type.SatelliteType;
 import dev.galacticraft.impl.universe.position.config.SatelliteConfig;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Map;
 
 public interface SatelliteAccessor {
-    Map<ResourceLocation, CelestialBody<SatelliteConfig, SatelliteType>> galacticraft$getSatellites();
+    Map<Identifier, CelestialBody<SatelliteConfig, SatelliteType>> galacticraft$getSatellites();
 
     void galacticraft$addSatellite(CelestialBody<SatelliteConfig, SatelliteType> satellite, boolean newlyCreated);
 
-    void galacticraft$removeSatellite(ResourceLocation id);
+    void galacticraft$removeSatellite(Identifier id);
 
     void galacticraft$updateSatellite(CelestialBody<SatelliteConfig, SatelliteType> satellite);
 

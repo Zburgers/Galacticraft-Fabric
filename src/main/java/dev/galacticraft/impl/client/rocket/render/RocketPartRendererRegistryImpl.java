@@ -46,7 +46,7 @@ public class RocketPartRendererRegistryImpl implements RocketPartRendererRegistr
     }
 
     @Override
-    public <T extends RocketPart<?, ?>> @NotNull RocketPartRenderer getRenderer(ResourceKey<T> part) {
+    public @NotNull RocketPartRenderer getRenderer(ResourceKey<? extends RocketPart<?, ?>> part) {
         return this.renderers.getOrDefault(part, EmptyRocketPartRenderer.INSTANCE);
     }
 }

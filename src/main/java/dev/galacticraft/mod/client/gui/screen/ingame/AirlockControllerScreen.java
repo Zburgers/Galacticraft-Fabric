@@ -22,19 +22,20 @@
 
 package dev.galacticraft.mod.client.gui.screen.ingame;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.screen.AirlockControllerMenu;
 import dev.galacticraft.mod.util.Translations;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 public class AirlockControllerScreen extends AbstractContainerScreen<AirlockControllerMenu> {
 
-    private static final ResourceLocation TEXTURE = Constant.id("textures/gui/air_lock_controller.png");
+    private static final Identifier TEXTURE = Constant.id("textures/gui/air_lock_controller.png");
 
 
     public AirlockControllerScreen(AirlockControllerMenu abstractContainerMenu, Inventory inventory, Component component) {
@@ -47,17 +48,13 @@ public class AirlockControllerScreen extends AbstractContainerScreen<AirlockCont
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTicks, int mouseX, int mouseY) {
-        graphics.blit(TEXTURE, this.leftPos, this.topPos, 0, 0, 256, 256);
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, this.leftPos, this.topPos, 0, 0, 256, 256, 256, 256);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int i, int j) {
-        graphics.drawString(this.font, Component.translatable(Translations.Ui.AIRLOCK_OWNER, Minecraft.getInstance().player.getGameProfile().getName()), this.titleLabelX, this.titleLabelY, 4210752, false);
+    protected void extractLabels(GuiGraphicsExtractor graphics, int i, int j) {
+        graphics.text(this.font, Component.translatable(Translations.Ui.AIRLOCK_OWNER, Minecraft.getInstance().player.getGameProfile().name()), this.titleLabelX, this.titleLabelY, 4210752, false);
     }
 
-    @Override
-    public boolean mouseClicked(double d, double e, int i) {
-        return super.mouseClicked(d, e, i);
-    }
 }

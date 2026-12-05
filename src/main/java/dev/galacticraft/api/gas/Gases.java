@@ -27,7 +27,7 @@ import dev.galacticraft.mod.util.Translations;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
@@ -40,7 +40,7 @@ import org.jetbrains.annotations.Contract;
 @ApiStatus.Experimental
 @Deprecated
 public final class Gases {
-    public static final ResourceLocation HYDROGEN_ID = Constant.id("hydrogen");
+    public static final Identifier HYDROGEN_ID = Constant.id("hydrogen");
     /**
      * Hydrogen gas.
      */
@@ -48,7 +48,7 @@ public final class Gases {
             Component.translatable(Translations.Gas.HYDROGEN),
             Constant.id("gas/hydrogen"), "H2"
     );
-    public static final ResourceLocation NITROGEN_ID = Constant.id("nitrogen");
+    public static final Identifier NITROGEN_ID = Constant.id("nitrogen");
     /**
      * Nitrogen gas.
      */
@@ -56,7 +56,7 @@ public final class Gases {
             Component.translatable(Translations.Gas.NITROGEN),
             Constant.id("gas/nitrogen"), "N2"
     );
-    public static final ResourceLocation OXYGEN_ID = Constant.id("oxygen");
+    public static final Identifier OXYGEN_ID = Constant.id("oxygen");
     /**
      * Oxygen gas.
      */
@@ -64,7 +64,7 @@ public final class Gases {
             Component.translatable(Translations.Gas.OXYGEN),
             Constant.id("gas/oxygen"), "O2"
     );
-    public static final ResourceLocation OZONE_ID = Constant.id("ozone");
+    public static final Identifier OZONE_ID = Constant.id("ozone");
     /**
      * Ozone.
      */
@@ -72,7 +72,7 @@ public final class Gases {
             Component.translatable(Translations.Gas.OZONE),
             Constant.id("gas/ozone"), "O3"
     );
-    public static final ResourceLocation WATER_VAPOR_ID = Constant.id("water_vapor");
+    public static final Identifier WATER_VAPOR_ID = Constant.id("water_vapor");
     /**
      * Water vapor.
      */
@@ -80,7 +80,7 @@ public final class Gases {
             Component.translatable(Translations.Gas.WATER_VAPOR),
             Constant.id("gas/water_vapor"), "H2O"
     );
-    public static final ResourceLocation HYDROGEN_DEUTERIUM_OXIDE_ID = Constant.id("hydrogen_deuterium_oxide");
+    public static final Identifier HYDROGEN_DEUTERIUM_OXIDE_ID = Constant.id("hydrogen_deuterium_oxide");
     /**
      * Hydrogen deuterium oxide.
      */
@@ -89,7 +89,7 @@ public final class Gases {
             Constant.id("gas/hydrogen_deuterium_oxide"),
             "HDO"
     );
-    public static final ResourceLocation CARBON_MONOXIDE_ID = Constant.id("carbon_monoxide");
+    public static final Identifier CARBON_MONOXIDE_ID = Constant.id("carbon_monoxide");
     /**
      * Carbon monoxide.
      */
@@ -97,7 +97,7 @@ public final class Gases {
             Component.translatable(Translations.Gas.CARBON_MONOXIDE),
             Constant.id("gas/carbon_monoxide"), "CO"
     );
-    public static final ResourceLocation CARBON_DIOXIDE_ID = Constant.id("carbon_dioxide");
+    public static final Identifier CARBON_DIOXIDE_ID = Constant.id("carbon_dioxide");
     /**
      * Carbon dioxide.
      */
@@ -105,7 +105,7 @@ public final class Gases {
             Component.translatable(Translations.Gas.CARBON_DIOXIDE),
             Constant.id("gas/carbon_dioxide"), "CO2"
     );
-    public static final ResourceLocation METHANE_ID = Constant.id("methane");
+    public static final Identifier METHANE_ID = Constant.id("methane");
     /**
      * Methane.
      */
@@ -113,7 +113,7 @@ public final class Gases {
             Component.translatable(Translations.Gas.METHANE),
             Constant.id("gas/methane"), "CH4"
     );
-    public static final ResourceLocation NITRIC_OXIDE_ID = Constant.id("nitric_oxide");
+    public static final Identifier NITRIC_OXIDE_ID = Constant.id("nitric_oxide");
     /**
      * Nitric oxide.
      */
@@ -122,7 +122,7 @@ public final class Gases {
             Constant.id("gas/nitric_oxide"),
             "NO"
     );
-    public static final ResourceLocation NITROUS_OXIDE_ID = Constant.id("nitrous_oxide");
+    public static final Identifier NITROUS_OXIDE_ID = Constant.id("nitrous_oxide");
     /**
      * Nitrous oxide.
      */
@@ -130,7 +130,7 @@ public final class Gases {
             Component.translatable(Translations.Gas.NITROUS_OXIDE),
             Constant.id("gas/nitrous_oxide"), "N2O"
     );
-    public static final ResourceLocation NITROGEN_DIOXIDE_ID = Constant.id("nitrogen_dioxide");
+    public static final Identifier NITROGEN_DIOXIDE_ID = Constant.id("nitrogen_dioxide");
     /**
      * Nitrogen dioxide.
      */
@@ -138,7 +138,7 @@ public final class Gases {
             Component.translatable(Translations.Gas.NITROGEN_DIOXIDE),
             Constant.id("gas/nitrogen_dioxide"), "NO2"
     );
-    public static final ResourceLocation HELIUM_ID = Constant.id("helium");
+    public static final Identifier HELIUM_ID = Constant.id("helium");
     /**
      * Helium.
      */
@@ -146,7 +146,7 @@ public final class Gases {
             Component.translatable(Translations.Gas.HELIUM),
             Constant.id("gas/helium"), "He"
     );
-    public static final ResourceLocation NEON_ID = Constant.id("neon");
+    public static final Identifier NEON_ID = Constant.id("neon");
     /**
      * Neon.
      */
@@ -154,7 +154,7 @@ public final class Gases {
             Component.translatable(Translations.Gas.NEON),
             Constant.id("gas/neon"), "Ne"
     );
-    public static final ResourceLocation ARGON_ID = Constant.id("argon");
+    public static final Identifier ARGON_ID = Constant.id("argon");
     /**
      * Argon.
      */
@@ -162,7 +162,7 @@ public final class Gases {
             Component.translatable(Translations.Gas.ARGON),
             Constant.id("gas/argon"), "Ar"
     );
-    public static final ResourceLocation KRYPTON_ID = Constant.id("krypton");
+    public static final Identifier KRYPTON_ID = Constant.id("krypton");
     /**
      * Krypton.
      */
@@ -170,7 +170,7 @@ public final class Gases {
             Component.translatable(Translations.Gas.KRYPTON),
             Constant.id("gas/krypton"), "Kr"
     );
-    public static final ResourceLocation XENON_ID = Constant.id("xenon");
+    public static final Identifier XENON_ID = Constant.id("xenon");
     /**
      * Xenon.
      */
@@ -178,7 +178,7 @@ public final class Gases {
             Component.translatable(Translations.Gas.XENON),
             Constant.id("gas/xenon"), "Xe"
     );
-    public static final ResourceLocation IODINE_ID = Constant.id("iodine");
+    public static final Identifier IODINE_ID = Constant.id("iodine");
     /**
      * Iodine.
      */

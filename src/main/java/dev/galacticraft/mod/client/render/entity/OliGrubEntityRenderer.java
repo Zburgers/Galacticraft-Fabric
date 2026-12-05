@@ -28,17 +28,23 @@ import dev.galacticraft.mod.client.render.entity.model.GCEntityModelLayer;
 import dev.galacticraft.mod.content.entity.moon.OliGrubEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.resources.Identifier;
 
-public class OliGrubEntityRenderer extends MobRenderer<OliGrubEntity, OliGrubEntityModel<OliGrubEntity>> {
-    private static final ResourceLocation TEXTURE = Constant.id(Constant.EntityTexture.OLI_GRUB);
+public class OliGrubEntityRenderer extends MobRenderer<OliGrubEntity, LivingEntityRenderState, OliGrubEntityModel> {
+    private static final Identifier TEXTURE = Constant.id(Constant.EntityTexture.OLI_GRUB);
 
     public OliGrubEntityRenderer(EntityRendererProvider.Context context) {
-        super(context, new OliGrubEntityModel<>(context.bakeLayer(GCEntityModelLayer.OLI_GRUB)), 0.3f);
+        super(context, new OliGrubEntityModel(context.bakeLayer(GCEntityModelLayer.OLI_GRUB)), 0.3f);
     }
 
     @Override
-    public ResourceLocation getTextureLocation(OliGrubEntity entity) {
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
         return TEXTURE;
+    }
+
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
     }
 }

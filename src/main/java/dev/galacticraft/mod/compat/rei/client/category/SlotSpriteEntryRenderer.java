@@ -29,22 +29,22 @@ import me.shedaniel.rei.api.client.gui.widgets.TooltipContext;
 import me.shedaniel.rei.api.common.entry.EntryStack;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import me.shedaniel.rei.api.client.gui.compat.GuiGraphics;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Unit;
 
 @Environment(EnvType.CLIENT)
 public class SlotSpriteEntryRenderer implements EntryRenderer<Unit> {
-    private final ResourceLocation sprite;
+    private final Identifier sprite;
 
-    public SlotSpriteEntryRenderer(ResourceLocation sprite) {
+    public SlotSpriteEntryRenderer(Identifier sprite) {
         this.sprite = sprite;
     }
 
     @Override
     public void render(EntryStack<Unit> entryStack, GuiGraphics graphics, Rectangle bounds, int mouseX, int mouseY, float delta) {
         // TODO: Apply the correct highlighting when the mouse is hovering over the slot
-        graphics.blit(this.sprite, bounds.x, bounds.y, 0, 0.0F, 0.0F, 16, 16, 16, 16);
+        graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, this.sprite, bounds.x, bounds.y, 0.0F, 0.0F, 16, 16, 16, 16);
     }
 
     @Override

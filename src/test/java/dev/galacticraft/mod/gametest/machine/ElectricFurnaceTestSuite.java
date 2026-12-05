@@ -29,10 +29,10 @@ import dev.galacticraft.mod.content.GCBlocks;
 import dev.galacticraft.mod.content.block.entity.machine.ElectricFurnaceBlockEntity;
 import dev.galacticraft.mod.content.item.GCItems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.gametest.framework.GameTestGenerator;
+import net.fabricmc.fabric.api.gametest.v1.GameTestGenerator;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.item.Items;
@@ -58,12 +58,12 @@ public final class ElectricFurnaceTestSuite extends RecipeGameTest<SingleRecipeI
     public Runnable storeExperience(ElectricFurnaceBlockEntity machine) {
         machine.energyStorage().setEnergy(Long.MAX_VALUE / 2);
         machine.itemStorage().slot(ElectricFurnaceBlockEntity.INPUT_SLOT).set(Items.PORKCHOP, 1);
-        return () -> Assertions.assertEquals(1, machine.getRecipesUsed().getInt(ResourceLocation.withDefaultNamespace("cooked_porkchop")), "Failed to store the experience of the crafted recipe!");
+        return () -> Assertions.assertEquals(1, machine.getRecipesUsed().getInt(Identifier.withDefaultNamespace("cooked_porkchop")), "Failed to store the experience of the crafted recipe!");
     }
 
     @MachineTest
     public Runnable saveStoredExperience(ElectricFurnaceBlockEntity machine) {
-        ResourceLocation id = ResourceLocation.withDefaultNamespace("green_dye");
+        Identifier id = Identifier.withDefaultNamespace("green_dye");
         machine.getRecipesUsed().put(id, 3);
         CompoundTag tag = machine.saveWithoutMetadata(machine.getLevel().registryAccess());
         machine.getRecipesUsed().clear();
@@ -75,7 +75,7 @@ public final class ElectricFurnaceTestSuite extends RecipeGameTest<SingleRecipeI
     public Runnable popExperience(ElectricFurnaceBlockEntity machine) {
         ServerLevel level = (ServerLevel) machine.getLevel();
         BlockPos pos = machine.getBlockPos();
-        machine.getRecipesUsed().put(ResourceLocation.withDefaultNamespace("green_dye"), 10);
+        machine.getRecipesUsed().put(Identifier.withDefaultNamespace("green_dye"), 10);
         machine.popExperience(level, Vec3.atCenterOf(pos));
         return () -> {
             int experience = level.getEntitiesOfClass(ExperienceOrb.class, new AABB(pos).inflate(2.0D)).stream().mapToInt(ExperienceOrb::getValue).sum();

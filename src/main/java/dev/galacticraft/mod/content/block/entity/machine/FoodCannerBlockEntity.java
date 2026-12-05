@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.block.entity.machine;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import com.mojang.datafixers.util.Pair;
 import dev.galacticraft.machinelib.api.block.entity.MachineBlockEntity;
 import dev.galacticraft.machinelib.api.filter.ResourceFilters;
@@ -41,14 +43,11 @@ import dev.galacticraft.mod.content.item.CannedFoodItem;
 import dev.galacticraft.mod.machine.GCMachineStatuses;
 import dev.galacticraft.mod.screen.FoodCannerMenu;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -94,13 +93,13 @@ public class FoodCannerBlockEntity extends MachineBlockEntity {
                 ItemResourceSlot.builder(TransferType.TRANSFER)
                         .pos(8, 67)
                         .filter(ResourceFilters.CAN_EXTRACT_ENERGY)
-                        .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.ENERGY))
+                        .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.ENERGY))
         );
         storage.add(
                 ItemResourceSlot.builder(TransferType.INPUT)
                         .pos(INPUT_X, INPUT_Y)
                         .filter(ResourceFilters.ofResource(EMPTY_CAN))
-                        .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.FOOD_CAN))
+                        .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.FOOD_CAN))
         );
         for (ItemResourceSlot.Spec slot : createFoodSlots(GRID_X, GRID_Y, 4, 4)) {
             storage.add(slot);
@@ -400,19 +399,19 @@ public class FoodCannerBlockEntity extends MachineBlockEntity {
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.loadAdditional(tag, lookup);
-        this.setProgress(tag.getInt(Constant.Nbt.PROGRESS));
-        this.transferringCan = tag.getBoolean(Constant.Nbt.TRANSFERRING_CAN);
-        this.transferringFood = tag.getBoolean(Constant.Nbt.TRANSFERRING_FOOD);
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.setProgress(input.getIntOr(Constant.Nbt.PROGRESS, 0));
+        this.transferringCan = input.getBooleanOr(Constant.Nbt.TRANSFERRING_CAN, false);
+        this.transferringFood = input.getBooleanOr(Constant.Nbt.TRANSFERRING_FOOD, false);
     }
 
     @Override
-    public void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.saveAdditional(tag, lookup);
-        tag.putInt(Constant.Nbt.PROGRESS, this.progress);
-        tag.putBoolean(Constant.Nbt.TRANSFERRING_CAN, this.transferringCan);
-        tag.putBoolean(Constant.Nbt.TRANSFERRING_FOOD, this.transferringFood);
+    public void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt(Constant.Nbt.PROGRESS, this.progress);
+        output.putBoolean(Constant.Nbt.TRANSFERRING_CAN, this.transferringCan);
+        output.putBoolean(Constant.Nbt.TRANSFERRING_FOOD, this.transferringFood);
     }
 
     public boolean getRowConsumed(int row) {

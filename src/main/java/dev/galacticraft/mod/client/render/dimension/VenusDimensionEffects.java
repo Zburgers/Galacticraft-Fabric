@@ -22,13 +22,11 @@
 
 package dev.galacticraft.mod.client.render.dimension;
 
-import dev.galacticraft.mod.api.dimension.GalacticDimensionEffects;
 import dev.galacticraft.mod.particle.GCParticleTypes;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.ParticleStatus;
+import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -36,7 +34,6 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.CubicSampler;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
@@ -45,69 +42,35 @@ import net.minecraft.world.level.block.CampfireBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.NotNull;
 
-public class VenusDimensionEffects extends GalacticDimensionEffects {
-    public static final VenusDimensionEffects INSTANCE = new VenusDimensionEffects(Float.NaN, false, SkyType.NORMAL, true, true);
-    private final Minecraft minecraft = Minecraft.getInstance();
+public final class VenusDimensionEffects {
+    public static final VenusDimensionEffects INSTANCE = new VenusDimensionEffects();
     private int rainSoundTime;
 
-    public VenusDimensionEffects(float cloudLevel, boolean hasGround, SkyType skyType, boolean forceBrightLightmap, boolean constantAmbientLight) {
-        super(cloudLevel, hasGround, skyType, forceBrightLightmap, constantAmbientLight);
+    private VenusDimensionEffects() {
     }
 
-    @Override
-    public Vec3 getFogColor(ClientLevel level, float partialTicks, Vec3 cameraPos, CubicSampler.Vec3Fetcher fetcher) {
-        float night = getStarBrightness(level, 1.0F);
-        float day = 1.0F - getStarBrightness(level, 1.0F);
-        float dayColR = 203.0F / 255.0F;
-        float dayColG = 147.0F / 255.0F;
-        float dayColB = 0.0F / 255.0F;
-        float nightColR = 131.0F / 255.0F;
-        float nightColG = 108.0F / 255.0F;
-        float nightColB = 46.0F / 255.0F;
-        return new Vec3(dayColR * day + nightColR * night, dayColG * day + nightColG * night, dayColB * day + nightColB * night);
-    }
-
-    @Override
-    public boolean isFoggyAt(int x, int y) {
-        return false;
-    }
-
-    @Override
-    public Vec3 getSkyColor(ClientLevel level, float partialTicks) {
-        float night = getStarBrightness(level, 1.0F);
-        float day = 1.0F - getStarBrightness(level, 1.0F);
-        float dayColR = 255.0F / 255.0F;
-        float dayColG = 207.0F / 255.0F;
-        float dayColB = 81.0F / 255.0F;
-        float nightColR = 118.0F / 255.0F;
-        float nightColG = 89.0F / 255.0F;
-        float nightColB = 21.0F / 255.0F;
-        return new Vec3(dayColR * day + nightColR * night, dayColG * day + nightColG * night, dayColB * day + nightColB * night);
-    }
-
-    @Override
-    public boolean tickRain(@NotNull ClientLevel level, Camera camera, int ticks) {
+    public void tickRain(@NotNull ClientLevel level, Camera camera, long ticks) {
+        Minecraft minecraft = Minecraft.getInstance();
+        int radius = minecraft.options.weatherRadius().get();
         float rainLevel = level.getRainLevel(1.0F);
-        float rainStrength = rainLevel / (Minecraft.useFancyGraphics() ? 1.0F : 2.0F);
+        float rainStrength = rainLevel / (radius > 5 ? 1.0F : 2.0F);
         if (!(rainStrength <= 0.0F)) {
-            RandomSource random = RandomSource.create((long) ticks * 312987231L);
-            BlockPos cameraPos = BlockPos.containing(camera.getPosition());
+            RandomSource random = RandomSource.create(ticks * 312987231L);
+            BlockPos cameraPos = BlockPos.containing(camera.position());
             BlockPos below = null;
-            int particleAmount = (int) (100.0F * rainStrength * rainStrength) / (this.minecraft.options.particles().get() == ParticleStatus.DECREASED ? 2 : 1);
+            int particleAmount = (int) (100.0F * rainStrength * rainStrength) / (minecraft.options.particles().get() == ParticleStatus.DECREASED ? 2 : 1);
 
             for (int j = 0; j < particleAmount; ++j) {
-                int localX = random.nextInt(LevelRenderer.RAIN_DIAMETER) - LevelRenderer.RAIN_RADIUS;
-                int localZ = random.nextInt(LevelRenderer.RAIN_DIAMETER) - LevelRenderer.RAIN_RADIUS;
+                int localX = random.nextInt((radius * 2) + 1) - radius;
+                int localZ = random.nextInt((radius * 2) + 1) - radius;
                 BlockPos height = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, cameraPos.offset(localX, 0, localZ));
-                if (height.getY() > level.getMinBuildHeight() && height.getY() <= cameraPos.getY() + 10 && height.getY() >= cameraPos.getY() - 10) {
-                    Biome biome = level.getBiome(height).value();
-                    if (biome.getPrecipitationAt(height) == Biome.Precipitation.RAIN) {
+                if (height.getY() > level.getMinY() && height.getY() <= cameraPos.getY() + 10 && height.getY() >= cameraPos.getY() - 10) {
+                    if (level.getPrecipitationAt(height) == Biome.Precipitation.RAIN) {
                         below = height.below();
-                        if (this.minecraft.options.particles().get() == ParticleStatus.MINIMAL) {
+                        if (minecraft.options.particles().get() == ParticleStatus.MINIMAL) {
                             break;
                         }
 
@@ -122,7 +85,7 @@ public class VenusDimensionEffects extends GalacticDimensionEffects {
                         SimpleParticleType simpleParticleType = fluidState.is(FluidTags.LAVA) || blockState.is(Blocks.MAGMA_BLOCK) || CampfireBlock.isLitCampfire(blockState)
                                 ? ParticleTypes.SMOKE
                                 : GCParticleTypes.SPLASH_VENUS;
-                        this.minecraft.level.addParticle(simpleParticleType, (double) below.getX() + xOffset, (double) below.getY() + yOffset, (double) below.getZ() + zOffset, 0.0, 0.0, 0.0);
+                        level.addParticle(simpleParticleType, (double) below.getX() + xOffset, (double) below.getY() + yOffset, (double) below.getZ() + zOffset, 0.0, 0.0, 0.0);
                     }
                 }
             }
@@ -136,16 +99,15 @@ public class VenusDimensionEffects extends GalacticDimensionEffects {
             }
         }
 
-        return true;
     }
 
     public void playWeatherSounds(ClientLevel level, BlockPos below, BlockPos cameraPos, RandomSource random) {
         this.rainSoundTime = 0;
         if (below.getY() > cameraPos.getY() + 1
                 && level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, cameraPos).getY() > Mth.floor((float) cameraPos.getY())) {
-            this.minecraft.level.playLocalSound(below, SoundEvents.LAVA_EXTINGUISH, SoundSource.WEATHER, 0.025F, 0.6F + random.nextFloat() * 0.2F, false);
+            level.playLocalSound(below, SoundEvents.LAVA_EXTINGUISH, SoundSource.WEATHER, 0.025F, 0.6F + random.nextFloat() * 0.2F, false);
         } else {
-            this.minecraft.level.playLocalSound(below, SoundEvents.LAVA_EXTINGUISH, SoundSource.WEATHER, 0.04F, 0.8F + random.nextFloat() * 0.06F + random.nextFloat() * 0.06F, false);
+            level.playLocalSound(below, SoundEvents.LAVA_EXTINGUISH, SoundSource.WEATHER, 0.04F, 0.8F + random.nextFloat() * 0.06F + random.nextFloat() * 0.06F, false);
         }
     }
 

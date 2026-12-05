@@ -516,9 +516,9 @@ public class BlockVec3 implements Cloneable {
 
     public static BlockVec3 readFromNBT(CompoundTag nbtCompound) {
         final BlockVec3 tempVector = new BlockVec3();
-        tempVector.x = nbtCompound.getInt("x");
-        tempVector.y = nbtCompound.getInt("y");
-        tempVector.z = nbtCompound.getInt("z");
+        tempVector.x = nbtCompound.getIntOr("x", 0);
+        tempVector.y = nbtCompound.getIntOr("y", 0);
+        tempVector.z = nbtCompound.getIntOr("z", 0);
         return tempVector;
     }
 
@@ -544,9 +544,9 @@ public class BlockVec3 implements Cloneable {
     }
 
     public BlockVec3(CompoundTag par1NBTTagCompound) {
-        this.x = par1NBTTagCompound.getInt("x");
-        this.y = par1NBTTagCompound.getInt("y");
-        this.z = par1NBTTagCompound.getInt("z");
+        this.x = par1NBTTagCompound.getIntOr("x", 0);
+        this.y = par1NBTTagCompound.getIntOr("y", 0);
+        this.z = par1NBTTagCompound.getIntOr("z", 0);
     }
 
     public CompoundTag writeToNBT(CompoundTag par1NBTTagCompound, String prefix) {
@@ -557,11 +557,11 @@ public class BlockVec3 implements Cloneable {
     }
 
     public static BlockVec3 readFromNBT(CompoundTag par1NBTTagCompound, String prefix) {
-        Integer readX = par1NBTTagCompound.getInt(prefix + "_x");
+        Integer readX = par1NBTTagCompound.getIntOr(prefix + "_x", 0);
         if (readX == null) return null;
-        Integer readY = par1NBTTagCompound.getInt(prefix + "_y");
+        Integer readY = par1NBTTagCompound.getIntOr(prefix + "_y", 0);
         if (readY == null) return null;
-        Integer readZ = par1NBTTagCompound.getInt(prefix + "_z");
+        Integer readZ = par1NBTTagCompound.getIntOr(prefix + "_z", 0);
         if (readZ == null) return null;
         return new BlockVec3(readX, readY, readZ);
     }

@@ -22,16 +22,14 @@
 
 package dev.galacticraft.impl.universe.display.type.ring;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import net.minecraft.util.ARGB;
+import dev.galacticraft.mod.client.util.Graphics;
 import com.mojang.serialization.Codec;
 import dev.galacticraft.api.universe.celestialbody.CelestialBody;
 import dev.galacticraft.api.universe.display.ring.CelestialRingDisplayType;
 import dev.galacticraft.impl.universe.display.config.ring.DefaultCelestialRingDisplayConfig;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Mth;
-import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 public class DefaultCelestialRingDisplayType extends CelestialRingDisplayType<DefaultCelestialRingDisplayConfig> {
@@ -42,71 +40,23 @@ public class DefaultCelestialRingDisplayType extends CelestialRingDisplayType<De
     }
 
     @Override
-    public boolean render(CelestialBody<?, ?> body, GuiGraphics graphics, int count, Vector3f systemOffset, float lineScale, float alpha, double mouseX, double mouseY, float delta, DefaultCelestialRingDisplayConfig config) {
-        RenderSystem.setShader(GameRenderer::getRendertypeLinesShader);
-
-        PoseStack matrices = graphics.pose();
-
-        final float theta = 4.0F * Mth.DEG_TO_RAD;
-        final float cos = Mth.cos(theta);
-        final float sin = Mth.sin(theta);
-
-        float x = lineScale;
-        if (Float.isNaN(x)) return false;
-        float y = 0;
-
-        if (alpha > 0.0F) {
-            matrices.pushPose();
-            matrices.translate(systemOffset.x(), systemOffset.y(), systemOffset.z());
-//                matrices.multiply(Vector3f.NEGATIVE_X.getDegreesQuaternion(55));
-            float[] color = switch (count % 2) {
-                case 0 -> new float[]{0.0F / 1.4F, 0.6F / 1.4F, 1.0F / 1.4F, alpha / 1.4F};
-                case 1 -> new float[]{0.3F / 1.4F, 0.8F / 1.4F, 1.0F / 1.4F, alpha / 1.4F};
-                default -> throw new IllegalStateException("Unexpected value: " + count % 2);
-            };
-
-            BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.LINE_STRIP, DefaultVertexFormat.POSITION_COLOR_NORMAL);
-
-            float temp;
-            float x1 = x;
-            float y1 = y;
-            Matrix4f model = matrices.last().pose();
-            for (int i = 0; i < 180; i++) {
-                buffer.addVertex(model, x, y, 0).setColor(color[0], color[1], color[2], color[3]);
-                if (i < 90) {
-                    buffer.setNormal(1, 1, 1);
-                } else {
-                    buffer.setNormal(1, -1, -1);
-                }
-
-                temp = x;
-                x = cos * x - sin * y;
-                y = sin * temp + cos * y;
-            }
-            buffer.addVertex(model, x1, y1, 0).setColor(color[0], color[1], color[2], color[3]).setNormal(1, 1, 1); //LINE_LOOP is gone
-            x = x1;
-            y = y1;
-
-            for (int i = 0; i < 180; i++) {
-                buffer.addVertex(model, x, y, 0).setColor(color[0], color[1], color[2], color[3]);
-                if (i < 90) {
-                    buffer.setNormal(1, 1, 1);
-                } else {
-                    buffer.setNormal(1, -1, -1);
-                }
-
-                temp = x;
-                x = cos * x + sin * y;
-                y = -sin * temp + cos * y;
-            }
-            buffer.addVertex(model, x1, y1, 0).setColor(color[0], color[1], color[2], color[3]).setNormal(1, 1, 1); //LINE_LOOP is gone
-
-            BufferUploader.drawWithShader(buffer.buildOrThrow());
-            matrices.popPose();
-
-            return true;
+    public boolean render(CelestialBody<?, ?> body, GuiGraphicsExtractor graphics, int count, Vector3f systemOffset, float lineScale, float alpha, double mouseX, double mouseY, float delta, DefaultCelestialRingDisplayConfig config) {
+        if (!(alpha > 0.0F) || !Float.isFinite(lineScale)) {
+            return false;
         }
 
-        return false;
+        var pose = graphics.pose();
+        pose.pushMatrix().translate(systemOffset.x, systemOffset.y);
+        Graphics.ColoredQuads orbit = new Graphics.ColoredQuads(graphics);
+        for (int i = 0; i < 90; i++) {
+            float start = i * Mth.TWO_PI / 90;
+            float end = (i + 1) * Mth.TWO_PI / 90;
+            orbit.line(lineScale * Mth.cos(start), lineScale * Mth.sin(start),
+                    lineScale * Mth.cos(end), lineScale * Mth.sin(end), 4.0F);
+        }
+        int opacity = (int) (255.0F * alpha / 1.4F);
+        orbit.submit(count % 2 == 0 ? ARGB.color(opacity, 0, 109, 182) : ARGB.color(opacity, 54, 145, 182));
+        pose.popMatrix();
+        return true;
     }
 }

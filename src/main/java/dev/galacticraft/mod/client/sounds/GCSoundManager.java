@@ -60,7 +60,7 @@ public class GCSoundManager implements SoundCallback {
     public <T extends MachineSound> void play(T soundInstance) {
         if (this.activeSounds.contains(soundInstance)) return;
         BlockEntity entity = soundInstance.machine;
-        if (entity.getLevel().isClientSide) {
+        if (entity.getLevel().isClientSide()) {
             client.getSoundManager().play(soundInstance);
             this.activeSounds.add(soundInstance);
         }

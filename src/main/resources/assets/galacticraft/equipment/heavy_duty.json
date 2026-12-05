@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "galacticraft:heavy_duty"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "galacticraft:heavy_duty"
+      }
+    ]
+  }
+}

@@ -22,7 +22,6 @@
 
 package dev.galacticraft.mod.screen;
 
-import com.mojang.datafixers.util.Pair;
 import dev.galacticraft.api.component.GCDataComponents;
 import dev.galacticraft.api.inventory.MirroredSlot;
 import dev.galacticraft.api.rocket.RocketData;
@@ -37,23 +36,20 @@ import dev.galacticraft.mod.machine.storage.VariableSizedContainer;
 import dev.galacticraft.mod.recipe.RocketRecipe;
 import dev.galacticraft.mod.tag.GCItemTags;
 import dev.galacticraft.mod.world.inventory.RocketResultSlot;
-import io.netty.buffer.ByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
-import net.minecraft.world.ContainerListener;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.EitherHolder;
+import dev.galacticraft.api.rocket.RocketPartReference;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.block.TntBlock;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -65,9 +61,9 @@ import java.util.function.Predicate;
 
 import static dev.galacticraft.mod.Constant.RocketWorkbench.*;
 
-public class RocketWorkbenchMenu extends AbstractContainerMenu implements VariableSizedContainer.Listener, ContainerListener {
+public class RocketWorkbenchMenu extends AbstractContainerMenu implements VariableSizedContainer.Listener {
     public final RocketWorkbenchBlockEntity workbench;
-    public RecipeHolder<RocketRecipe> recipe;
+    public final RocketRecipe recipe;
     protected int recipeSize;
 
     public final Inventory playerInventory;
@@ -84,30 +80,29 @@ public class RocketWorkbenchMenu extends AbstractContainerMenu implements Variab
     private List<Slot> finSlots;
     private Slot engineSlot;
 
-    public RocketWorkbenchMenu(int syncId, RocketWorkbenchBlockEntity workbench, Inventory playerInventory) {
+    public RocketWorkbenchMenu(int syncId, RocketWorkbenchBlockEntity workbench, Inventory playerInventory, RocketRecipe recipe) {
         super(GCMenuTypes.ROCKET_WORKBENCH, syncId);
         this.playerInventory = playerInventory;
 
         this.workbench = workbench;
 
-        // Add client-side listeners via RocketWorkbenchScreen
+        this.recipe = recipe;
+        this.recipeSize = recipe.getIngredients().size();
+        this.workbench.resizeInventory(this.recipeSize);
+        this.addSlots();
+
         if (this.workbench.getLevel() instanceof ServerLevel) {
             this.workbench.ingredients.addListener(this);
-            this.workbench.chests.addListener(this);
+            this.onItemChanged();
         }
-
-        this.recipe = (RecipeHolder<RocketRecipe>) playerInventory.player.level().getRecipeManager().byKey(Constant.id("rocket/rocket")).get();
-        this.recipeSize = this.recipe.value().getIngredients().size();
-        this.addSlots();
-        this.workbench.resizeInventory(this.recipeSize);
     }
 
     public RocketWorkbenchMenu(int syncId, Inventory playerInventory, OpeningData data) {
-        this(syncId, (RocketWorkbenchBlockEntity) playerInventory.player.level().getBlockEntity(data.pos), playerInventory);
+        this(syncId, (RocketWorkbenchBlockEntity) playerInventory.player.level().getBlockEntity(data.pos()), playerInventory, data.recipe());
     }
 
     protected void addSlots() {
-        RocketRecipe recipe = this.recipe.value();
+        RocketRecipe recipe = this.recipe;
 
         this.bodySlots = new ArrayList<>();
         this.boosterSlots = new ArrayList<>();
@@ -125,7 +120,7 @@ public class RocketWorkbenchMenu extends AbstractContainerMenu implements Variab
                     break;
                 }
                 case BOOSTER: {
-                    this.boosterSlots.add(this.addSlot(new FilteredSlot(this.workbench.ingredients, nextSlot, data.x(), data.y(), recipe.boosters()).withBackground(Constant.SlotSprite.ROCKET_BOOSTER)));
+                    this.boosterSlots.add(this.addSlot(new FilteredSlot(this.workbench.ingredients, nextSlot, data.x(), data.y(), recipe.boosters().orElseThrow()).withBackground(Constant.SlotSprite.ROCKET_BOOSTER)));
                     break;
                 }
                 case FIN: {
@@ -168,12 +163,11 @@ public class RocketWorkbenchMenu extends AbstractContainerMenu implements Variab
         // Remove client-side listeners via RocketWorkbenchScreen
         if (this.workbench.getLevel() instanceof ServerLevel) {
             this.workbench.ingredients.removeListener(this);
-            this.workbench.chests.removeListener(this);
         }
     }
 
     protected boolean isIngredient(ItemStack stack) {
-        return this.recipe.value().getIngredients().stream().distinct().anyMatch(ingredient -> ingredient.test(stack));
+        return this.recipe.getIngredients().stream().distinct().anyMatch(ingredient -> ingredient.test(stack));
     }
 
     protected boolean isWorkbenchInventory(int slotIndex) {
@@ -221,14 +215,14 @@ public class RocketWorkbenchMenu extends AbstractContainerMenu implements Variab
     private RocketData withWorkbenchUpgrade(RocketData base) {
         ItemStack upgradeStack = this.workbench.chests.getItem(0);
 
-        Optional<EitherHolder<RocketUpgrade<?, ?>>> upgrade = Optional.empty();
+        Optional<RocketPartReference<RocketUpgrade<?, ?>>> upgrade = Optional.empty();
         Optional<RocketUpgradeData> upgradeData = Optional.empty();
 
         if (upgradeStack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof TntBlock tntBlock) {
-            upgrade = Optional.of(new EitherHolder<>(GCRocketParts.EXPLOSIVE_UPGRADE));
+            upgrade = Optional.of(new RocketPartReference<>(GCRocketParts.EXPLOSIVE_UPGRADE));
             upgradeData = Optional.of(new ExplosiveRocketData(BuiltInRegistries.BLOCK.getKey(tntBlock)));
         } else if (upgradeStack.is(GCItemTags.ROCKET_STORAGE_UPGRADE_ITEMS)) {
-            upgrade = Optional.of(new EitherHolder<>(GCRocketParts.STORAGE_UPGRADE));
+            upgrade = Optional.of(new RocketPartReference<>(GCRocketParts.STORAGE_UPGRADE));
         }
 
         return new RocketData(
@@ -244,7 +238,7 @@ public class RocketWorkbenchMenu extends AbstractContainerMenu implements Variab
     }
 
     public RocketData previewRocket() {
-        RocketData data = this.recipe.value().result().getOrDefault(GCDataComponents.ROCKET_DATA, RocketPrefabs.TIER_1);
+        RocketData data = this.recipe.result().getOrDefault(GCDataComponents.ROCKET_DATA, RocketPrefabs.TIER_1);
         RocketData withParts = new RocketData(
                 this.coneComplete ? data.cone() : Optional.empty(),
                 this.bodyComplete ? data.body() : Optional.empty(),
@@ -270,8 +264,8 @@ public class RocketWorkbenchMenu extends AbstractContainerMenu implements Variab
 
     @Override
     public void onItemChanged() {
-        if (this.recipe.value().matches(this.workbench.ingredients.asInput(), this.workbench.getLevel())) {
-            ItemStack output = this.recipe.value().result().copy();
+        if (this.recipe.matches(this.workbench.ingredients.asInput(), this.workbench.getLevel())) {
+            ItemStack output = this.recipe.result().copy();
 
             RocketData base = output.getOrDefault(GCDataComponents.ROCKET_DATA, RocketPrefabs.TIER_1);
             RocketData upgraded = this.withWorkbenchUpgrade(base);
@@ -289,14 +283,9 @@ public class RocketWorkbenchMenu extends AbstractContainerMenu implements Variab
         this.engineComplete = this.engineSlot.hasItem();
     }
 
-    @Override
-    public void containerChanged(Container sender) {
-        this.onItemChanged();
-    }
-
     private static class FilteredSlot extends Slot {
         private final Predicate<ItemStack> filter;
-        private Pair<ResourceLocation, ResourceLocation> background;
+        private Identifier background;
 
         public FilteredSlot(Container container, int slot, int x, int y, Predicate<ItemStack> filter) {
             super(container, slot, x, y);
@@ -314,12 +303,12 @@ public class RocketWorkbenchMenu extends AbstractContainerMenu implements Variab
         }
 
         @Override
-        public @Nullable Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
+        public @Nullable Identifier getNoItemIcon() {
             return this.background;
         }
 
-        public FilteredSlot withBackground(ResourceLocation background) {
-            this.background = Pair.of(InventoryMenu.BLOCK_ATLAS, background);
+        public FilteredSlot withBackground(Identifier background) {
+            this.background = background;
             return this;
         }
     }
@@ -330,7 +319,11 @@ public class RocketWorkbenchMenu extends AbstractContainerMenu implements Variab
         }
     }
 
-    public record OpeningData(BlockPos pos) {
-        public static final StreamCodec<ByteBuf, OpeningData> CODEC = BlockPos.STREAM_CODEC.map(OpeningData::new, OpeningData::pos);
+    public record OpeningData(BlockPos pos, RocketRecipe recipe) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, OpeningData> CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, OpeningData::pos,
+                RocketRecipe.Serializer.STREAM_CODEC, OpeningData::recipe,
+                OpeningData::new
+        );
     }
 }

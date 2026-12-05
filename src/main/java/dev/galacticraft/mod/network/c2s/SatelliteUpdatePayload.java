@@ -33,7 +33,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 public record SatelliteUpdatePayload(SatelliteConfig config) implements C2SPayload {
@@ -42,13 +42,13 @@ public record SatelliteUpdatePayload(SatelliteConfig config) implements C2SPaylo
             p -> p.config,
             SatelliteUpdatePayload::new);
 
-    public static final ResourceLocation ID = Constant.id("satellite_update");
+    public static final Identifier ID = Constant.id("satellite_update");
     public static final Type<SatelliteUpdatePayload> TYPE = new Type<>(ID);
 
     @Override
     public void handle(ServerPlayNetworking.@NotNull Context context) {
         ((SatelliteAccessor) context.server()).galacticraft$updateSatellite(new CelestialBody<>(SatelliteType.INSTANCE, this.config));
-        context.server().getPlayerList().broadcastAll(ServerPlayNetworking.createS2CPacket(new UpdateSatellitePayload(this.config)));
+        context.server().getPlayerList().broadcastAll(ServerPlayNetworking.createClientboundPacket(new UpdateSatellitePayload(this.config)));
     }
 
     @Override

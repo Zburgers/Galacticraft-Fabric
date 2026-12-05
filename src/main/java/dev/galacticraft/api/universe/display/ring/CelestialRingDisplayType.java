@@ -27,7 +27,7 @@ import com.mojang.serialization.MapCodec;
 import dev.galacticraft.api.universe.celestialbody.CelestialBody;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.joml.Vector3f;
 
 public abstract class CelestialRingDisplayType<C extends CelestialRingDisplayConfig> {
@@ -38,7 +38,7 @@ public abstract class CelestialRingDisplayType<C extends CelestialRingDisplayCon
     }
 
     @Environment(EnvType.CLIENT)
-    public abstract boolean render(CelestialBody<?, ?> body, GuiGraphics graphics, int count, Vector3f systemOffset, float lineScale, float alpha, double mouseX, double mouseY, float delta, C config);
+    public abstract boolean render(CelestialBody<?, ?> body, GuiGraphicsExtractor graphics, int count, Vector3f systemOffset, float lineScale, float alpha, double mouseX, double mouseY, float delta, C config);
 
     public MapCodec<CelestialRingDisplay<C, CelestialRingDisplayType<C>>> codec() {
         return this.codec;

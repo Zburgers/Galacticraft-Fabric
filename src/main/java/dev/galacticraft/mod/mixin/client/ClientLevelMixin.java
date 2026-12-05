@@ -23,11 +23,13 @@
 package dev.galacticraft.mod.mixin.client;
 
 import dev.galacticraft.mod.accessor.GCLevelAccessor;
+import dev.galacticraft.mod.client.render.dimension.VenusDimensionEffects;
+import dev.galacticraft.mod.world.dimension.GCDimensions;
+import net.minecraft.client.Minecraft;
 import dev.galacticraft.mod.misc.footprint.FootprintManager;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -39,9 +41,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ClientLevelMixin implements GCLevelAccessor {
     private final @Unique FootprintManager footprintManager = new FootprintManager();
 
-    @Inject(method = "tickTime", at = @At("RETURN"))
-    private void update(CallbackInfo ci) {
-        ((Level) (Object) this).updateSkyBrightness();
+    @Inject(method = "tickWeatherEffects", at = @At("HEAD"), cancellable = true)
+    private void galacticraft$tickAcidRain(CallbackInfo ci) {
+        var level = (ClientLevel) (Object) this;
+        if (level.dimension().equals(GCDimensions.VENUS)) {
+            VenusDimensionEffects.INSTANCE.tickRain(level, Minecraft.getInstance().gameRenderer.mainCamera(), level.getGameTime());
+            ci.cancel();
+        }
     }
 
     @Override

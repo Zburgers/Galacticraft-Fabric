@@ -22,10 +22,10 @@
 
 package dev.galacticraft.impl.internal.accessor;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public interface AdvancementRewardsAccessor {
-    void setRocketPartRecipeRewards(@NotNull ResourceLocation @Nullable [] recipes);
+    void setRocketPartRecipeRewards(@NotNull Identifier @Nullable [] recipes);
 }

@@ -38,7 +38,7 @@ public sealed interface RocketPart<C extends RocketPartConfig, T extends RocketP
     }
 
     static <C extends RocketPartConfig, T extends RocketPartType<? extends C>, P extends RocketPart<? extends C, ? extends T>> @NotNull String getKey(ResourceKey<? extends P> key) {
-        return key.registry().getPath() + '.' + key.location().getNamespace() + '.' + key.location().getPath();
+        return key.registry().getPath() + '.' + key.identifier().getNamespace() + '.' + key.identifier().getPath();
     }
 
     @NotNull C config();

@@ -27,12 +27,12 @@ import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.screen.GCPetInventoryMenu;
 import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Inventory;
@@ -42,12 +42,12 @@ import org.jetbrains.annotations.NotNull;
 
 public record OpenPetInventoryPayload(int petId) implements C2SPayload {
     public static final StreamCodec<ByteBuf, OpenPetInventoryPayload> STREAM_CODEC = ByteBufCodecs.INT.map(OpenPetInventoryPayload::new, p -> p.petId);
-    public static final ResourceLocation ID = Constant.id("open_pet_inventory");
+    public static final Identifier ID = Constant.id("open_pet_inventory");
     public static final Type<OpenPetInventoryPayload> TYPE = new Type<>(ID);
 
     @Override
     public void handle(ServerPlayNetworking.@NotNull Context context) {
-        context.player().openMenu(new ExtendedScreenHandlerFactory<>() {
+        context.player().openMenu(new ExtendedMenuProvider<>() {
             @Override
             public Integer getScreenOpeningData(ServerPlayer player) {
                 return petId;

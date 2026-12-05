@@ -42,7 +42,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -52,7 +52,7 @@ import org.jetbrains.annotations.Nullable;
 
 public class RocketWorkbench extends BaseEntityBlock {
     public static final MapCodec<RocketWorkbench> CODEC = simpleCodec(RocketWorkbench::new);
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
     private static final VoxelShape BASE = Block.box(0, 0, 0, 16, 16, 16);
     private static final VoxelShape TOP = Block.box(2, 16, 2, 14, 20, 14);
     private static final VoxelShape SHAPE = Shapes.or(BASE, TOP);
@@ -95,7 +95,7 @@ public class RocketWorkbench extends BaseEntityBlock {
 
     @Override
     protected @NotNull InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         } else {
             BlockEntity entity = level.getBlockEntity(pos);
@@ -110,18 +110,6 @@ public class RocketWorkbench extends BaseEntityBlock {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext blockPlaceContext) {
         return this.defaultBlockState().setValue(FACING, blockPlaceContext.getHorizontalDirection());
-    }
-
-    @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (state.getBlock() != newState.getBlock()) {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof RocketWorkbenchBlockEntity workbench) {
-                Containers.dropContents(level, pos, workbench.ingredients);
-                Containers.dropContents(level, pos, workbench.chests);
-            }
-            super.onRemove(state, level, pos, newState, moved);
-        }
     }
 
     @Nullable

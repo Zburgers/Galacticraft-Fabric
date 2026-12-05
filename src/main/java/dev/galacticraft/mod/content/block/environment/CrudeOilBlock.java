@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.content.block.environment;
 
+import net.minecraft.world.entity.InsideBlockEffectApplier;
 import dev.galacticraft.mod.tag.GCFluidTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -40,7 +41,7 @@ public class CrudeOilBlock extends LiquidBlock {
     }
 
     @Override
-    public void entityInside(BlockState blockState, Level world, BlockPos blockPos, Entity entity) {
+    public void entityInside(BlockState blockState, Level world, BlockPos blockPos, Entity entity, InsideBlockEffectApplier effects, boolean precise) {
         if (world.getBlockState(entity.blockPosition().offset(0, (int) Math.floor(entity.getEyeHeight(entity.getPose())), 0)).getFluidState().getType().is(GCFluidTags.OIL)) {
             if (entity instanceof LivingEntity living) {
                 if (living instanceof Player player) {

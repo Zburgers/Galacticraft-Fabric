@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.content.block.environment;
 
+import dev.galacticraft.mod.api.block.BlockItemTooltip;
 import dev.galacticraft.mod.util.TooltipUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -31,7 +32,7 @@ import net.minecraft.world.level.block.LanternBlock;
 
 import java.util.List;
 
-public class GlowstoneLanternBlock extends LanternBlock {
+public class GlowstoneLanternBlock extends LanternBlock implements BlockItemTooltip {
     public GlowstoneLanternBlock(Properties settings) {
         super(settings);
     }
@@ -39,6 +40,5 @@ public class GlowstoneLanternBlock extends LanternBlock {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag options) {
         TooltipUtil.appendLshiftTooltip(this.getDescriptionId() + ".description", tooltip);
-        super.appendHoverText(stack, context, tooltip, options);
     }
 }

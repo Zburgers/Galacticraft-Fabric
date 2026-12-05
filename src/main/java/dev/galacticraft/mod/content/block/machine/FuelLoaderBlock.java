@@ -22,6 +22,9 @@
 
 package dev.galacticraft.mod.content.block.machine;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import com.mojang.serialization.MapCodec;
 import dev.galacticraft.machinelib.api.block.MachineBlock;
 import dev.galacticraft.machinelib.api.block.entity.MachineBlockEntity;
@@ -67,15 +70,11 @@ public class FuelLoaderBlock extends MachineBlock {
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean notify) {
-        super.neighborChanged(state, level, pos, block, fromPos, notify);
-    }
-
-    @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState newState, LevelAccessor world, BlockPos pos, BlockPos posFrom) {
-        if (direction != Direction.UP && direction != Direction.DOWN && newState.getBlock() instanceof AbstractLaunchPad) {
-            ((FuelLoaderBlockEntity) world.getBlockEntity(pos)).updateConnections(direction);
+    public BlockState updateShape(BlockState state, LevelReader world, ScheduledTickAccess ticks, BlockPos pos,
+                                    Direction direction, BlockPos posFrom, BlockState newState, RandomSource random) {
+        if (direction.getAxis().isHorizontal() && world.getBlockEntity(pos) instanceof FuelLoaderBlockEntity loader) {
+            loader.updateConnections(direction);
         }
-        return super.updateShape(state, direction, newState, world, pos, posFrom);
+        return super.updateShape(state, world, ticks, pos, direction, posFrom, newState, random);
     }
 }

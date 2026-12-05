@@ -27,61 +27,49 @@ import dev.galacticraft.mod.api.block.entity.Connected;
 import dev.galacticraft.mod.content.block.entity.networked.GlassFluidPipeBlockEntity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.renderer.v1.RendererAccess;
-import net.fabricmc.fabric.api.renderer.v1.material.BlendMode;
-import net.fabricmc.fabric.api.renderer.v1.material.RenderMaterial;
-import net.fabricmc.fabric.api.renderer.v1.mesh.Mesh;
-import net.fabricmc.fabric.api.renderer.v1.mesh.MeshBuilder;
-import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView;
-import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
-import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
+import net.fabricmc.fabric.api.client.renderer.v1.Renderer;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.Mesh;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableMesh;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 import net.fabricmc.fabric.api.transfer.v1.client.fluid.FluidVariantRendering;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.Material;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.function.Supplier;
 
 @Environment(EnvType.CLIENT)
-public class PipeBakedModel implements BakedModel {
+public class PipeBakedModel implements BlockStateModel {
     private static final float EDGE_FACE_DEPTH = 0.001f;
     /**
      * How far the fluid stays inside the glass: half a pixel, so it is 3 pixels thick in a 4 pixel pipe.
      */
     private static final float FLUID_INSET = 0.5f / 16.0f;
 
-    private final TextureAtlasSprite sprite;
-    /**
-     * Translucent, also for pipes that render the glass as cutout.
-     */
-    private final RenderMaterial fluidMaterial = RendererAccess.INSTANCE.getRenderer().materialFinder().blendMode(BlendMode.TRANSLUCENT).find();
+    private final Material.Baked sprite;
     private final Map<Direction, Mesh> meshes;
     private final float radius;
 
-    public PipeBakedModel(Function<Material, TextureAtlasSprite> textureGetter, ResourceLocation texture, float radius) {
-        this.sprite = textureGetter.apply(new Material(InventoryMenu.BLOCK_ATLAS, texture));
+    public PipeBakedModel(Material.Baked sprite, float radius) {
+        this.sprite = sprite;
         this.meshes = new EnumMap<>(Direction.class);
         this.radius = radius;
 
@@ -91,8 +79,8 @@ public class PipeBakedModel implements BakedModel {
         float centerEnd = this.centerEnd();
         float crossSectionWidth = this.crossSectionWidth();
 
-        MeshBuilder meshBuilder = RendererAccess.INSTANCE.getRenderer().meshBuilder();
-        QuadEmitter emitter = meshBuilder.getEmitter();
+        MutableMesh meshBuilder = Renderer.get().mutableMesh();
+        QuadEmitter emitter = meshBuilder.emitter();
 
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             emitter
@@ -101,10 +89,11 @@ public class PipeBakedModel implements BakedModel {
                     .uv(1, 0, 16)
                     .uv(2, crossSectionWidth, 16)
                     .uv(3, crossSectionWidth, centerEnd)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                    .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                     .color(-1, -1, -1, -1).emit();
         }
-        this.meshes.put(Direction.DOWN, meshBuilder.build());
+        this.meshes.put(Direction.DOWN, meshBuilder.immutableCopy());
+        meshBuilder.clear();
 
         for (Direction direction : Direction.Plane.HORIZONTAL) {
             emitter
@@ -113,10 +102,11 @@ public class PipeBakedModel implements BakedModel {
                     .uv(1, 0, centerStart)
                     .uv(2, crossSectionWidth, centerStart)
                     .uv(3, crossSectionWidth, 0)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                    .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                     .color(-1, -1, -1, -1).emit();
         }
-        this.meshes.put(Direction.UP, meshBuilder.build());
+        this.meshes.put(Direction.UP, meshBuilder.immutableCopy());
+        meshBuilder.clear();
 
         emitter
                 .square(Direction.WEST, 0, min, min, max, min)
@@ -124,7 +114,7 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, crossSectionWidth, 0)
                 .uv(2, crossSectionWidth, centerStart)
                 .uv(3, 0, centerStart)
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
         emitter
                 .square(Direction.UP, min, max, max, 1.0f, min)
@@ -132,7 +122,7 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, 0, centerStart)
                 .uv(2, crossSectionWidth, centerStart)
                 .uv(3, crossSectionWidth, 0)
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
         emitter
                 .square(Direction.EAST, max, min, 1.0f, max, min)
@@ -140,7 +130,7 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, crossSectionWidth, centerEnd)
                 .uv(2, crossSectionWidth, 16)
                 .uv(3, 0, 16)
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
         emitter
                 .square(Direction.DOWN, min, 0.0f, max, min, min)
@@ -148,9 +138,10 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, 0, 16)
                 .uv(2, crossSectionWidth, 16)
                 .uv(3, crossSectionWidth, centerEnd)
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
-        this.meshes.put(Direction.NORTH, meshBuilder.build());
+        this.meshes.put(Direction.NORTH, meshBuilder.immutableCopy());
+        meshBuilder.clear();
 
         emitter
                 .square(Direction.WEST, max, min, 1.0f, max, min)
@@ -158,7 +149,7 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, crossSectionWidth, centerEnd)
                 .uv(2, crossSectionWidth, 16)
                 .uv(3, 0, 16)
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
         emitter
                 .square(Direction.EAST, 0, min, min, max, min)
@@ -166,7 +157,7 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, crossSectionWidth, 0)
                 .uv(2, crossSectionWidth, centerStart)
                 .uv(3, 0, centerStart)
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
         emitter
                 .square(Direction.UP, min, 0.0f, max, min, min)
@@ -174,7 +165,7 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, 0, 16)
                 .uv(2, crossSectionWidth, 16)
                 .uv(3, crossSectionWidth, centerEnd)
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
         emitter
                 .square(Direction.DOWN, min, max, max, 1.0f, min)
@@ -182,9 +173,10 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, 0, centerStart)
                 .uv(2, crossSectionWidth, centerStart)
                 .uv(3, crossSectionWidth, 0)
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
-        this.meshes.put(Direction.SOUTH, meshBuilder.build());
+        this.meshes.put(Direction.SOUTH, meshBuilder.immutableCopy());
+        meshBuilder.clear();
 
         emitter
                 .square(Direction.NORTH, 0, min, min, max, min)
@@ -192,7 +184,7 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, crossSectionWidth, 0)
                 .uv(2, crossSectionWidth, centerStart)
                 .uv(3, 0, centerStart)
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
         emitter
                 .square(Direction.SOUTH, max, min, 1.0f, max, min)
@@ -200,7 +192,7 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, crossSectionWidth, centerEnd)
                 .uv(2, crossSectionWidth, 16)
                 .uv(3, 0, 16)
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
         emitter
                 .square(Direction.UP, max, min, 1.0f, max, min)
@@ -208,7 +200,7 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, 0, centerEnd)
                 .uv(2, 0, 16)
                 .uv(3, crossSectionWidth, 16)
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
         emitter
                 .square(Direction.DOWN, max, min, 1.0f, max, min)
@@ -216,9 +208,10 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, 0, centerEnd)
                 .uv(2, 0, 16)
                 .uv(3, crossSectionWidth, 16)
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
-        this.meshes.put(Direction.EAST, meshBuilder.build());
+        this.meshes.put(Direction.EAST, meshBuilder.immutableCopy());
+        meshBuilder.clear();
 
         emitter
                 .square(Direction.NORTH, max, min, 1.0f, max, min)
@@ -226,7 +219,7 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, crossSectionWidth, centerEnd)
                 .uv(2, crossSectionWidth, 16)
                 .uv(3, 0, 16)
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
         emitter
                 .square(Direction.SOUTH, 0, min, min, max, min)
@@ -234,7 +227,7 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, crossSectionWidth, 0)
                 .uv(2, crossSectionWidth, centerStart)
                 .uv(3, 0, centerStart)
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
         emitter
                 .square(Direction.UP, 0, min, min, max, min)
@@ -242,7 +235,7 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, 0, 0)
                 .uv(2, 0, centerStart)
                 .uv(3, crossSectionWidth, centerStart)
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
         emitter
                 .square(Direction.DOWN, 0, min, min, max, min)
@@ -250,19 +243,14 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, 0, 0)
                 .uv(2, 0, centerStart)
                 .uv(3, crossSectionWidth, centerStart)
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
-        this.meshes.put(Direction.WEST, meshBuilder.build());
+        this.meshes.put(Direction.WEST, meshBuilder.immutableCopy());
+        meshBuilder.clear();
     }
 
     @Override
-    public boolean isVanillaAdapter() {
-        return false;
-    }
-
-    @Override
-    public void emitBlockQuads(BlockAndTintGetter getter, BlockState blockState, BlockPos blockPos, Supplier<RandomSource> randomSupplier, RenderContext context) {
-        var emitter = context.getEmitter();
+    public void emitQuads(QuadEmitter emitter, BlockAndTintGetter getter, BlockPos blockPos, BlockState blockState, RandomSource random, Predicate<Direction> cull) {
 
         if (getter.getBlockEntity(blockPos) instanceof Connected pipe) {
             for (Direction direction : Direction.values()) {
@@ -289,14 +277,14 @@ public class PipeBakedModel implements BakedModel {
         FluidVariant fluid = pipe.getDisplayedFluid();
         if (fluid.isBlank()) return;
 
-        TextureAtlasSprite fluidSprite = FluidVariantRendering.getSprite(fluid);
-        if (fluidSprite == null) {
+        var fluidModels = Minecraft.getInstance().getModelManager().getFluidStateModelSet();
+        TextureAtlasSprite fluidSprite = fluidModels.get(fluid.getFluid().defaultFluidState()).stillMaterial().sprite();
+        if (fluidSprite.contents().name().equals(MissingTextureAtlasSprite.getLocation())) {
             // Like MachineLib, show fluids without a texture as tinted water
-            fluidSprite = FluidVariantRendering.getSprite(FluidVariant.of(Fluids.WATER));
-            if (fluidSprite == null) return;
+            fluidSprite = fluidModels.get(Fluids.WATER.defaultFluidState()).stillMaterial().sprite();
         }
         // Fluid colors don't always include alpha, the transparency comes from the texture
-        int color = FastColor.ARGB32.opaque(FluidVariantRendering.getColor(fluid, getter, blockPos));
+        int color = ARGB.opaque(FluidVariantRendering.getColor(fluid, getter, blockPos));
 
         float min = 0.5f - this.radius + FLUID_INSET;
         float max = 0.5f + this.radius - FLUID_INSET;
@@ -354,7 +342,7 @@ public class PipeBakedModel implements BakedModel {
             case EAST -> emitter.pos(0, x1, y1, z1).uv(0, u1, v0).pos(1, x1, y0, z1).uv(1, u1, v1)
                     .pos(2, x1, y0, z0).uv(2, u0, v1).pos(3, x1, y1, z0).uv(3, u0, v0);
         }
-        emitter.nominalFace(face).material(this.fluidMaterial).color(color, color, color, color).emit();
+        emitter.nominalFace(face).chunkLayer(ChunkSectionLayer.TRANSLUCENT).color(color, color, color, color).emit();
     }
 
     private void renderReducerCap(BlockAndTintGetter getter, BlockPos blockPos, Direction direction, QuadEmitter emitter) {
@@ -386,7 +374,7 @@ public class PipeBakedModel implements BakedModel {
                 .uv(1, this.capU(minX), this.capV(maxY))
                 .uv(2, this.capU(maxX), this.capV(maxY))
                 .uv(3, this.capU(maxX), this.capV(minY))
-                .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                 .color(-1, -1, -1, -1).emit();
     }
 
@@ -411,61 +399,16 @@ public class PipeBakedModel implements BakedModel {
     }
 
     @Override
-    public void emitItemQuads(ItemStack itemStack, Supplier<RandomSource> randomSupplier, RenderContext context) {
+    public void collectParts(RandomSource random, List<BlockStateModelPart> output) {
     }
 
     @Override
-    public @NotNull List<BakedQuad> getQuads(@Nullable BlockState blockState, @Nullable Direction direction, RandomSource random) {
-        return Collections.emptyList();
-    }
-
-    @Override
-    public boolean useAmbientOcclusion() {
-        return true;
-    }
-
-    @Override
-    public boolean isGui3d() {
-        return true;
-    }
-
-    @Override
-    public boolean usesBlockLight() {
-        return true;
-    }
-
-    @Override
-    public boolean isCustomRenderer() {
-        return false;
-    }
-
-    @Override
-    public @NotNull TextureAtlasSprite getParticleIcon() {
+    public Material.Baked particleMaterial() {
         return this.sprite;
     }
 
     @Override
-    public @NotNull ItemTransforms getTransforms() {
-        return ItemTransforms.NO_TRANSFORMS;
-    }
-
-    @Override
-    public @NotNull ItemOverrides getOverrides() {
-        return ItemOverrides.EMPTY;
-    }
-
-    public enum ColorTransform implements RenderContext.QuadTransform {
-        INSTANCE;
-        private TextureAtlasSprite sprite = null;
-
-        public void setSprite(TextureAtlasSprite sprite) {
-            this.sprite = sprite;
-        }
-
-        @Override
-        public boolean transform(MutableQuadView quad) {
-            quad.spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV);
-            return true;
-        }
+    public int materialFlags() {
+        return BakedQuad.FLAG_TRANSLUCENT;
     }
 }

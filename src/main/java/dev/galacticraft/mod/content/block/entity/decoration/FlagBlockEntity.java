@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.block.entity.decoration;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.mod.content.GCBlockEntityTypes;
 import dev.galacticraft.mod.content.item.GCItems;
 import net.minecraft.core.BlockPos;
@@ -48,17 +50,17 @@ public class FlagBlockEntity extends BannerBlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag compound, HolderLookup.Provider registryLookup) {
-        super.saveAdditional(compound, registryLookup);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
 
-        compound.putFloat("yaw", this.yaw);
+        output.putFloat("yaw", this.yaw);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag compound, HolderLookup.Provider registryLookup) {
-        super.loadAdditional(compound, registryLookup);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
 
-        this.yaw = compound.getFloat("yaw");
+        this.yaw = input.getFloatOr("yaw", 0.0F);
     }
 
     public float getYaw() {

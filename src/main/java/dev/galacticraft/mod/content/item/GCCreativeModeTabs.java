@@ -30,8 +30,8 @@ import dev.galacticraft.mod.api.block.entity.PipeColor;
 import dev.galacticraft.mod.content.GCBlockRegistry;
 import dev.galacticraft.mod.content.GCFluids;
 import dev.galacticraft.mod.util.Translations;
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
-import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -42,7 +42,7 @@ import static dev.galacticraft.mod.content.GCBlocks.*;
 import static dev.galacticraft.mod.content.item.GCItems.*;
 
 public class GCCreativeModeTabs {
-    public static final CreativeModeTab BLOCKS_GROUP = FabricItemGroup
+    public static final CreativeModeTab BLOCKS_GROUP = FabricCreativeModeTab
             .builder()
             .icon(() -> new ItemStack(CHISELED_MOON_ROCK_BRICK))
             .title(Component.translatable(Translations.ItemGroup.BLOCKS))
@@ -279,7 +279,7 @@ public class GCCreativeModeTabs {
                 output.accept(CAVERNOUS_VINES);
             }).build();
 
-    public static final CreativeModeTab MACHINES_GROUP = FabricItemGroup
+    public static final CreativeModeTab MACHINES_GROUP = FabricCreativeModeTab
             .builder()
             .icon(() -> new ItemStack(COAL_GENERATOR))
             .title(Component.translatable(Translations.ItemGroup.MACHINES))
@@ -307,7 +307,7 @@ public class GCCreativeModeTabs {
                 output.accept(AIR_LOCK_CONTROLLER);
             }).build();
 
-    public static final CreativeModeTab ITEMS_GROUP = FabricItemGroup
+    public static final CreativeModeTab ITEMS_GROUP = FabricCreativeModeTab
             .builder()
             .icon(() -> new ItemStack(CANVAS))
             .title(Component.translatable(Translations.ItemGroup.ITEMS))
@@ -529,7 +529,7 @@ public class GCCreativeModeTabs {
             })
             .build();
 
-    public static final CreativeModeTab CANNED_FOOD_GROUP = FabricItemGroup
+    public static final CreativeModeTab CANNED_FOOD_GROUP = FabricCreativeModeTab
             .builder()
             .icon(() -> new ItemStack(GCItems.CANNED_FOOD))
             .title(Component.translatable(Translations.ItemGroup.CANNED_FOOD))
@@ -539,23 +539,23 @@ public class GCCreativeModeTabs {
             }).build();
 
     public static void registerSpawnEggs() {
-        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.SPAWN_EGGS).register(content -> {
-            content.addAfter(ItemStack.EMPTY, MOON_VILLAGER_SPAWN_EGG);
-            content.addAfter(ItemStack.EMPTY, EVOLVED_ZOMBIE_SPAWN_EGG);
-            content.addAfter(ItemStack.EMPTY, EVOLVED_CREEPER_SPAWN_EGG);
-            content.addAfter(ItemStack.EMPTY, EVOLVED_SKELETON_SPAWN_EGG);
-            content.addAfter(ItemStack.EMPTY, EVOLVED_SPIDER_SPAWN_EGG);
-            content.addAfter(ItemStack.EMPTY, EVOLVED_ENDERMAN_SPAWN_EGG);
-            content.addAfter(ItemStack.EMPTY, EVOLVED_WITCH_SPAWN_EGG);
-            content.addAfter(ItemStack.EMPTY, EVOLVED_PILLAGER_SPAWN_EGG);
-            content.addAfter(ItemStack.EMPTY, EVOLVED_EVOKER_SPAWN_EGG);
-            content.addAfter(ItemStack.EMPTY, EVOLVED_VINDICATOR_SPAWN_EGG);
-            content.addAfter(ItemStack.EMPTY, GAZER_SPAWN_EGG);
-            content.addAfter(ItemStack.EMPTY, RUMBLER_SPAWN_EGG);
-            content.addAfter(ItemStack.EMPTY, COMET_CUBE_SPAWN_EGG);
-            content.addAfter(ItemStack.EMPTY, OLI_GRUB_SPAWN_EGG);
-            content.addAfter(ItemStack.EMPTY, GREY_SPAWN_EGG);
-            content.addAfter(ItemStack.EMPTY, ARCH_GREY_SPAWN_EGG);
+        CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(content -> {
+            content.accept(MOON_VILLAGER_SPAWN_EGG);
+            content.accept(EVOLVED_ZOMBIE_SPAWN_EGG);
+            content.accept(EVOLVED_CREEPER_SPAWN_EGG);
+            content.accept(EVOLVED_SKELETON_SPAWN_EGG);
+            content.accept(EVOLVED_SPIDER_SPAWN_EGG);
+            content.accept(EVOLVED_ENDERMAN_SPAWN_EGG);
+            content.accept(EVOLVED_WITCH_SPAWN_EGG);
+            content.accept(EVOLVED_PILLAGER_SPAWN_EGG);
+            content.accept(EVOLVED_EVOKER_SPAWN_EGG);
+            content.accept(EVOLVED_VINDICATOR_SPAWN_EGG);
+            content.accept(GAZER_SPAWN_EGG);
+            content.accept(RUMBLER_SPAWN_EGG);
+            content.accept(COMET_CUBE_SPAWN_EGG);
+            content.accept(OLI_GRUB_SPAWN_EGG);
+            content.accept(GREY_SPAWN_EGG);
+            content.accept(ARCH_GREY_SPAWN_EGG);
         });
     }
 

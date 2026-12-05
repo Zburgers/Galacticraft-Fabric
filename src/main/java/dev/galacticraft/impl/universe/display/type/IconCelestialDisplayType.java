@@ -22,18 +22,16 @@
 
 package dev.galacticraft.impl.universe.display.type;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import net.minecraft.util.ARGB;
 import com.mojang.serialization.Codec;
 import dev.galacticraft.api.universe.display.CelestialDisplayType;
 import dev.galacticraft.impl.universe.display.config.IconCelestialDisplayConfig;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.client.util.Graphics;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 import org.joml.Vector4f;
-import org.lwjgl.opengl.GL32C;
 
 public class IconCelestialDisplayType extends CelestialDisplayType<IconCelestialDisplayConfig> {
     public static final IconCelestialDisplayType INSTANCE = new IconCelestialDisplayType(IconCelestialDisplayConfig.CODEC);
@@ -43,26 +41,24 @@ public class IconCelestialDisplayType extends CelestialDisplayType<IconCelestial
     }
 
     @Override
-    public Vector4f render(GuiGraphics graphics, int size, double mouseX, double mouseY, float delta, IconCelestialDisplayConfig config) {
+    public Vector4f render(GuiGraphicsExtractor graphics, int size, double mouseX, double mouseY, float delta, float alpha, IconCelestialDisplayConfig config) {
         float realSize = config.scale() * size;
-        AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(config.texture());
-        texture.bind();
-        int width = GlStateManager._getTexLevelParameter(GL32C.GL_TEXTURE_2D, 0, GL32C.GL_TEXTURE_WIDTH);
-        int height = GlStateManager._getTexLevelParameter(GL32C.GL_TEXTURE_2D, 0, GL32C.GL_TEXTURE_HEIGHT);
-        Graphics.blitCentered(graphics.pose().last().pose(), 0.0f, 0.0f, realSize, realSize, 0.0f, config.u(), config.v(), config.width(), config.height(), width, height, config.texture());
+        var texture = Minecraft.getInstance().getTextureManager().getTexture(config.texture()).getTexture();
+        int tint = ARGB.white(alpha);
+        Graphics.blitCentered(graphics, realSize, realSize, config.u(), config.v(), config.width(), config.height(),
+                texture.getWidth(0), texture.getHeight(0), config.texture(), tint);
 
         config.decoration().ifPresent(decoration -> {
             float decoSize = realSize / 3.0F;
-            float decoW = decoration.xScale() * decoSize;
-            float decoH = decoration.yScale() * decoSize;
-            Graphics.blitCentered(graphics.pose().last().pose(), 0.0f, 0.0f, decoW, decoH, 0.0f, decoration.u(), decoration.v(), decoration.width(), decoration.height(), 32, 32, decoration.texture());
+            Graphics.blitCentered(graphics, decoration.xScale() * decoSize, decoration.yScale() * decoSize,
+                    decoration.u(), decoration.v(), decoration.width(), decoration.height(), 32, 32, decoration.texture(), tint);
         });
 
         return new Vector4f(config.scale() * -size, config.scale() * -size, (config.scale() * size) * 2, (config.scale() * size) * 2);
     }
 
     @Override
-    public ResourceLocation rocketOverlay(IconCelestialDisplayConfig config) {
+    public Identifier rocketOverlay(IconCelestialDisplayConfig config) {
         return config.rocketOverlay().orElse(Constant.CelestialOverlay.EARTH);
     }
 }

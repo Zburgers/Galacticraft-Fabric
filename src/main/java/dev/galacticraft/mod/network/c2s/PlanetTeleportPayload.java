@@ -36,15 +36,15 @@ import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 
-public record PlanetTeleportPayload(ResourceLocation id) implements C2SPayload {
+public record PlanetTeleportPayload(Identifier id) implements C2SPayload {
     public static final StreamCodec<ByteBuf, PlanetTeleportPayload> STREAM_CODEC =
-            ResourceLocation.STREAM_CODEC.map(PlanetTeleportPayload::new, PlanetTeleportPayload::id);
+            Identifier.STREAM_CODEC.map(PlanetTeleportPayload::new, PlanetTeleportPayload::id);
 
-    public static final ResourceLocation ID = Constant.id("planet_teleport");
+    public static final Identifier ID = Constant.id("planet_teleport");
     public static final Type<PlanetTeleportPayload> TYPE = new Type<>(ID);
 
     @Override
@@ -65,9 +65,9 @@ public record PlanetTeleportPayload(ResourceLocation id) implements C2SPayload {
             return;
         }
 
-        Registry<CelestialBody<?, ?>> celestialBodies = context.server().registryAccess().registryOrThrow(AddonRegistries.CELESTIAL_BODY);
+        Registry<CelestialBody<?, ?>> celestialBodies = context.server().registryAccess().lookupOrThrow(AddonRegistries.CELESTIAL_BODY);
 
-        CelestialBody<?, ?> destination = celestialBodies.get(this.id);
+        CelestialBody<?, ?> destination = celestialBodies.getValue(this.id);
 
         if (destination == null) {
             Constant.LOGGER.warn(

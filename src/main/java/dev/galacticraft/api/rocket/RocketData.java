@@ -37,8 +37,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.FastColor;
-import net.minecraft.world.item.EitherHolder;
+import net.minecraft.util.ARGB;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -46,22 +45,22 @@ import org.jetbrains.annotations.Nullable;
 import java.util.Optional;
 
 public record RocketData(
-        Optional<EitherHolder<RocketCone<?, ?>>> cone,
-        Optional<EitherHolder<RocketBody<?, ?>>> body,
-        Optional<EitherHolder<RocketFin<?, ?>>> fin,
-        Optional<EitherHolder<RocketBooster<?, ?>>> booster,
-        Optional<EitherHolder<RocketEngine<?, ?>>> engine,
-        Optional<EitherHolder<RocketUpgrade<?, ?>>> upgrade,
+        Optional<RocketPartReference<RocketCone<?, ?>>> cone,
+        Optional<RocketPartReference<RocketBody<?, ?>>> body,
+        Optional<RocketPartReference<RocketFin<?, ?>>> fin,
+        Optional<RocketPartReference<RocketBooster<?, ?>>> booster,
+        Optional<RocketPartReference<RocketEngine<?, ?>>> engine,
+        Optional<RocketPartReference<RocketUpgrade<?, ?>>> upgrade,
         Optional<RocketUpgradeData> upgradeData,
         int color
 ) {
     public RocketData(
-            @Nullable EitherHolder<RocketCone<?, ?>> cone,
-            @Nullable EitherHolder<RocketBody<?, ?>> body,
-            @Nullable EitherHolder<RocketFin<?, ?>> fin,
-            @Nullable EitherHolder<RocketBooster<?, ?>> booster,
-            @Nullable EitherHolder<RocketEngine<?, ?>> engine,
-            @Nullable EitherHolder<RocketUpgrade<?, ?>> upgrade,
+            @Nullable RocketPartReference<RocketCone<?, ?>> cone,
+            @Nullable RocketPartReference<RocketBody<?, ?>> body,
+            @Nullable RocketPartReference<RocketFin<?, ?>> fin,
+            @Nullable RocketPartReference<RocketBooster<?, ?>> booster,
+            @Nullable RocketPartReference<RocketEngine<?, ?>> engine,
+            @Nullable RocketPartReference<RocketUpgrade<?, ?>> upgrade,
             @Nullable RocketUpgradeData upgradeData,
             int color
     ) {
@@ -140,12 +139,12 @@ public record RocketData(
     @Contract("_, _, _, _, _, _, _, _ -> new")
     static @NotNull RocketData create(
             int color,
-            @Nullable EitherHolder<RocketCone<?, ?>> cone,
-            @Nullable EitherHolder<RocketBody<?, ?>> body,
-            @Nullable EitherHolder<RocketFin<?, ?>> fin,
-            @Nullable EitherHolder<RocketBooster<?, ?>> booster,
-            @Nullable EitherHolder<RocketEngine<?, ?>> engine,
-            @Nullable EitherHolder<RocketUpgrade<?, ?>> upgrade,
+            @Nullable RocketPartReference<RocketCone<?, ?>> cone,
+            @Nullable RocketPartReference<RocketBody<?, ?>> body,
+            @Nullable RocketPartReference<RocketFin<?, ?>> fin,
+            @Nullable RocketPartReference<RocketBooster<?, ?>> booster,
+            @Nullable RocketPartReference<RocketEngine<?, ?>> engine,
+            @Nullable RocketPartReference<RocketUpgrade<?, ?>> upgrade,
             @Nullable RocketUpgradeData upgradeData
     ) {
         return new RocketData(
@@ -161,19 +160,19 @@ public record RocketData(
     }
 
     public int red() {
-        return FastColor.ARGB32.red(this.color());
+        return ARGB.red(this.color());
     }
 
     public int green() {
-        return FastColor.ARGB32.green(this.color());
+        return ARGB.green(this.color());
     }
 
     public int blue() {
-        return FastColor.ARGB32.blue(this.color());
+        return ARGB.blue(this.color());
     }
 
     public int alpha() {
-        return FastColor.ARGB32.alpha(this.color());
+        return ARGB.alpha(this.color());
     }
 
     public boolean isValid() {
@@ -218,15 +217,15 @@ public record RocketData(
         return this.upgradeData.isPresent() && clazz.isInstance(this.upgradeData.get());
     }
 
-    private static <T> Optional<EitherHolder<T>> maybeHolder(@Nullable Holder<T> holder) {
-        return holder == null ? Optional.empty() : Optional.of(new EitherHolder<>(holder));
+    private static <T> Optional<RocketPartReference<T>> maybeHolder(@Nullable Holder<T> holder) {
+        return holder == null ? Optional.empty() : Optional.of(new RocketPartReference<>(holder));
     }
 
-    private static <T> Optional<EitherHolder<T>> maybeHolder(@Nullable ResourceKey<T> key) {
-        return key == null ? Optional.empty() : Optional.of(new EitherHolder<>(key));
+    private static <T> Optional<RocketPartReference<T>> maybeHolder(@Nullable ResourceKey<T> key) {
+        return key == null ? Optional.empty() : Optional.of(new RocketPartReference<>(key));
     }
 
-    private static <T> @Nullable Holder<T> maybeGet(@NotNull HolderLookup.Provider lookup, Optional<EitherHolder<T>> holder) {
+    private static <T> @Nullable Holder<T> maybeGet(@NotNull HolderLookup.Provider lookup, Optional<RocketPartReference<T>> holder) {
         return holder.isPresent() ? holder.get().unwrap(lookup).orElse(null) : null;
     }
 

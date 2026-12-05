@@ -28,26 +28,26 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 
 public class GCPackets {
     public static void register() {
-        PayloadTypeRegistry.playS2C().register(BubbleSizePayload.TYPE, BubbleSizePayload.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(BubbleUpdatePayload.TYPE, BubbleUpdatePayload.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(FootprintPacket.TYPE, FootprintPacket.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(FootprintRemovedPacket.TYPE, FootprintRemovedPacket.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(OpenCelestialScreenPayload.TYPE, OpenCelestialScreenPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(ResetPerspectivePacket.TYPE, ResetPerspectivePacket.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(CapeAssignmentsPacket.TYPE, CapeAssignmentsPacket.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(BubbleSizePayload.TYPE, BubbleSizePayload.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(BubbleUpdatePayload.TYPE, BubbleUpdatePayload.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(FootprintPacket.TYPE, FootprintPacket.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(FootprintRemovedPacket.TYPE, FootprintRemovedPacket.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(OpenCelestialScreenPayload.TYPE, OpenCelestialScreenPayload.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(ResetPerspectivePacket.TYPE, ResetPerspectivePacket.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(CapeAssignmentsPacket.TYPE, CapeAssignmentsPacket.STREAM_CODEC);
 
-        PayloadTypeRegistry.playC2S().register(BubbleMaxPayload.TYPE, BubbleMaxPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(BubbleVisibilityPayload.TYPE, BubbleVisibilityPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(ControlEntityPayload.TYPE, ControlEntityPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(EjectCanPayload.TYPE, EjectCanPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(OpenGcInventoryPayload.TYPE, OpenGcInventoryPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(OpenPetInventoryPayload.TYPE, OpenPetInventoryPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(OpenRocketPayload.TYPE, OpenRocketPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(OxygenDetectorControlPayload.TYPE, OxygenDetectorControlPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(PlanetTeleportPayload.TYPE, PlanetTeleportPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(SatelliteCreationPayload.TYPE, SatelliteCreationPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(SatelliteUpdatePayload.TYPE, SatelliteUpdatePayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(CapeSelectionPayload.TYPE, CapeSelectionPayload.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(CreativeGcTransferItemPayload.TYPE, CreativeGcTransferItemPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(BubbleMaxPayload.TYPE, BubbleMaxPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(BubbleVisibilityPayload.TYPE, BubbleVisibilityPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(ControlEntityPayload.TYPE, ControlEntityPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(EjectCanPayload.TYPE, EjectCanPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(OpenGcInventoryPayload.TYPE, OpenGcInventoryPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(OpenPetInventoryPayload.TYPE, OpenPetInventoryPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(OpenRocketPayload.TYPE, OpenRocketPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(OxygenDetectorControlPayload.TYPE, OxygenDetectorControlPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(PlanetTeleportPayload.TYPE, PlanetTeleportPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(SatelliteCreationPayload.TYPE, SatelliteCreationPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(SatelliteUpdatePayload.TYPE, SatelliteUpdatePayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(CapeSelectionPayload.TYPE, CapeSelectionPayload.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(CreativeGcTransferItemPayload.TYPE, CreativeGcTransferItemPayload.STREAM_CODEC);
     }
 }

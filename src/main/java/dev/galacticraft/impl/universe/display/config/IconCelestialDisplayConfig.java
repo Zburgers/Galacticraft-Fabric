@@ -25,38 +25,38 @@ package dev.galacticraft.impl.universe.display.config;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.galacticraft.api.universe.display.CelestialDisplayConfig;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Optional;
 
-public record IconCelestialDisplayConfig(ResourceLocation texture, int u, int v, int width, int height, float scale, Optional<Decoration> decoration, Optional<ResourceLocation> rocketOverlay) implements CelestialDisplayConfig {
+public record IconCelestialDisplayConfig(Identifier texture, int u, int v, int width, int height, float scale, Optional<Decoration> decoration, Optional<Identifier> rocketOverlay) implements CelestialDisplayConfig {
     public static final Codec<IconCelestialDisplayConfig> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            ResourceLocation.CODEC.fieldOf("texture").forGetter(IconCelestialDisplayConfig::texture),
+            Identifier.CODEC.fieldOf("texture").forGetter(IconCelestialDisplayConfig::texture),
             Codec.INT.fieldOf("u").forGetter(IconCelestialDisplayConfig::u),
             Codec.INT.fieldOf("v").forGetter(IconCelestialDisplayConfig::v),
             Codec.INT.fieldOf("width").forGetter(IconCelestialDisplayConfig::width),
             Codec.INT.fieldOf("height").forGetter(IconCelestialDisplayConfig::height),
             Codec.FLOAT.fieldOf("scale").forGetter(IconCelestialDisplayConfig::scale),
             Decoration.CODEC.optionalFieldOf("decoration").forGetter(IconCelestialDisplayConfig::decoration),
-            ResourceLocation.CODEC.optionalFieldOf("rocket_overlay").forGetter(IconCelestialDisplayConfig::rocketOverlay)
+            Identifier.CODEC.optionalFieldOf("rocket_overlay").forGetter(IconCelestialDisplayConfig::rocketOverlay)
     ).apply(instance, IconCelestialDisplayConfig::new));
 
-    public IconCelestialDisplayConfig(ResourceLocation texture, int u, int v, int width, int height, float scale, Optional<Decoration> decoration) {
+    public IconCelestialDisplayConfig(Identifier texture, int u, int v, int width, int height, float scale, Optional<Decoration> decoration) {
         this(texture, u, v, width, height, scale, decoration, Optional.empty());
     }
 
-    public IconCelestialDisplayConfig(ResourceLocation texture, int u, int v, int width, int height, ResourceLocation rocketOverlay) {
+    public IconCelestialDisplayConfig(Identifier texture, int u, int v, int width, int height, Identifier rocketOverlay) {
         this(texture, u, v, width, height, 1, Optional.empty(), Optional.of(rocketOverlay));
     }
 
-    public IconCelestialDisplayConfig(ResourceLocation texture, int u, int v, int width, int height) {
+    public IconCelestialDisplayConfig(Identifier texture, int u, int v, int width, int height) {
         this(texture, u, v, width, height, 1, Optional.empty(), Optional.empty());
     }
 
-    public record Decoration(ResourceLocation texture, float xScale, float yScale, float widthScale, float heightScale,
+    public record Decoration(Identifier texture, float xScale, float yScale, float widthScale, float heightScale,
                              int u, int v, int width, int height) {
         public static final Codec<Decoration> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                ResourceLocation.CODEC.fieldOf("texture").forGetter(Decoration::texture),
+                Identifier.CODEC.fieldOf("texture").forGetter(Decoration::texture),
                 Codec.FLOAT.fieldOf("xScale").forGetter(Decoration::xScale),
                 Codec.FLOAT.fieldOf("yScale").forGetter(Decoration::yScale),
                 Codec.FLOAT.fieldOf("widthScale").forGetter(Decoration::widthScale),

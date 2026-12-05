@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.content.block.entity.machine;
 
+import dev.galacticraft.mod.util.CelestialTime;
 import com.mojang.datafixers.util.Pair;
 import dev.galacticraft.machinelib.api.block.entity.MachineBlockEntity;
 import dev.galacticraft.machinelib.api.filter.ResourceFilters;
@@ -39,7 +40,6 @@ import dev.galacticraft.mod.screen.SolarPanelMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
@@ -50,7 +50,7 @@ public class BasicSolarPanelBlockEntity extends AbstractSolarPanelBlockEntity {
                             .pos(8, 62)
                             .capacity(1)
                             .filter(ResourceFilters.CAN_INSERT_ENERGY)
-                            .icon(Pair.of(InventoryMenu.BLOCK_ATLAS, Constant.SlotSprite.ENERGY))
+                            .icon(Pair.of(Constant.SlotSprite.ATLAS, Constant.SlotSprite.ENERGY))
             ),
             MachineEnergyStorage.spec(
                     Galacticraft.CONFIG.machineEnergyStorageSize(),
@@ -75,7 +75,7 @@ public class BasicSolarPanelBlockEntity extends AbstractSolarPanelBlockEntity {
 
     @Override
     protected long calculateEnergyProduction(long time, double multiplier) {
-        double cos = Math.cos(this.level.getSunAngle(1.0f));
+        double cos = Math.cos(CelestialTime.sunAngle(this.level, 1.0f));
         if (cos <= 0) return 0;
         return (long) (Galacticraft.CONFIG.solarPanelEnergyProductionRate() * cos * multiplier);
     }

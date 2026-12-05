@@ -23,100 +23,54 @@
 package dev.galacticraft.mod.client.render.entity.feature;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.galacticraft.mod.Constant;
-import dev.galacticraft.mod.mixin.client.AnimalModelAgeableListModel;
-import net.minecraft.client.model.CatModel;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.model.WolfModel;
+import net.minecraft.client.model.animal.wolf.WolfModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.model.geom.PartNames;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.TamableAnimal;
-import net.minecraft.world.entity.animal.Cat;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.resources.Identifier;
 
-public class PetOxygenTanksRenderLayer<T extends TamableAnimal, M extends EntityModel<T>> extends RenderLayer<T, M> {
-    private static final ResourceLocation TEXTURE = Constant.id(Constant.GearTexture.OXYGEN_TANKS);
-    private final @Nullable ModelPart body;
-    private final @Nullable ModelPart tanks;
+public class PetOxygenTanksRenderLayer<S extends LivingEntityRenderState, M extends EntityModel<? super S>> extends RenderLayer<S, M> {
+    private static final Identifier TEXTURE = Constant.id(Constant.GearTexture.OXYGEN_TANKS);
+    private final ModelPart tanks;
 
-    public PetOxygenTanksRenderLayer(RenderLayerParent<T, M> context) {
+    public PetOxygenTanksRenderLayer(RenderLayerParent<S, M> context) {
         super(context);
+        boolean wolf = context.getModel() instanceof WolfModel;
         float x = -2.0F;
-        float y = 0.0F;
-        float z = 0.0F;
-        if (context.getModel() instanceof AnimalModelAgeableListModel model) {
-            this.body = model.callGetBodyParts().iterator().next();
-
-            if (context.getModel() instanceof WolfModel) {
-                y = -4.0F;
-                z = 3.0F;
-            } else if (context.getModel() instanceof CatModel) {
-                y = 4.0F;
-                z = -2.0F;
-            }
-        } else {
-            this.body = null;
-            this.tanks = null;
-            return;
-        }
-
+        float y = wolf ? -4.0F : 4.0F;
+        float z = wolf ? 3.0F : -2.0F;
         MeshDefinition meshDefinition = new MeshDefinition();
         PartDefinition partDefinition = meshDefinition.getRoot();
-        if (this.body != null) {
-            partDefinition.addOrReplaceChild(Constant.Item.SMALL_OXYGEN_TANK, CubeListBuilder.create().texOffs(0, 0).addBox(x, y, z, 4, 8, 4, CubeDeformation.NONE), PartPose.ZERO);
-            partDefinition.addOrReplaceChild(Constant.Item.MEDIUM_OXYGEN_TANK, CubeListBuilder.create().texOffs(16, 0).addBox(x, y, z, 4, 8, 4, CubeDeformation.NONE), PartPose.ZERO);
-            partDefinition.addOrReplaceChild(Constant.Item.LARGE_OXYGEN_TANK, CubeListBuilder.create().texOffs(0, 16).addBox(x, y, z, 4, 8, 4, CubeDeformation.NONE), PartPose.ZERO);
-            partDefinition.addOrReplaceChild(Constant.Item.INFINITE_OXYGEN_TANK, CubeListBuilder.create().texOffs(16, 16).addBox(x, y, z, 4, 8, 4, CubeDeformation.NONE), PartPose.ZERO);
-        }
-
-        this.tanks = partDefinition.bake(32, 32);
+        partDefinition.addOrReplaceChild(Constant.Item.SMALL_OXYGEN_TANK, CubeListBuilder.create().texOffs(0, 0).addBox(x, y, z, 4, 8, 4, CubeDeformation.NONE), PartPose.ZERO);
+        partDefinition.addOrReplaceChild(Constant.Item.MEDIUM_OXYGEN_TANK, CubeListBuilder.create().texOffs(16, 0).addBox(x, y, z, 4, 8, 4, CubeDeformation.NONE), PartPose.ZERO);
+        partDefinition.addOrReplaceChild(Constant.Item.LARGE_OXYGEN_TANK, CubeListBuilder.create().texOffs(0, 16).addBox(x, y, z, 4, 8, 4, CubeDeformation.NONE), PartPose.ZERO);
+        partDefinition.addOrReplaceChild(Constant.Item.INFINITE_OXYGEN_TANK, CubeListBuilder.create().texOffs(16, 16).addBox(x, y, z, 4, 8, 4, CubeDeformation.NONE), PartPose.ZERO);
+        this.tanks = LayerDefinition.create(meshDefinition, 32, 32).bakeRoot();
     }
 
     @Override
-    public void render(PoseStack matrices, MultiBufferSource vertexConsumers, int light, T entity, float limbAngle, float limbDistance, float tickDelta, float animationProgress, float headYaw, float headPitch) {
-        if (this.tanks == null) return;
-
-        VertexConsumer vertexConsumer = vertexConsumers.getBuffer(RenderType.entityCutoutNoCull(this.getTextureLocation(entity), true));
-
-        String tankSize = entity.galacticraft$tankSize(0);
-        ModelPart tank = this.tanks.hasChild(tankSize) ? this.tanks.getChild(tankSize) : null;
-
-        if (tank != null) {
-            matrices.pushPose();
-            tank.copyFrom(this.body);
-
-            if (entity.isBaby()) {
-                matrices.scale(0.5F, 0.5F, 0.5F);
-                matrices.translate(0.0F, 1.5F, 0.0F);
-
-                if (entity instanceof Cat) {
-                    if (entity.isInSittingPose()) {
-                        tank.y += 2.12132F;
-                        tank.z += 2.12132F;
-                    } else {
-                        tank.z += 3.0F;
-                    }
-                }
-            }
-
-            tank.render(matrices, vertexConsumer, light, OverlayTexture.NO_OVERLAY);
-            matrices.popPose();
-        }
-    }
-
-    @Override
-    protected ResourceLocation getTextureLocation(T entity) {
-        return TEXTURE;
+    public void submit(PoseStack matrices, SubmitNodeCollector collector, int light, S state, float headYaw, float headPitch) {
+        String tank = OxygenGearRenderState.get(state).firstTank();
+        if (!this.tanks.hasChild(tank)) return;
+        ModelPart body = this.getParentModel().root().getChild(PartNames.BODY);
+        matrices.pushPose();
+        body.translateAndRotate(matrices);
+        if (state.isBaby) matrices.scale(0.65F, 0.65F, 0.65F);
+        collector.submitModelPart(this.tanks.getChild(tank), matrices, RenderTypes.entityCutout(TEXTURE), light,
+                OverlayTexture.NO_OVERLAY, null);
+        matrices.popPose();
     }
 }

@@ -22,25 +22,19 @@
 
 package dev.galacticraft.mod.client.render.dimension;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
-import net.minecraft.client.renderer.FogRenderer;
-import net.minecraft.client.renderer.GameRenderer;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.Level;
-import org.joml.Matrix4f;
+import org.joml.Vector4f;
 
 import java.util.Random;
 
-// TODO: implement fancy star visuals
-public class StarManager {
-    private final VertexBuffer starBuffer;
+public final class StarManager implements AutoCloseable {
+    private SkyDraw.Mesh stars;
 
-    public StarManager() {
-        this.starBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
+    private static void buildStars(BufferBuilder buffer) {
         final Random random = new Random(27893L);
-        final BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-        RenderSystem.setShader(GameRenderer::getPositionShader);
         for (int i = 0; i < 12000; ++i) {
             double j = random.nextFloat() * 2.0F - 1.0F;
             double k = random.nextFloat() * 2.0F - 1.0F;
@@ -80,30 +74,21 @@ public class StarManager {
                 }
             }
         }
-        this.starBuffer.bind();
-        this.starBuffer.upload(buffer.buildOrThrow());
-        VertexBuffer.unbind();
     }
 
-    public void tick() {
-
+    public void render(SkyDraw sky, PoseStack pose, float brightness) {
+        if (this.stars == null) this.stars = SkyDraw.build(RenderPipelines.STARS, StarManager::buildStars);
+        if (this.stars != null) sky.draw(this.stars, RenderPipelines.STARS, pose.last().pose(), null,
+                new Vector4f(1.0F, 0.95F, 0.9F, brightness));
     }
 
-    public void render(PoseStack poseStack, Matrix4f projectionMatrix, Level level, float partialTicks, float brightness) {
-        RenderSystem.setShaderColor(1.0F, 0.95F, 0.9F, brightness);
-        FogRenderer.setupNoFog();
-        this.starBuffer.bind();
-        this.starBuffer.drawWithShader(poseStack.last().pose(), projectionMatrix, GameRenderer.getPositionShader());
-        VertexBuffer.unbind();
+    public static float brightness(float timeOfDay) {
+        float phase = Mth.clamp(1.0F - Mth.cos(timeOfDay * Mth.TWO_PI * 2.0F + 0.25F), 0.0F, 1.0F);
+        return phase * phase * 0.5F + 0.3F;
     }
 
-    public void render(PoseStack poseStack, Matrix4f projectionMatrix, Level level, float partialTicks) {
-        this.render(poseStack, projectionMatrix, level, partialTicks, getStarBrightness(level, partialTicks));
-    }
-
-    public float getStarBrightness(Level world, float delta) {
-        final float skyAngle = world.getTimeOfDay(delta);
-        float brightness = Mth.clamp(1.0F - (Mth.cos((float) (skyAngle * Math.PI * 2.0D) * 2.0F + 0.25F)), 0.0F, 1.0F);
-        return brightness * brightness * 0.5F + 0.3F;
+    @Override
+    public void close() {
+        if (this.stars != null) this.stars.close();
     }
 }

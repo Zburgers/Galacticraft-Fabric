@@ -23,8 +23,8 @@
 package dev.galacticraft.mod.data.tag;
 
 import dev.galacticraft.mod.misc.banner.GCBannerPatterns;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BannerPatternTags;
@@ -32,41 +32,41 @@ import net.minecraft.world.level.block.entity.BannerPattern;
 
 import java.util.concurrent.CompletableFuture;
 
-public class GCBannerTagProvider extends FabricTagProvider<BannerPattern> {
-    public GCBannerTagProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
+public class GCBannerTagProvider extends FabricTagsProvider<BannerPattern> {
+    public GCBannerTagProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
         super(output, Registries.BANNER_PATTERN, registriesFuture);
     }
 
     @Override
     protected void addTags(HolderLookup.Provider arg) {
-        this.tag(BannerPatternTags.NO_ITEM_REQUIRED)
+        this.builder(BannerPatternTags.NO_ITEM_REQUIRED)
                 .add(GCBannerPatterns.ROCKET)
                 .add(GCBannerPatterns.ROCKET_INVERTED)
                 .add(GCBannerPatterns.ROCKET_SINISTER)
                 .add(GCBannerPatterns.ROCKET_SINISTER_INVERTED);
 
-        this.tag(BannerPatternTags.PATTERN_ITEM_CREEPER)
+        this.builder(BannerPatternTags.PATTERN_ITEM_CREEPER)
                 .add(GCBannerPatterns.CREEPER_SIDEWAYS);
 
-        this.tag(BannerPatternTags.PATTERN_ITEM_FLOW)
+        this.builder(BannerPatternTags.PATTERN_ITEM_FLOW)
                 .add(GCBannerPatterns.FLOW_SIDEWAYS);
 
-        this.tag(BannerPatternTags.PATTERN_ITEM_FLOWER)
+        this.builder(BannerPatternTags.PATTERN_ITEM_FLOWER)
                 .add(GCBannerPatterns.FLOWER_SIDEWAYS);
 
-        this.tag(BannerPatternTags.PATTERN_ITEM_GLOBE)
+        this.builder(BannerPatternTags.PATTERN_ITEM_GLOBE)
                 .add(GCBannerPatterns.GLOBE_SIDEWAYS);
 
-        this.tag(BannerPatternTags.PATTERN_ITEM_GUSTER)
+        this.builder(BannerPatternTags.PATTERN_ITEM_GUSTER)
                 .add(GCBannerPatterns.GUSTER_SIDEWAYS);
 
-        this.tag(BannerPatternTags.PATTERN_ITEM_MOJANG)
+        this.builder(BannerPatternTags.PATTERN_ITEM_MOJANG)
                 .add(GCBannerPatterns.MOJANG_SIDEWAYS);
 
-        this.tag(BannerPatternTags.PATTERN_ITEM_PIGLIN)
+        this.builder(BannerPatternTags.PATTERN_ITEM_PIGLIN)
                 .add(GCBannerPatterns.PIGLIN_SIDEWAYS);
 
-        this.tag(BannerPatternTags.PATTERN_ITEM_SKULL)
+        this.builder(BannerPatternTags.PATTERN_ITEM_SKULL)
                 .add(GCBannerPatterns.SKULL_SIDEWAYS);
     }
 }

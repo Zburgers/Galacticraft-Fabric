@@ -32,10 +32,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.Equippable;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
@@ -45,22 +48,24 @@ import java.util.List;
 
 @SuppressWarnings("unused")
 public class GCItems {
+    private static final net.minecraft.world.item.component.Consumable FAST_FOOD =
+            net.minecraft.world.item.component.Consumable.builder().consumeSeconds(0.8F).build();
     public static final GCRegistry<Item> ITEMS = new GCRegistry<>(BuiltInRegistries.ITEM);
     public static final List<ItemLike> HIDDEN_ITEMS = new ArrayList<>(1);
 
     // TORCHES
-    public static final Item GLOWSTONE_TORCH = ITEMS.register(Constant.Block.GLOWSTONE_TORCH, new StandingAndWallBlockItem(GCBlocks.GLOWSTONE_TORCH, GCBlocks.GLOWSTONE_WALL_TORCH, new Item.Properties(), Direction.DOWN));
-    public static final Item UNLIT_TORCH = ITEMS.register(Constant.Block.UNLIT_TORCH, new StandingAndWallBlockItem(GCBlocks.UNLIT_TORCH, GCBlocks.UNLIT_WALL_TORCH, new Item.Properties(), Direction.DOWN));
-    public static final Item UNLIT_SOUL_TORCH = ITEMS.register(Constant.Block.UNLIT_SOUL_TORCH, new StandingAndWallBlockItem(GCBlocks.UNLIT_SOUL_TORCH, GCBlocks.UNLIT_SOUL_WALL_TORCH, new Item.Properties(), Direction.DOWN));
+    public static final Item GLOWSTONE_TORCH = ITEMS.registerFactory(Constant.Block.GLOWSTONE_TORCH, key -> new StandingAndWallBlockItem(GCBlocks.GLOWSTONE_TORCH, GCBlocks.GLOWSTONE_WALL_TORCH, Direction.DOWN, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
+    public static final Item UNLIT_TORCH = ITEMS.registerFactory(Constant.Block.UNLIT_TORCH, key -> new StandingAndWallBlockItem(GCBlocks.UNLIT_TORCH, GCBlocks.UNLIT_WALL_TORCH, Direction.DOWN, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
+    public static final Item UNLIT_SOUL_TORCH = ITEMS.registerFactory(Constant.Block.UNLIT_SOUL_TORCH, key -> new StandingAndWallBlockItem(GCBlocks.UNLIT_SOUL_TORCH, GCBlocks.UNLIT_SOUL_WALL_TORCH, Direction.DOWN, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
 
     // LANTERNS
-    public static final Item GLOWSTONE_LANTERN = ITEMS.register(Constant.Block.GLOWSTONE_LANTERN, new BlockItem(GCBlocks.GLOWSTONE_LANTERN, new Item.Properties()));
-    public static final Item UNLIT_LANTERN = ITEMS.register(Constant.Block.UNLIT_LANTERN, new BlockItem(GCBlocks.UNLIT_LANTERN, new Item.Properties()));
-    public static final Item UNLIT_SOUL_LANTERN = ITEMS.register(Constant.Block.UNLIT_SOUL_LANTERN, new BlockItem(GCBlocks.UNLIT_SOUL_LANTERN, new Item.Properties()));
+    public static final Item GLOWSTONE_LANTERN = ITEMS.registerFactory(Constant.Block.GLOWSTONE_LANTERN, key -> new BlockItem(GCBlocks.GLOWSTONE_LANTERN, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
+    public static final Item UNLIT_LANTERN = ITEMS.registerFactory(Constant.Block.UNLIT_LANTERN, key -> new BlockItem(GCBlocks.UNLIT_LANTERN, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
+    public static final Item UNLIT_SOUL_LANTERN = ITEMS.registerFactory(Constant.Block.UNLIT_SOUL_LANTERN, key -> new BlockItem(GCBlocks.UNLIT_SOUL_LANTERN, new Item.Properties().setId(key).useBlockDescriptionPrefix()));
 
     // DECORATION
     public static final GCRegistry.ColorSet<Item> FLAGS =  ITEMS.registerColored(Constant.Block.FLAG,
-            color -> new FlagItem(GCBlocks.FLAGS.get(color), new Item.Properties().stacksTo(1).component(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY))
+            (color, key) -> new FlagItem(GCBlocks.FLAGS.get(color), new Item.Properties().setId(key).stacksTo(1).component(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY))
     );
 
     // MATERIALS
@@ -140,118 +145,118 @@ public class GCItems {
     public static final Item ORION_DRIVE = registerGeneric(Constant.Item.ORION_DRIVE);
 
     // FOOD
-    public static final Item MOON_CHEESE_CURD = ITEMS.register(Constant.Item.MOON_CHEESE_CURD, new Item(new Item.Properties().food(GCFoodComponent.MOON_CHEESE_CURD)));
-    public static final Item MOON_CHEESE_WHEEL = ITEMS.register(Constant.Item.MOON_CHEESE_WHEEL, new BlockItem(GCBlocks.MOON_CHEESE_WHEEL, new Item.Properties())); // Special case
-    public static final Item MOON_CHEESE_SLICE = ITEMS.register(Constant.Item.MOON_CHEESE_SLICE, new Item(new Item.Properties().food(GCFoodComponent.MOON_CHEESE_SLICE)));
-    public static final Item CRACKER = ITEMS.register(Constant.Item.CRACKER, new Item(new Item.Properties().food(GCFoodComponent.CRACKER)));
-    public static final Item CHEESE_CRACKER = ITEMS.register(Constant.Item.CHEESE_CRACKER, new Item(new Item.Properties().food(GCFoodComponent.CHEESE_CRACKER)));
-    public static final Item GROUND_BEEF = ITEMS.register(Constant.Item.GROUND_BEEF, new Item(new Item.Properties().food(GCFoodComponent.GROUND_BEEF)));
-    public static final Item BEEF_PATTY = ITEMS.register(Constant.Item.BEEF_PATTY, new Item(new Item.Properties().food(GCFoodComponent.BEEF_PATTY)));
-    public static final Item BURGER_BUN = ITEMS.register(Constant.Item.BURGER_BUN, new Item(new Item.Properties().food(GCFoodComponent.BURGER_BUN)));
-    public static final Item CHEESEBURGER = ITEMS.register(Constant.Item.CHEESEBURGER, new Item(new Item.Properties().food(GCFoodComponent.CHEESEBURGER)));
-    public static final Item MOON_TANGLE_FRUIT = ITEMS.register(Constant.Item.MOON_TANGLE_FRUIT, new MoonTangleFruitItem(new Item.Properties().food(GCFoodComponent.MOON_TANGLE_FRUIT)));
+    public static final Item MOON_CHEESE_CURD = ITEMS.registerFactory(Constant.Item.MOON_CHEESE_CURD, key -> new Item(new Item.Properties().setId(key).food(GCFoodComponent.MOON_CHEESE_CURD)));
+    public static final Item MOON_CHEESE_WHEEL = ITEMS.registerFactory(Constant.Item.MOON_CHEESE_WHEEL, key -> new BlockItem(GCBlocks.MOON_CHEESE_WHEEL, new Item.Properties().setId(key).useBlockDescriptionPrefix())); // Special case
+    public static final Item MOON_CHEESE_SLICE = ITEMS.registerFactory(Constant.Item.MOON_CHEESE_SLICE, key -> new Item(new Item.Properties().setId(key).food(GCFoodComponent.MOON_CHEESE_SLICE)));
+    public static final Item CRACKER = ITEMS.registerFactory(Constant.Item.CRACKER, key -> new Item(new Item.Properties().setId(key).food(GCFoodComponent.CRACKER, FAST_FOOD)));
+    public static final Item CHEESE_CRACKER = ITEMS.registerFactory(Constant.Item.CHEESE_CRACKER, key -> new Item(new Item.Properties().setId(key).food(GCFoodComponent.CHEESE_CRACKER, FAST_FOOD)));
+    public static final Item GROUND_BEEF = ITEMS.registerFactory(Constant.Item.GROUND_BEEF, key -> new Item(new Item.Properties().setId(key).food(GCFoodComponent.GROUND_BEEF)));
+    public static final Item BEEF_PATTY = ITEMS.registerFactory(Constant.Item.BEEF_PATTY, key -> new Item(new Item.Properties().setId(key).food(GCFoodComponent.BEEF_PATTY)));
+    public static final Item BURGER_BUN = ITEMS.registerFactory(Constant.Item.BURGER_BUN, key -> new Item(new Item.Properties().setId(key).food(GCFoodComponent.BURGER_BUN)));
+    public static final Item CHEESEBURGER = ITEMS.registerFactory(Constant.Item.CHEESEBURGER, key -> new Item(new Item.Properties().setId(key).food(GCFoodComponent.CHEESEBURGER)));
+    public static final Item MOON_TANGLE_FRUIT = ITEMS.registerFactory(Constant.Item.MOON_TANGLE_FRUIT, key -> new MoonTangleFruitItem(new Item.Properties().setId(key).food(GCFoodComponent.MOON_TANGLE_FRUIT)));
 
     // THROWABLE METEOR CHUNKS
-    public static final Item THROWABLE_METEOR_CHUNK = ITEMS.register(Constant.Item.THROWABLE_METEOR_CHUNK, new ThrowableMeteorChunkItem(new Item.Properties().stacksTo(16)));
-    public static final Item HOT_THROWABLE_METEOR_CHUNK = ITEMS.register(Constant.Item.HOT_THROWABLE_METEOR_CHUNK, new HotThrowableMeteorChunkItem(new Item.Properties().stacksTo(16)));
+    public static final Item THROWABLE_METEOR_CHUNK = ITEMS.registerFactory(Constant.Item.THROWABLE_METEOR_CHUNK, key -> new ThrowableMeteorChunkItem(new Item.Properties().setId(key).stacksTo(16)));
+    public static final Item HOT_THROWABLE_METEOR_CHUNK = ITEMS.registerFactory(Constant.Item.HOT_THROWABLE_METEOR_CHUNK, key -> new HotThrowableMeteorChunkItem(new Item.Properties().setId(key).stacksTo(16)));
 
     // TOOLS + WEAPONS
-    public static final Item HEAVY_DUTY_SWORD = ITEMS.register(Constant.Item.HEAVY_DUTY_SWORD, new BrittleSwordItem(GCTiers.STEEL, new Item.Properties().attributes(SwordItem.createAttributes(GCTiers.STEEL, 3, -2.4F))));
-    public static final Item HEAVY_DUTY_SHOVEL = ITEMS.register(Constant.Item.HEAVY_DUTY_SHOVEL, new ShovelItem(GCTiers.STEEL, new Item.Properties().attributes(ShovelItem.createAttributes(GCTiers.STEEL, -1.5F, -3.0F))));
-    public static final Item HEAVY_DUTY_PICKAXE = ITEMS.register(Constant.Item.HEAVY_DUTY_PICKAXE, new PickaxeItem(GCTiers.STEEL, new Item.Properties().attributes(PickaxeItem.createAttributes(GCTiers.STEEL, 1, -2.8F))));
-    public static final Item HEAVY_DUTY_AXE = ITEMS.register(Constant.Item.HEAVY_DUTY_AXE, new AxeItem(GCTiers.STEEL, new Item.Properties().attributes(AxeItem.createAttributes(GCTiers.STEEL, 6.0F, -3.1F))));
-    public static final Item HEAVY_DUTY_HOE = ITEMS.register(Constant.Item.HEAVY_DUTY_HOE, new HoeItem(GCTiers.STEEL, new Item.Properties().attributes(HoeItem.createAttributes(GCTiers.STEEL, -2, -1.0F))));
+    public static final Item HEAVY_DUTY_SWORD = ITEMS.registerFactory(Constant.Item.HEAVY_DUTY_SWORD, key -> new BrittleSwordItem(new Item.Properties().setId(key).sword(GCTiers.STEEL, 3, -2.4F)));
+    public static final Item HEAVY_DUTY_SHOVEL = ITEMS.registerFactory(Constant.Item.HEAVY_DUTY_SHOVEL, key -> new ShovelItem(GCTiers.STEEL, -1.5F, -3.0F, new Item.Properties().setId(key)));
+    public static final Item HEAVY_DUTY_PICKAXE = ITEMS.registerFactory(Constant.Item.HEAVY_DUTY_PICKAXE, key -> new Item(new Item.Properties().setId(key).pickaxe(GCTiers.STEEL, 1, -2.8F)));
+    public static final Item HEAVY_DUTY_AXE = ITEMS.registerFactory(Constant.Item.HEAVY_DUTY_AXE, key -> new AxeItem(GCTiers.STEEL, 6.0F, -3.1F, new Item.Properties().setId(key)));
+    public static final Item HEAVY_DUTY_HOE = ITEMS.registerFactory(Constant.Item.HEAVY_DUTY_HOE, key -> new HoeItem(GCTiers.STEEL, -2, -1.0F, new Item.Properties().setId(key)));
 
-    public static final Item DESH_SWORD = ITEMS.register(Constant.Item.DESH_SWORD, new SwordItem(GCTiers.DESH, new Item.Properties().attributes(SwordItem.createAttributes(GCTiers.DESH, 3, -2.4F))));
-    public static final Item DESH_SHOVEL = ITEMS.register(Constant.Item.DESH_SHOVEL, new ShovelItem(GCTiers.DESH, new Item.Properties().attributes(ShovelItem.createAttributes(GCTiers.DESH, -1.5F, -3.0F))));
-    public static final Item DESH_PICKAXE = ITEMS.register(Constant.Item.DESH_PICKAXE, new PickaxeItem(GCTiers.DESH, new Item.Properties().attributes(PickaxeItem.createAttributes(GCTiers.DESH, 1.0F, -2.8F))));
-    public static final Item DESH_AXE = ITEMS.register(Constant.Item.DESH_AXE, new AxeItem(GCTiers.DESH, new Item.Properties().attributes(AxeItem.createAttributes(GCTiers.DESH, 6.0F, -3.1F))));
-    public static final Item DESH_HOE = ITEMS.register(Constant.Item.DESH_HOE, new HoeItem(GCTiers.DESH, new Item.Properties().attributes(HoeItem.createAttributes(GCTiers.DESH, -3.0F, -1.0F))));
+    public static final Item DESH_SWORD = ITEMS.registerFactory(Constant.Item.DESH_SWORD, key -> new Item(new Item.Properties().setId(key).sword(GCTiers.DESH, 3, -2.4F)));
+    public static final Item DESH_SHOVEL = ITEMS.registerFactory(Constant.Item.DESH_SHOVEL, key -> new ShovelItem(GCTiers.DESH, -1.5F, -3.0F, new Item.Properties().setId(key)));
+    public static final Item DESH_PICKAXE = ITEMS.registerFactory(Constant.Item.DESH_PICKAXE, key -> new Item(new Item.Properties().setId(key).pickaxe(GCTiers.DESH, 1.0F, -2.8F)));
+    public static final Item DESH_AXE = ITEMS.registerFactory(Constant.Item.DESH_AXE, key -> new AxeItem(GCTiers.DESH, 6.0F, -3.1F, new Item.Properties().setId(key)));
+    public static final Item DESH_HOE = ITEMS.registerFactory(Constant.Item.DESH_HOE, key -> new HoeItem(GCTiers.DESH, -3.0F, -1.0F, new Item.Properties().setId(key)));
 
-    public static final Item TITANIUM_SWORD = ITEMS.register(Constant.Item.TITANIUM_SWORD, new BrittleSwordItem(GCTiers.TITANIUM, new Item.Properties().attributes(SwordItem.createAttributes(GCTiers.TITANIUM, 3, -2.4F))));
-    public static final Item TITANIUM_SHOVEL = ITEMS.register(Constant.Item.TITANIUM_SHOVEL, new ShovelItem(GCTiers.TITANIUM, new Item.Properties().attributes(ShovelItem.createAttributes(GCTiers.TITANIUM, -1.5F, -3.0F))));
-    public static final Item TITANIUM_PICKAXE = ITEMS.register(Constant.Item.TITANIUM_PICKAXE, new PickaxeItem(GCTiers.TITANIUM, new Item.Properties().attributes(PickaxeItem.createAttributes(GCTiers.TITANIUM, 1.0F, -2.8F))));
-    public static final Item TITANIUM_AXE = ITEMS.register(Constant.Item.TITANIUM_AXE, new AxeItem(GCTiers.TITANIUM, new Item.Properties().attributes(AxeItem.createAttributes(GCTiers.TITANIUM, 6.0F, -3.1F))));
-    public static final Item TITANIUM_HOE = ITEMS.register(Constant.Item.TITANIUM_HOE, new HoeItem(GCTiers.TITANIUM, new Item.Properties().attributes(HoeItem.createAttributes(GCTiers.TITANIUM, -3.0F, -1.0F))));
+    public static final Item TITANIUM_SWORD = ITEMS.registerFactory(Constant.Item.TITANIUM_SWORD, key -> new BrittleSwordItem(new Item.Properties().setId(key).sword(GCTiers.TITANIUM, 3, -2.4F)));
+    public static final Item TITANIUM_SHOVEL = ITEMS.registerFactory(Constant.Item.TITANIUM_SHOVEL, key -> new ShovelItem(GCTiers.TITANIUM, -1.5F, -3.0F, new Item.Properties().setId(key)));
+    public static final Item TITANIUM_PICKAXE = ITEMS.registerFactory(Constant.Item.TITANIUM_PICKAXE, key -> new Item(new Item.Properties().setId(key).pickaxe(GCTiers.TITANIUM, 1.0F, -2.8F)));
+    public static final Item TITANIUM_AXE = ITEMS.registerFactory(Constant.Item.TITANIUM_AXE, key -> new AxeItem(GCTiers.TITANIUM, 6.0F, -3.1F, new Item.Properties().setId(key)));
+    public static final Item TITANIUM_HOE = ITEMS.registerFactory(Constant.Item.TITANIUM_HOE, key -> new HoeItem(GCTiers.TITANIUM, -3.0F, -1.0F, new Item.Properties().setId(key)));
 
-    public static final Item STANDARD_WRENCH = ITEMS.register(Constant.Item.STANDARD_WRENCH, new StandardWrenchItem(new Item.Properties().durability(256)));
+    public static final Item STANDARD_WRENCH = ITEMS.registerFactory(Constant.Item.STANDARD_WRENCH, key -> new StandardWrenchItem(new Item.Properties().setId(key).durability(256)));
 
-    public static final Item FLUID_CANISTER = ITEMS.register(Constant.Item.FLUID_CANISTER, new FluidCanisterItem(new Item.Properties().stacksTo(1), Galacticraft.CONFIG.fluidCanisterCapacity()));
+    public static final Item FLUID_CANISTER = ITEMS.registerFactory(Constant.Item.FLUID_CANISTER, key -> new FluidCanisterItem(new Item.Properties().setId(key).stacksTo(1), Galacticraft.CONFIG.fluidCanisterCapacity()));
 
     // ARMOR
-    public static final Item HEAVY_DUTY_HELMET = ITEMS.register(Constant.Item.HEAVY_DUTY_HELMET, new ArmorItem(GCArmorMaterials.HEAVY_DUTY, ArmorItem.Type.HELMET, new Item.Properties().stacksTo(1)));
-    public static final Item HEAVY_DUTY_CHESTPLATE = ITEMS.register(Constant.Item.HEAVY_DUTY_CHESTPLATE, new ArmorItem(GCArmorMaterials.HEAVY_DUTY, ArmorItem.Type.CHESTPLATE, new Item.Properties().stacksTo(1)));
-    public static final Item HEAVY_DUTY_LEGGINGS = ITEMS.register(Constant.Item.HEAVY_DUTY_LEGGINGS, new ArmorItem(GCArmorMaterials.HEAVY_DUTY, ArmorItem.Type.LEGGINGS, new Item.Properties().stacksTo(1)));
-    public static final Item HEAVY_DUTY_BOOTS = ITEMS.register(Constant.Item.HEAVY_DUTY_BOOTS, new ArmorItem(GCArmorMaterials.HEAVY_DUTY, ArmorItem.Type.BOOTS, new Item.Properties().stacksTo(1)));
+    public static final Item HEAVY_DUTY_HELMET = ITEMS.registerFactory(Constant.Item.HEAVY_DUTY_HELMET, key -> armor(new Item.Properties().setId(key), GCArmorMaterials.HEAVY_DUTY, ArmorType.HELMET));
+    public static final Item HEAVY_DUTY_CHESTPLATE = ITEMS.registerFactory(Constant.Item.HEAVY_DUTY_CHESTPLATE, key -> armor(new Item.Properties().setId(key), GCArmorMaterials.HEAVY_DUTY, ArmorType.CHESTPLATE));
+    public static final Item HEAVY_DUTY_LEGGINGS = ITEMS.registerFactory(Constant.Item.HEAVY_DUTY_LEGGINGS, key -> armor(new Item.Properties().setId(key), GCArmorMaterials.HEAVY_DUTY, ArmorType.LEGGINGS));
+    public static final Item HEAVY_DUTY_BOOTS = ITEMS.registerFactory(Constant.Item.HEAVY_DUTY_BOOTS, key -> armor(new Item.Properties().setId(key), GCArmorMaterials.HEAVY_DUTY, ArmorType.BOOTS));
 
-    public static final Item DESH_HELMET = ITEMS.register(Constant.Item.DESH_HELMET, new ArmorItem(GCArmorMaterials.DESH, ArmorItem.Type.HELMET, new Item.Properties().stacksTo(1)));
-    public static final Item DESH_CHESTPLATE = ITEMS.register(Constant.Item.DESH_CHESTPLATE, new ArmorItem(GCArmorMaterials.DESH, ArmorItem.Type.CHESTPLATE, new Item.Properties().stacksTo(1)));
-    public static final Item DESH_LEGGINGS = ITEMS.register(Constant.Item.DESH_LEGGINGS, new ArmorItem(GCArmorMaterials.DESH, ArmorItem.Type.LEGGINGS, new Item.Properties().stacksTo(1)));
-    public static final Item DESH_BOOTS = ITEMS.register(Constant.Item.DESH_BOOTS, new ArmorItem(GCArmorMaterials.DESH, ArmorItem.Type.BOOTS, new Item.Properties().stacksTo(1)));
+    public static final Item DESH_HELMET = ITEMS.registerFactory(Constant.Item.DESH_HELMET, key -> armor(new Item.Properties().setId(key), GCArmorMaterials.DESH, ArmorType.HELMET));
+    public static final Item DESH_CHESTPLATE = ITEMS.registerFactory(Constant.Item.DESH_CHESTPLATE, key -> armor(new Item.Properties().setId(key), GCArmorMaterials.DESH, ArmorType.CHESTPLATE));
+    public static final Item DESH_LEGGINGS = ITEMS.registerFactory(Constant.Item.DESH_LEGGINGS, key -> armor(new Item.Properties().setId(key), GCArmorMaterials.DESH, ArmorType.LEGGINGS));
+    public static final Item DESH_BOOTS = ITEMS.registerFactory(Constant.Item.DESH_BOOTS, key -> armor(new Item.Properties().setId(key), GCArmorMaterials.DESH, ArmorType.BOOTS));
 
-    public static final Item TITANIUM_HELMET = ITEMS.register(Constant.Item.TITANIUM_HELMET, new ArmorItem(GCArmorMaterials.TITANIUM, ArmorItem.Type.HELMET, new Item.Properties().stacksTo(1)));
-    public static final Item TITANIUM_CHESTPLATE = ITEMS.register(Constant.Item.TITANIUM_CHESTPLATE, new ArmorItem(GCArmorMaterials.TITANIUM, ArmorItem.Type.CHESTPLATE, new Item.Properties().stacksTo(1)));
-    public static final Item TITANIUM_LEGGINGS = ITEMS.register(Constant.Item.TITANIUM_LEGGINGS, new ArmorItem(GCArmorMaterials.TITANIUM, ArmorItem.Type.LEGGINGS, new Item.Properties().stacksTo(1)));
-    public static final Item TITANIUM_BOOTS = ITEMS.register(Constant.Item.TITANIUM_BOOTS, new ArmorItem(GCArmorMaterials.TITANIUM, ArmorItem.Type.BOOTS, new Item.Properties().stacksTo(1)));
+    public static final Item TITANIUM_HELMET = ITEMS.registerFactory(Constant.Item.TITANIUM_HELMET, key -> armor(new Item.Properties().setId(key), GCArmorMaterials.TITANIUM, ArmorType.HELMET));
+    public static final Item TITANIUM_CHESTPLATE = ITEMS.registerFactory(Constant.Item.TITANIUM_CHESTPLATE, key -> armor(new Item.Properties().setId(key), GCArmorMaterials.TITANIUM, ArmorType.CHESTPLATE));
+    public static final Item TITANIUM_LEGGINGS = ITEMS.registerFactory(Constant.Item.TITANIUM_LEGGINGS, key -> armor(new Item.Properties().setId(key), GCArmorMaterials.TITANIUM, ArmorType.LEGGINGS));
+    public static final Item TITANIUM_BOOTS = ITEMS.registerFactory(Constant.Item.TITANIUM_BOOTS, key -> armor(new Item.Properties().setId(key), GCArmorMaterials.TITANIUM, ArmorType.BOOTS));
 
-    public static final Item SENSOR_GLASSES = ITEMS.register(Constant.Item.SENSOR_GLASSES, new ArmorItem(GCArmorMaterials.SENSOR_GLASSES, ArmorItem.Type.HELMET, new Item.Properties().stacksTo(1)));
+    public static final Item SENSOR_GLASSES = ITEMS.registerFactory(Constant.Item.SENSOR_GLASSES, key -> armor(new Item.Properties().setId(key), GCArmorMaterials.SENSOR_GLASSES, ArmorType.HELMET));
 
     // THERMAL PADDING
-    public static final Item THERMAL_PADDING_HELMET = ITEMS.register(Constant.Item.THERMAL_PADDING_HELMET, new AccessoryItem(new Item.Properties(), SoundEvents.ARMOR_EQUIP_LEATHER));
-    public static final Item THERMAL_PADDING_CHESTPIECE = ITEMS.register(Constant.Item.THERMAL_PADDING_CHESTPIECE, new AccessoryItem(new Item.Properties(), SoundEvents.ARMOR_EQUIP_LEATHER));
-    public static final Item THERMAL_PADDING_LEGGINGS = ITEMS.register(Constant.Item.THERMAL_PADDING_LEGGINGS, new AccessoryItem(new Item.Properties(), SoundEvents.ARMOR_EQUIP_LEATHER));
-    public static final Item THERMAL_PADDING_BOOTS = ITEMS.register(Constant.Item.THERMAL_PADDING_BOOTS, new AccessoryItem(new Item.Properties(), SoundEvents.ARMOR_EQUIP_LEATHER));
+    public static final Item THERMAL_PADDING_HELMET = ITEMS.registerFactory(Constant.Item.THERMAL_PADDING_HELMET, key -> new AccessoryItem(new Item.Properties().setId(key), SoundEvents.ARMOR_EQUIP_LEATHER));
+    public static final Item THERMAL_PADDING_CHESTPIECE = ITEMS.registerFactory(Constant.Item.THERMAL_PADDING_CHESTPIECE, key -> new AccessoryItem(new Item.Properties().setId(key), SoundEvents.ARMOR_EQUIP_LEATHER));
+    public static final Item THERMAL_PADDING_LEGGINGS = ITEMS.registerFactory(Constant.Item.THERMAL_PADDING_LEGGINGS, key -> new AccessoryItem(new Item.Properties().setId(key), SoundEvents.ARMOR_EQUIP_LEATHER));
+    public static final Item THERMAL_PADDING_BOOTS = ITEMS.registerFactory(Constant.Item.THERMAL_PADDING_BOOTS, key -> new AccessoryItem(new Item.Properties().setId(key), SoundEvents.ARMOR_EQUIP_LEATHER));
 
-    public static final Item ISOTHERMAL_PADDING_HELMET = ITEMS.register(Constant.Item.ISOTHERMAL_PADDING_HELMET, new AccessoryItem(new Item.Properties(), SoundEvents.ARMOR_EQUIP_LEATHER));
-    public static final Item ISOTHERMAL_PADDING_CHESTPIECE = ITEMS.register(Constant.Item.ISOTHERMAL_PADDING_CHESTPIECE, new AccessoryItem(new Item.Properties(), SoundEvents.ARMOR_EQUIP_LEATHER));
-    public static final Item ISOTHERMAL_PADDING_LEGGINGS = ITEMS.register(Constant.Item.ISOTHERMAL_PADDING_LEGGINGS, new AccessoryItem(new Item.Properties(), SoundEvents.ARMOR_EQUIP_LEATHER));
-    public static final Item ISOTHERMAL_PADDING_BOOTS = ITEMS.register(Constant.Item.ISOTHERMAL_PADDING_BOOTS, new AccessoryItem(new Item.Properties(), SoundEvents.ARMOR_EQUIP_LEATHER));
+    public static final Item ISOTHERMAL_PADDING_HELMET = ITEMS.registerFactory(Constant.Item.ISOTHERMAL_PADDING_HELMET, key -> new AccessoryItem(new Item.Properties().setId(key), SoundEvents.ARMOR_EQUIP_LEATHER));
+    public static final Item ISOTHERMAL_PADDING_CHESTPIECE = ITEMS.registerFactory(Constant.Item.ISOTHERMAL_PADDING_CHESTPIECE, key -> new AccessoryItem(new Item.Properties().setId(key), SoundEvents.ARMOR_EQUIP_LEATHER));
+    public static final Item ISOTHERMAL_PADDING_LEGGINGS = ITEMS.registerFactory(Constant.Item.ISOTHERMAL_PADDING_LEGGINGS, key -> new AccessoryItem(new Item.Properties().setId(key), SoundEvents.ARMOR_EQUIP_LEATHER));
+    public static final Item ISOTHERMAL_PADDING_BOOTS = ITEMS.registerFactory(Constant.Item.ISOTHERMAL_PADDING_BOOTS, key -> new AccessoryItem(new Item.Properties().setId(key), SoundEvents.ARMOR_EQUIP_LEATHER));
 
     // BATTERIES
-    public static final BatteryItem BATTERY = ITEMS.register(Constant.Item.BATTERY, new BatteryItem(new Item.Properties().stacksTo(1), 15000, 500));
-    public static final Item INFINITE_BATTERY = ITEMS.register(Constant.Item.INFINITE_BATTERY, new InfiniteBatteryItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    public static final BatteryItem BATTERY = ITEMS.registerFactory(Constant.Item.BATTERY, key -> new BatteryItem(new Item.Properties().setId(key).stacksTo(1), 15000, 500));
+    public static final Item INFINITE_BATTERY = ITEMS.registerFactory(Constant.Item.INFINITE_BATTERY, key -> new InfiniteBatteryItem(new Item.Properties().setId(key).stacksTo(1).rarity(Rarity.EPIC)));
 
     // GALACTICRAFT INVENTORY
-    public static final Item SMALL_OXYGEN_TANK = ITEMS.register(Constant.Item.SMALL_OXYGEN_TANK, new OxygenTankItem(new Item.Properties(), (int) Galacticraft.CONFIG.smallOxygenTankCapacity()));
-    public static final Item MEDIUM_OXYGEN_TANK = ITEMS.register(Constant.Item.MEDIUM_OXYGEN_TANK, new OxygenTankItem(new Item.Properties(), (int) Galacticraft.CONFIG.mediumOxygenTankCapacity()));
-    public static final Item LARGE_OXYGEN_TANK = ITEMS.register(Constant.Item.LARGE_OXYGEN_TANK, new OxygenTankItem(new Item.Properties(), (int) Galacticraft.CONFIG.largeOxygenTankCapacity()));
-    public static final Item INFINITE_OXYGEN_TANK = ITEMS.register(Constant.Item.INFINITE_OXYGEN_TANK, new InfiniteOxygenTankItem(new Item.Properties().rarity(Rarity.EPIC)));
+    public static final Item SMALL_OXYGEN_TANK = ITEMS.registerFactory(Constant.Item.SMALL_OXYGEN_TANK, key -> new OxygenTankItem(new Item.Properties().setId(key), (int) Galacticraft.CONFIG.smallOxygenTankCapacity()));
+    public static final Item MEDIUM_OXYGEN_TANK = ITEMS.registerFactory(Constant.Item.MEDIUM_OXYGEN_TANK, key -> new OxygenTankItem(new Item.Properties().setId(key), (int) Galacticraft.CONFIG.mediumOxygenTankCapacity()));
+    public static final Item LARGE_OXYGEN_TANK = ITEMS.registerFactory(Constant.Item.LARGE_OXYGEN_TANK, key -> new OxygenTankItem(new Item.Properties().setId(key), (int) Galacticraft.CONFIG.largeOxygenTankCapacity()));
+    public static final Item INFINITE_OXYGEN_TANK = ITEMS.registerFactory(Constant.Item.INFINITE_OXYGEN_TANK, key -> new InfiniteOxygenTankItem(new Item.Properties().setId(key).rarity(Rarity.EPIC)));
 
-    public static final Item OXYGEN_MASK = ITEMS.register(Constant.Item.OXYGEN_MASK, new AccessoryItem(new Item.Properties()));
-    public static final Item OXYGEN_GEAR = ITEMS.register(Constant.Item.OXYGEN_GEAR, new AccessoryItem(new Item.Properties()));
+    public static final Item OXYGEN_MASK = ITEMS.registerFactory(Constant.Item.OXYGEN_MASK, key -> new AccessoryItem(new Item.Properties().setId(key)));
+    public static final Item OXYGEN_GEAR = ITEMS.registerFactory(Constant.Item.OXYGEN_GEAR, key -> new AccessoryItem(new Item.Properties().setId(key)));
 
-    public static final Item FREQUENCY_MODULE = ITEMS.register(Constant.Item.FREQUENCY_MODULE, new AccessoryItem(new Item.Properties()));
-    public static final Item SHIELD_CONTROLLER = ITEMS.register(Constant.Item.SHIELD_CONTROLLER, new AccessoryItem(new Item.Properties()));
+    public static final Item FREQUENCY_MODULE = ITEMS.registerFactory(Constant.Item.FREQUENCY_MODULE, key -> new AccessoryItem(new Item.Properties().setId(key)));
+    public static final Item SHIELD_CONTROLLER = ITEMS.registerFactory(Constant.Item.SHIELD_CONTROLLER, key -> new AccessoryItem(new Item.Properties().setId(key)));
 
-    public static final ParachuteItem PARACHUTE = ITEMS.register(Constant.Item.PARACHUTE, new ParachuteItem(null, new Item.Properties().stacksTo(1)));
-    public static final GCRegistry.ColorSet<ParachuteItem> DYED_PARACHUTES = ITEMS.registerColored(Constant.Item.PARACHUTE, color -> new ParachuteItem(color, new Item.Properties().stacksTo(1)));
+    public static final ParachuteItem PARACHUTE = ITEMS.registerFactory(Constant.Item.PARACHUTE, key -> new ParachuteItem(null, new Item.Properties().setId(key).stacksTo(1)));
+    public static final GCRegistry.ColorSet<ParachuteItem> DYED_PARACHUTES = ITEMS.registerColored(Constant.Item.PARACHUTE, (color, key) -> new ParachuteItem(color, new Item.Properties().setId(key).stacksTo(1)));
 
-    public static final Item EMERGENCY_KIT = ITEMS.register(Constant.Item.EMERGENCY_KIT, new EmergencyKitItem(new Item.Properties().stacksTo(1)));
+    public static final Item EMERGENCY_KIT = ITEMS.registerFactory(Constant.Item.EMERGENCY_KIT, key -> new EmergencyKitItem(new Item.Properties().setId(key).stacksTo(1)));
 
     // SMITHING TEMPLATES
-    public static final Item TITANTIUM_UPGRADE_SMITHING_TEMPLATE = ITEMS.register(Constant.Item.TITANTIUM_UPGRADE_SMITHING_TEMPLATE, new SmithingTemplateItem(
+    public static final Item TITANTIUM_UPGRADE_SMITHING_TEMPLATE = ITEMS.registerFactory(Constant.Item.TITANTIUM_UPGRADE_SMITHING_TEMPLATE, key -> new SmithingTemplateItem(
             Component.translatable(Translations.Misc.UPGRADE_TITANIUM_APPLIES_TO).withStyle(Constant.Text.BLUE_STYLE),
             Component.translatable(Translations.Misc.UPGRADE_TITANIUM_INGREDIENTS).withStyle(Constant.Text.BLUE_STYLE),
-            Component.translatable(Translations.Misc.UPGRADE_TITANIUM_DESCRIPTION).withStyle(Constant.Text.GRAY_STYLE),
             Component.translatable(Translations.Misc.UPGRADE_TITANIUM_BASE_SLOT_DESCRIPTION),
             Component.translatable(Translations.Misc.UPGRADE_TITANIUM_ADDITIONS_SLOT_DESCRIPTON),
-            List.of(ResourceLocation.withDefaultNamespace("item/empty_armor_slot_helmet"),
-                    ResourceLocation.withDefaultNamespace("item/empty_armor_slot_chestplate"),
-                    ResourceLocation.withDefaultNamespace("item/empty_armor_slot_leggings"),
-                    ResourceLocation.withDefaultNamespace("item/empty_armor_slot_boots"),
-                    ResourceLocation.withDefaultNamespace("item/empty_slot_hoe"),
-                    ResourceLocation.withDefaultNamespace("item/empty_slot_axe"),
-                    ResourceLocation.withDefaultNamespace("item/empty_slot_sword"),
-                    ResourceLocation.withDefaultNamespace("item/empty_slot_shovel"),
-                    ResourceLocation.withDefaultNamespace("item/empty_slot_pickaxe")),
-            List.of(ResourceLocation.withDefaultNamespace("item/empty_slot_ingot"))
+            List.of(Identifier.withDefaultNamespace("item/empty_armor_slot_helmet"),
+                    Identifier.withDefaultNamespace("item/empty_armor_slot_chestplate"),
+                    Identifier.withDefaultNamespace("item/empty_armor_slot_leggings"),
+                    Identifier.withDefaultNamespace("item/empty_armor_slot_boots"),
+                    Identifier.withDefaultNamespace("item/empty_slot_hoe"),
+                    Identifier.withDefaultNamespace("item/empty_slot_axe"),
+                    Identifier.withDefaultNamespace("item/empty_slot_sword"),
+                    Identifier.withDefaultNamespace("item/empty_slot_shovel"),
+                    Identifier.withDefaultNamespace("item/empty_slot_pickaxe")),
+            List.of(Identifier.withDefaultNamespace("item/empty_slot_ingot")),
+            new Item.Properties().setId(key)
     ));
 
     // VEHICLES
-    public static final Item ROCKET = ITEMS.register(Constant.Item.ROCKET, new RocketItem(new Item.Properties()
+    public static final Item ROCKET = ITEMS.registerFactory(Constant.Item.ROCKET, key -> new RocketItem(new Item.Properties().setId(key)
             .component(GCDataComponents.ROCKET_DATA, RocketPrefabs.TIER_1)
             .stacksTo(1)));
-    public static final Item BUGGY = ITEMS.register(Constant.Item.BUGGY, new BuggyItem(new Item.Properties().stacksTo(1)));
+    public static final Item BUGGY = ITEMS.registerFactory(Constant.Item.BUGGY, key -> new BuggyItem(new Item.Properties().setId(key).stacksTo(1)));
 
     // ROCKET PARTS
     public static final Item NOSE_CONE = registerGeneric(Constant.Item.NOSE_CONE);
@@ -268,52 +273,61 @@ public class GCItems {
     public static final Item BUGGY_STORAGE = registerGeneric(Constant.Item.BUGGY_STORAGE);
 
     // SCHEMATICS
-    public static final Item BASIC_ROCKET_CONE_SCHEMATIC = ITEMS.register(Constant.Item.BASIC_ROCKET_CONE_SCHEMATIC, new RocketPartSchematic(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), GCRocketParts.TIER_1_CONE));
-    public static final Item BASIC_ROCKET_BODY_SCHEMATIC = ITEMS.register(Constant.Item.BASIC_ROCKET_BODY_SCHEMATIC, new RocketPartSchematic(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), GCRocketParts.TIER_1_BODY));
-    public static final Item BASIC_ROCKET_FINS_SCHEMATIC = ITEMS.register(Constant.Item.BASIC_ROCKET_FINS_SCHEMATIC, new RocketPartSchematic(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), GCRocketParts.TIER_1_FIN));
-    public static final Item BASIC_ROCKET_ENGINE_SCHEMATIC = ITEMS.register(Constant.Item.BASIC_ROCKET_ENGINE_SCHEMATIC, new RocketPartSchematic(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), GCRocketParts.TIER_1_ENGINE));
+    public static final Item BASIC_ROCKET_CONE_SCHEMATIC = ITEMS.registerFactory(Constant.Item.BASIC_ROCKET_CONE_SCHEMATIC, key -> new RocketPartSchematic(new Item.Properties().setId(key).stacksTo(1).rarity(Rarity.RARE), GCRocketParts.TIER_1_CONE));
+    public static final Item BASIC_ROCKET_BODY_SCHEMATIC = ITEMS.registerFactory(Constant.Item.BASIC_ROCKET_BODY_SCHEMATIC, key -> new RocketPartSchematic(new Item.Properties().setId(key).stacksTo(1).rarity(Rarity.RARE), GCRocketParts.TIER_1_BODY));
+    public static final Item BASIC_ROCKET_FINS_SCHEMATIC = ITEMS.registerFactory(Constant.Item.BASIC_ROCKET_FINS_SCHEMATIC, key -> new RocketPartSchematic(new Item.Properties().setId(key).stacksTo(1).rarity(Rarity.RARE), GCRocketParts.TIER_1_FIN));
+    public static final Item BASIC_ROCKET_ENGINE_SCHEMATIC = ITEMS.registerFactory(Constant.Item.BASIC_ROCKET_ENGINE_SCHEMATIC, key -> new RocketPartSchematic(new Item.Properties().setId(key).stacksTo(1).rarity(Rarity.RARE), GCRocketParts.TIER_1_ENGINE));
 
-    public static final Item TIER_2_ROCKET_SCHEMATIC = ITEMS.register(Constant.Item.TIER_2_ROCKET_SCHEMATIC, new SchematicItem(new Item.Properties()));
-    public static final Item CARGO_ROCKET_SCHEMATIC = ITEMS.register(Constant.Item.CARGO_ROCKET_SCHEMATIC, new SchematicItem(new Item.Properties()));
-    public static final Item MOON_BUGGY_SCHEMATIC = ITEMS.register(Constant.Item.MOON_BUGGY_SCHEMATIC, new SchematicItem(new Item.Properties()));
-    public static final Item TIER_3_ROCKET_SCHEMATIC = ITEMS.register(Constant.Item.TIER_3_ROCKET_SCHEMATIC, new SchematicItem(new Item.Properties()));
-    public static final Item ASTRO_MINER_SCHEMATIC = ITEMS.register(Constant.Item.ASTRO_MINER_SCHEMATIC, new SchematicItem(new Item.Properties()));
+    public static final Item TIER_2_ROCKET_SCHEMATIC = ITEMS.registerFactory(Constant.Item.TIER_2_ROCKET_SCHEMATIC, key -> new SchematicItem(new Item.Properties().setId(key)));
+    public static final Item CARGO_ROCKET_SCHEMATIC = ITEMS.registerFactory(Constant.Item.CARGO_ROCKET_SCHEMATIC, key -> new SchematicItem(new Item.Properties().setId(key)));
+    public static final Item MOON_BUGGY_SCHEMATIC = ITEMS.registerFactory(Constant.Item.MOON_BUGGY_SCHEMATIC, key -> new SchematicItem(new Item.Properties().setId(key)));
+    public static final Item TIER_3_ROCKET_SCHEMATIC = ITEMS.registerFactory(Constant.Item.TIER_3_ROCKET_SCHEMATIC, key -> new SchematicItem(new Item.Properties().setId(key)));
+    public static final Item ASTRO_MINER_SCHEMATIC = ITEMS.registerFactory(Constant.Item.ASTRO_MINER_SCHEMATIC, key -> new SchematicItem(new Item.Properties().setId(key)));
 
     // LEGACY MUSIC DISCS
-    public static final Item LEGACY_MUSIC_DISC_MARS = ITEMS.register(Constant.Item.LEGACY_MUSIC_DISC_MARS, new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(GCJukeboxSongs.MARS)));
-    public static final Item LEGACY_MUSIC_DISC_MIMAS = ITEMS.register(Constant.Item.LEGACY_MUSIC_DISC_MIMAS, new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(GCJukeboxSongs.MIMAS)));
-    public static final Item LEGACY_MUSIC_DISC_ORBIT = ITEMS.register(Constant.Item.LEGACY_MUSIC_DISC_ORBIT, new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(GCJukeboxSongs.ORBIT)));
-    public static final Item LEGACY_MUSIC_DISC_SPACERACE = ITEMS.register(Constant.Item.LEGACY_MUSIC_DISC_SPACERACE, new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(GCJukeboxSongs.SPACERACE)));
+    public static final Item LEGACY_MUSIC_DISC_MARS = ITEMS.registerFactory(Constant.Item.LEGACY_MUSIC_DISC_MARS, key -> new Item(new Item.Properties().setId(key).stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(GCJukeboxSongs.MARS)));
+    public static final Item LEGACY_MUSIC_DISC_MIMAS = ITEMS.registerFactory(Constant.Item.LEGACY_MUSIC_DISC_MIMAS, key -> new Item(new Item.Properties().setId(key).stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(GCJukeboxSongs.MIMAS)));
+    public static final Item LEGACY_MUSIC_DISC_ORBIT = ITEMS.registerFactory(Constant.Item.LEGACY_MUSIC_DISC_ORBIT, key -> new Item(new Item.Properties().setId(key).stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(GCJukeboxSongs.ORBIT)));
+    public static final Item LEGACY_MUSIC_DISC_SPACERACE = ITEMS.registerFactory(Constant.Item.LEGACY_MUSIC_DISC_SPACERACE, key -> new Item(new Item.Properties().setId(key).stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(GCJukeboxSongs.SPACERACE)));
 
     // FLUID BUCKETS
-    public static final Item CRUDE_OIL_BUCKET = ITEMS.register(Constant.Item.CRUDE_OIL_BUCKET, new BucketItem(GCFluids.CRUDE_OIL, new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
-    public static final Item FUEL_BUCKET = ITEMS.register(Constant.Item.FUEL_BUCKET, new BucketItem(GCFluids.FUEL, new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
-    public static final Item SULFURIC_ACID_BUCKET = ITEMS.register(Constant.Item.SULFURIC_ACID_BUCKET, new BucketItem(GCFluids.SULFURIC_ACID, new Item.Properties().craftRemainder(Items.BUCKET).stacksTo(1)));
+    public static final Item CRUDE_OIL_BUCKET = ITEMS.registerFactory(Constant.Item.CRUDE_OIL_BUCKET, key -> new BucketItem(GCFluids.CRUDE_OIL, new Item.Properties().setId(key).craftRemainder(Items.BUCKET).stacksTo(1)));
+    public static final Item FUEL_BUCKET = ITEMS.registerFactory(Constant.Item.FUEL_BUCKET, key -> new BucketItem(GCFluids.FUEL, new Item.Properties().setId(key).craftRemainder(Items.BUCKET).stacksTo(1)));
+    public static final Item SULFURIC_ACID_BUCKET = ITEMS.registerFactory(Constant.Item.SULFURIC_ACID_BUCKET, key -> new BucketItem(GCFluids.SULFURIC_ACID, new Item.Properties().setId(key).craftRemainder(Items.BUCKET).stacksTo(1)));
 
     // CANNED FOOD
-    public static final CannedFoodItem EMPTY_CAN = ITEMS.register(Constant.Item.EMPTY_CAN, new CannedFoodItem(new Item.Properties().food(null)));
-    public static final CannedFoodItem CANNED_FOOD = ITEMS.register(Constant.Item.CANNED_FOOD, new CannedFoodItem(new Item.Properties().food(new FoodProperties.Builder().nutrition(0).saturationModifier(0).build()).stacksTo(1)));
+    public static final CannedFoodItem EMPTY_CAN = ITEMS.registerFactory(Constant.Item.EMPTY_CAN, key -> new CannedFoodItem(new Item.Properties().setId(key)));
+    public static final CannedFoodItem CANNED_FOOD = ITEMS.registerFactory(Constant.Item.CANNED_FOOD, key -> new CannedFoodItem(new Item.Properties().setId(key).food(new FoodProperties.Builder().nutrition(0).saturationModifier(0).build()).stacksTo(1)));
 
     // SPAWN EGGS
-    public static final Item MOON_VILLAGER_SPAWN_EGG = ITEMS.register(Constant.SpawnEgg.MOON_VILLAGER, new SpawnEggItem(GCEntityTypes.MOON_VILLAGER, 0x74a3cf, 0xba2500, new Item.Properties()));
-    public static final Item EVOLVED_ZOMBIE_SPAWN_EGG = ITEMS.register(Constant.SpawnEgg.EVOLVED_ZOMBIE, new SpawnEggItem(GCEntityTypes.EVOLVED_ZOMBIE, 0x00afaf, 0x463aa5, new Item.Properties()));
-    public static final Item EVOLVED_CREEPER_SPAWN_EGG = ITEMS.register(Constant.SpawnEgg.EVOLVED_CREEPER, new SpawnEggItem(GCEntityTypes.EVOLVED_CREEPER, 0x0da70b, 0xa8d0d9, new Item.Properties()));
-    public static final Item EVOLVED_SKELETON_SPAWN_EGG = ITEMS.register(Constant.SpawnEgg.EVOLVED_SKELETON, new SpawnEggItem(GCEntityTypes.EVOLVED_SKELETON, 0xc1c1c1, 0xff9600, new Item.Properties()));
-    public static final Item EVOLVED_SPIDER_SPAWN_EGG = ITEMS.register(Constant.SpawnEgg.EVOLVED_SPIDER, new SpawnEggItem(GCEntityTypes.EVOLVED_SPIDER, 0x342d27, 0x5aff0e, new Item.Properties()));
-    public static final Item EVOLVED_ENDERMAN_SPAWN_EGG = ITEMS.register(Constant.SpawnEgg.EVOLVED_ENDERMAN, new SpawnEggItem(GCEntityTypes.EVOLVED_ENDERMAN, 0x161616, 0xcc00fa, new Item.Properties()));
-    public static final Item EVOLVED_WITCH_SPAWN_EGG = ITEMS.register(Constant.SpawnEgg.EVOLVED_WITCH, new SpawnEggItem(GCEntityTypes.EVOLVED_WITCH, 0x30144d, 0x51a03e, new Item.Properties()));
-    public static final Item EVOLVED_PILLAGER_SPAWN_EGG = ITEMS.register(Constant.SpawnEgg.EVOLVED_PILLAGER, new SpawnEggItem(GCEntityTypes.EVOLVED_PILLAGER, 0x532f36, 0x264747, new Item.Properties()));
-    public static final Item EVOLVED_EVOKER_SPAWN_EGG = ITEMS.register(Constant.SpawnEgg.EVOLVED_EVOKER, new SpawnEggItem(GCEntityTypes.EVOLVED_EVOKER, 0x1e1c1a, 0xd3cf99, new Item.Properties()));
-    public static final Item EVOLVED_VINDICATOR_SPAWN_EGG = ITEMS.register(Constant.SpawnEgg.EVOLVED_VINDICATOR, new SpawnEggItem(GCEntityTypes.EVOLVED_VINDICATOR, 0x3f3b37, 0x275e61, new Item.Properties()));
-    public static final Item GAZER_SPAWN_EGG = ITEMS.register(Constant.SpawnEgg.GAZER, new SpawnEggItem(GCEntityTypes.GAZER, 0xdbdddb, 0x5c5c5c, new Item.Properties()));
-    public static final Item RUMBLER_SPAWN_EGG = ITEMS.register(Constant.SpawnEgg.RUMBLER, new SpawnEggItem(GCEntityTypes.RUMBLER, 0x5c5c5c, 0x36383e, new Item.Properties()));
-    public static final Item COMET_CUBE_SPAWN_EGG = ITEMS.register(Constant.SpawnEgg.COMET_CUBE, new SpawnEggItem(GCEntityTypes.COMET_CUBE, 0xd5d8d8, 0x92b9fe, new Item.Properties()));
-    public static final Item OLI_GRUB_SPAWN_EGG = ITEMS.register(Constant.SpawnEgg.OLI_GRUB, new SpawnEggItem(GCEntityTypes.OLI_GRUB, 0xd4dd7e, 0xa4bf63, new Item.Properties()));
-    public static final Item GREY_SPAWN_EGG = ITEMS.register(Constant.SpawnEgg.GREY, new SpawnEggItem(GCEntityTypes.GREY, 0x656463, 0x769e41, new Item.Properties()));
-    public static final Item ARCH_GREY_SPAWN_EGG = ITEMS.register(Constant.SpawnEgg.ARCH_GREY, new SpawnEggItem(GCEntityTypes.ARCH_GREY, 0x656463, 0x2d8563, new Item.Properties()));
+    public static final Item MOON_VILLAGER_SPAWN_EGG = ITEMS.registerFactory(Constant.SpawnEgg.MOON_VILLAGER, key -> new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(GCEntityTypes.MOON_VILLAGER)));
+    public static final Item EVOLVED_ZOMBIE_SPAWN_EGG = ITEMS.registerFactory(Constant.SpawnEgg.EVOLVED_ZOMBIE, key -> new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(GCEntityTypes.EVOLVED_ZOMBIE)));
+    public static final Item EVOLVED_CREEPER_SPAWN_EGG = ITEMS.registerFactory(Constant.SpawnEgg.EVOLVED_CREEPER, key -> new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(GCEntityTypes.EVOLVED_CREEPER)));
+    public static final Item EVOLVED_SKELETON_SPAWN_EGG = ITEMS.registerFactory(Constant.SpawnEgg.EVOLVED_SKELETON, key -> new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(GCEntityTypes.EVOLVED_SKELETON)));
+    public static final Item EVOLVED_SPIDER_SPAWN_EGG = ITEMS.registerFactory(Constant.SpawnEgg.EVOLVED_SPIDER, key -> new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(GCEntityTypes.EVOLVED_SPIDER)));
+    public static final Item EVOLVED_ENDERMAN_SPAWN_EGG = ITEMS.registerFactory(Constant.SpawnEgg.EVOLVED_ENDERMAN, key -> new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(GCEntityTypes.EVOLVED_ENDERMAN)));
+    public static final Item EVOLVED_WITCH_SPAWN_EGG = ITEMS.registerFactory(Constant.SpawnEgg.EVOLVED_WITCH, key -> new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(GCEntityTypes.EVOLVED_WITCH)));
+    public static final Item EVOLVED_PILLAGER_SPAWN_EGG = ITEMS.registerFactory(Constant.SpawnEgg.EVOLVED_PILLAGER, key -> new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(GCEntityTypes.EVOLVED_PILLAGER)));
+    public static final Item EVOLVED_EVOKER_SPAWN_EGG = ITEMS.registerFactory(Constant.SpawnEgg.EVOLVED_EVOKER, key -> new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(GCEntityTypes.EVOLVED_EVOKER)));
+    public static final Item EVOLVED_VINDICATOR_SPAWN_EGG = ITEMS.registerFactory(Constant.SpawnEgg.EVOLVED_VINDICATOR, key -> new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(GCEntityTypes.EVOLVED_VINDICATOR)));
+    public static final Item GAZER_SPAWN_EGG = ITEMS.registerFactory(Constant.SpawnEgg.GAZER, key -> new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(GCEntityTypes.GAZER)));
+    public static final Item RUMBLER_SPAWN_EGG = ITEMS.registerFactory(Constant.SpawnEgg.RUMBLER, key -> new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(GCEntityTypes.RUMBLER)));
+    public static final Item COMET_CUBE_SPAWN_EGG = ITEMS.registerFactory(Constant.SpawnEgg.COMET_CUBE, key -> new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(GCEntityTypes.COMET_CUBE)));
+    public static final Item OLI_GRUB_SPAWN_EGG = ITEMS.registerFactory(Constant.SpawnEgg.OLI_GRUB, key -> new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(GCEntityTypes.OLI_GRUB)));
+    public static final Item GREY_SPAWN_EGG = ITEMS.registerFactory(Constant.SpawnEgg.GREY, key -> new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(GCEntityTypes.GREY)));
+    public static final Item ARCH_GREY_SPAWN_EGG = ITEMS.registerFactory(Constant.SpawnEgg.ARCH_GREY, key -> new SpawnEggItem(new Item.Properties().setId(key).spawnEgg(GCEntityTypes.ARCH_GREY)));
+
+    private static Item armor(Item.Properties properties, ArmorMaterial material, ArmorType type) {
+        return new Item(properties.stacksTo(1)
+                .attributes(material.createAttributes(type))
+                .enchantable(material.enchantmentValue())
+                .repairable(material.repairIngredient())
+                .component(DataComponents.EQUIPPABLE, Equippable.builder(type.getSlot())
+                        .setEquipSound(material.equipSound()).setAsset(material.assetId()).build()));
+    }
 
     private static Item registerGeneric(String id) {
-        return ITEMS.register(id, new Item(new Item.Properties()));
+        return ITEMS.registerFactory(id, key -> new Item(new Item.Properties().setId(key)));
     }
 
     public static void register() {

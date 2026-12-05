@@ -1,0 +1,134 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "galacticraft:block/parachest/parachest"
+      },
+      {
+        "type": "minecraft:select",
+        "property": "minecraft:component",
+        "component": "minecraft:base_color",
+        "fallback": {
+          "type": "minecraft:model",
+          "model": "galacticraft:block/parachest/white_chute"
+        },
+        "cases": [
+          {
+            "when": "white",
+            "model": {
+              "type": "minecraft:model",
+              "model": "galacticraft:block/parachest/white_chute"
+            }
+          },
+          {
+            "when": "orange",
+            "model": {
+              "type": "minecraft:model",
+              "model": "galacticraft:block/parachest/orange_chute"
+            }
+          },
+          {
+            "when": "magenta",
+            "model": {
+              "type": "minecraft:model",
+              "model": "galacticraft:block/parachest/magenta_chute"
+            }
+          },
+          {
+            "when": "light_blue",
+            "model": {
+              "type": "minecraft:model",
+              "model": "galacticraft:block/parachest/light_blue_chute"
+            }
+          },
+          {
+            "when": "yellow",
+            "model": {
+              "type": "minecraft:model",
+              "model": "galacticraft:block/parachest/yellow_chute"
+            }
+          },
+          {
+            "when": "lime",
+            "model": {
+              "type": "minecraft:model",
+              "model": "galacticraft:block/parachest/lime_chute"
+            }
+          },
+          {
+            "when": "pink",
+            "model": {
+              "type": "minecraft:model",
+              "model": "galacticraft:block/parachest/pink_chute"
+            }
+          },
+          {
+            "when": "gray",
+            "model": {
+              "type": "minecraft:model",
+              "model": "galacticraft:block/parachest/gray_chute"
+            }
+          },
+          {
+            "when": "light_gray",
+            "model": {
+              "type": "minecraft:model",
+              "model": "galacticraft:block/parachest/light_gray_chute"
+            }
+          },
+          {
+            "when": "cyan",
+            "model": {
+              "type": "minecraft:model",
+              "model": "galacticraft:block/parachest/cyan_chute"
+            }
+          },
+          {
+            "when": "purple",
+            "model": {
+              "type": "minecraft:model",
+              "model": "galacticraft:block/parachest/purple_chute"
+            }
+          },
+          {
+            "when": "blue",
+            "model": {
+              "type": "minecraft:model",
+              "model": "galacticraft:block/parachest/blue_chute"
+            }
+          },
+          {
+            "when": "brown",
+            "model": {
+              "type": "minecraft:model",
+              "model": "galacticraft:block/parachest/brown_chute"
+            }
+          },
+          {
+            "when": "green",
+            "model": {
+              "type": "minecraft:model",
+              "model": "galacticraft:block/parachest/green_chute"
+            }
+          },
+          {
+            "when": "red",
+            "model": {
+              "type": "minecraft:model",
+              "model": "galacticraft:block/parachest/red_chute"
+            }
+          },
+          {
+            "when": "black",
+            "model": {
+              "type": "minecraft:model",
+              "model": "galacticraft:block/parachest/black_chute"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -22,80 +22,54 @@
 
 package dev.galacticraft.mod.client.model;
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.PrimitiveTopology;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import dev.galacticraft.mod.Constant;
-import net.fabricmc.fabric.api.client.rendering.v1.CoreShaderRegistrationCallback;
-import net.minecraft.Util;
-import net.minecraft.client.renderer.RenderStateShard;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 
-import java.util.function.BiFunction;
+public final class GCRenderTypes {
+    public static final Identifier OBJ_ATLAS = Constant.id("textures/atlas/obj.png");
+    private static final Identifier BUBBLE_SHADER = Constant.id("core/rendertype_bubble");
+    private static final RenderPipeline OBJ_PIPELINE = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+            .withLocation(Constant.id("pipeline/obj"))
+            .withShaderDefine("ALPHA_CUTOUT", 0.1F)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
+            .withCull(false)
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .build());
+    private static final RenderPipeline BUBBLE_PIPELINE = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET)
+            .withLocation(Constant.id("pipeline/bubble"))
+            .withVertexShader(BUBBLE_SHADER)
+            .withFragmentShader(BUBBLE_SHADER)
+            .withBindGroupLayout(BindGroupLayouts.SAMPLER1)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+            .withCull(false)
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
+            .build());
+    public static final RenderType OBJ = RenderType.create("galacticraft_obj", RenderSetup.builder(OBJ_PIPELINE)
+            .withTexture("Sampler0", OBJ_ATLAS)
+            .useLightmap()
+            .useOverlay()
+            .createRenderSetup());
+    public static final RenderType BUBBLE = RenderType.create("galacticraft_bubble", RenderSetup.builder(BUBBLE_PIPELINE)
+            .withTexture("Sampler0", OBJ_ATLAS)
+            .useLightmap()
+            .useOverlay()
+            .sortOnUpload()
+            .createRenderSetup());
 
-public class GCRenderTypes {
-    public static final ResourceLocation OBJ_ATLAS = Constant.id("textures/atlas/obj.png");
-
-    @Nullable
-    private static ShaderInstance rendertypeBubbleShader;
-
-    public static final RenderStateShard.ShaderStateShard BUBBLE_SHADER = new RenderStateShard.ShaderStateShard(
-            GCRenderTypes::getRendertypeBubbleShader
-    );
-
-    @Nullable
-    public static ShaderInstance getRendertypeBubbleShader() {
-        return rendertypeBubbleShader;
-    }
-
-    public static final BiFunction<ResourceLocation, Boolean, RenderType> OBJ = Util.memoize(
-            (texture, composite) -> {
-                return RenderType.create("rocket", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES, RenderType.TRANSIENT_BUFFER_SIZE, true, false, RenderType.CompositeState.builder()
-                        .setShaderState(RenderType.RENDERTYPE_ENTITY_CUTOUT_SHADER)
-                        .setTextureState(new RenderStateShard.TextureStateShard(texture, false, false))
-                        .setTransparencyState(RenderType.NO_TRANSPARENCY)
-                        .setCullState(RenderType.NO_CULL)
-                        .setLightmapState(RenderType.LIGHTMAP)
-                        .setOverlayState(RenderType.OVERLAY)
-                        .createCompositeState(true));
-            }
-    );
-
-    private static final BiFunction<ResourceLocation, Boolean, RenderType> BUBBLE = Util.memoize(
-            ((texture, composite) -> {
-                RenderType.CompositeState compositeState = RenderType.CompositeState.builder()
-                        .setShaderState(BUBBLE_SHADER)
-                        .setTextureState(new RenderStateShard.TextureStateShard(texture, false, false))
-                        .setTransparencyState(RenderType.TRANSLUCENT_TRANSPARENCY)
-                        .setCullState(RenderType.NO_CULL)
-                        .setWriteMaskState(RenderType.COLOR_WRITE)
-                        .setOverlayState(RenderType.OVERLAY)
-                        .createCompositeState(composite);
-                return RenderType.create("entity_bubble", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.TRIANGLES, RenderType.TRANSIENT_BUFFER_SIZE, false, true, compositeState);
-            })
-    );
-
-    public static RenderType obj(ResourceLocation texture) {
-        return obj(texture, true);
-    }
-
-    public static RenderType obj(ResourceLocation texture, boolean outline) {
-        return OBJ.apply(texture, outline);
-    }
-
-    public static RenderType bubble(ResourceLocation texture, boolean outline) {
-        return BUBBLE.apply(texture, outline);
-    }
-
-    public static RenderType bubble(ResourceLocation texture) {
-        return bubble(texture, true);
+    private GCRenderTypes() {
     }
 
     public static void init() {
-        CoreShaderRegistrationCallback.EVENT.register(context -> {
-            context.register(Constant.id("rendertype_bubble"), DefaultVertexFormat.NEW_ENTITY, shader -> rendertypeBubbleShader = shader);
-        });
     }
 }

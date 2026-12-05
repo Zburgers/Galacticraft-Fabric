@@ -26,31 +26,39 @@ import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.client.model.entity.ArchGreyEntityModel;
 import dev.galacticraft.mod.client.model.entity.GreyEntityModel;
 import dev.galacticraft.mod.client.render.entity.model.GCEntityModelLayer;
-import dev.galacticraft.mod.content.entity.moon.ArchGreyEntity;
 import dev.galacticraft.mod.content.entity.moon.GreyEntity;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.resources.Identifier;
 
-public class GreyEntityRenderer extends MobRenderer<GreyEntity, EntityModel<GreyEntity>> {
-    public static final ResourceLocation ARCH_GREY_TEXTURE = Constant.id(Constant.EntityTexture.ARCH_GREY);
-    public static final ResourceLocation GREY_TEXTURE = Constant.id(Constant.EntityTexture.GREY);
+public class GreyEntityRenderer extends MobRenderer<GreyEntity, LivingEntityRenderState, EntityModel<LivingEntityRenderState>> {
+    public static final Identifier ARCH_GREY_TEXTURE = Constant.id(Constant.EntityTexture.ARCH_GREY);
+    public static final Identifier GREY_TEXTURE = Constant.id(Constant.EntityTexture.GREY);
 
-    public GreyEntityRenderer(EntityRendererProvider.Context context, EntityModel<GreyEntity> model) {
+    private final Identifier texture;
+
+    private GreyEntityRenderer(EntityRendererProvider.Context context, EntityModel<LivingEntityRenderState> model, Identifier texture) {
         super(context, model, 0.4f);
+        this.texture = texture;
     }
 
     public GreyEntityRenderer(EntityRendererProvider.Context context) {
-        super(context, new GreyEntityModel<>(context.bakeLayer(GCEntityModelLayer.GREY)), 0.4f);
+        this(context, new GreyEntityModel(context.bakeLayer(GCEntityModelLayer.GREY)), GREY_TEXTURE);
     }
 
     public static GreyEntityRenderer arch(EntityRendererProvider.Context context) {
-        return new GreyEntityRenderer(context, new ArchGreyEntityModel<>(context.bakeLayer(GCEntityModelLayer.ARCH_GREY)));
+        return new GreyEntityRenderer(context, new ArchGreyEntityModel(context.bakeLayer(GCEntityModelLayer.ARCH_GREY)), ARCH_GREY_TEXTURE);
     }
 
     @Override
-    public ResourceLocation getTextureLocation(GreyEntity entity) {
-        return entity instanceof ArchGreyEntity ? ARCH_GREY_TEXTURE : GREY_TEXTURE;
+    public Identifier getTextureLocation(LivingEntityRenderState state) {
+        return this.texture;
+    }
+
+    @Override
+    public LivingEntityRenderState createRenderState() {
+        return new LivingEntityRenderState();
     }
 }

@@ -30,8 +30,8 @@ import net.minecraft.core.Registry;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.FastColor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.ApiStatus;
@@ -53,8 +53,8 @@ public interface Constant {
     int ESCAPE_HEIGHT = 1200;
 
     @Contract(value = "_ -> new", pure = true)
-    static @NotNull ResourceLocation id(String id) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, id);
+    static @NotNull Identifier id(String id) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, id);
     }
 
     @Contract(value = "_, _ -> new", pure = true)
@@ -428,7 +428,7 @@ public interface Constant {
         String OXYGEN_GAS = "oxygen_gas";
         String LIQUID_OXYGEN = "liquid_oxygen";
 
-        static ResourceLocation fluidId(String s) {
+        static Identifier fluidId(String s) {
             return Constant.id("block/fluid/" + s);
         }
     }
@@ -635,33 +635,33 @@ public interface Constant {
     }
 
     interface ScreenTexture {
-        ResourceLocation COAL_GENERATOR_SCREEN = id("textures/gui/coal_generator_screen.png");
-        ResourceLocation SOLAR_PANEL_SCREEN = id("textures/gui/solar_panel_screen.png");
-        ResourceLocation REFINERY_SCREEN = id("textures/gui/refinery_screen.png");
-        ResourceLocation ENERGY_STORAGE_MODULE_SCREEN = id("textures/gui/energy_storage_module_screen.png");
-        ResourceLocation OXYGEN_COLLECTOR_SCREEN = id("textures/gui/oxygen_collector_screen.png");
-        ResourceLocation ROCKET_SELECTION = id("textures/gui/rocket_part_selection.png");
+        Identifier COAL_GENERATOR_SCREEN = id("textures/gui/coal_generator_screen.png");
+        Identifier SOLAR_PANEL_SCREEN = id("textures/gui/solar_panel_screen.png");
+        Identifier REFINERY_SCREEN = id("textures/gui/refinery_screen.png");
+        Identifier ENERGY_STORAGE_MODULE_SCREEN = id("textures/gui/energy_storage_module_screen.png");
+        Identifier OXYGEN_COLLECTOR_SCREEN = id("textures/gui/oxygen_collector_screen.png");
+        Identifier ROCKET_SELECTION = id("textures/gui/rocket_part_selection.png");
 
-        ResourceLocation PLAYER_INVENTORY_SCREEN = id("textures/gui/player_inventory_screen.png");
-        ResourceLocation PET_INVENTORY_SCREEN = id("textures/gui/pet_inventory_screen.png");
-        ResourceLocation ROCKET_INVENTORY = id("textures/gui/rocket.png");
-        ResourceLocation WARNING_SIGN = id("textures/gui/warning.png");
+        Identifier PLAYER_INVENTORY_SCREEN = id("textures/gui/player_inventory_screen.png");
+        Identifier PET_INVENTORY_SCREEN = id("textures/gui/pet_inventory_screen.png");
+        Identifier ROCKET_INVENTORY = id("textures/gui/rocket.png");
+        Identifier WARNING_SIGN = id("textures/gui/warning.png");
 
-        ResourceLocation OXYGEN_COMPRESSOR_SCREEN = id("textures/gui/oxygen_compressor_screen.png");
-        ResourceLocation OXYGEN_DETECTOR_SCREEN = id("textures/gui/oxygen_detector_screen.png");
-        ResourceLocation OXYGEN_STORAGE_MODULE_SCREEN = id("textures/gui/oxygen_storage_module_screen.png");
-        ResourceLocation OXYGEN_SEALER_SCREEN = id("textures/gui/oxygen_sealer_screen.png");
-        ResourceLocation FUEL_LOADER_SCREEN = id("textures/gui/fuel_loader_screen.png");
-        ResourceLocation SOLAR_PANEL_DAY = id("textures/gui/solar_panel/day.png");
-        ResourceLocation SOLAR_PANEL_NIGHT = id("textures/gui/solar_panel/night.png");
-        ResourceLocation SOLAR_PANEL_BLOCKED = id("textures/gui/solar_panel/blocked.png");
+        Identifier OXYGEN_COMPRESSOR_SCREEN = id("textures/gui/oxygen_compressor_screen.png");
+        Identifier OXYGEN_DETECTOR_SCREEN = id("textures/gui/oxygen_detector_screen.png");
+        Identifier OXYGEN_STORAGE_MODULE_SCREEN = id("textures/gui/oxygen_storage_module_screen.png");
+        Identifier OXYGEN_SEALER_SCREEN = id("textures/gui/oxygen_sealer_screen.png");
+        Identifier FUEL_LOADER_SCREEN = id("textures/gui/fuel_loader_screen.png");
+        Identifier SOLAR_PANEL_DAY = id("textures/gui/solar_panel/day.png");
+        Identifier SOLAR_PANEL_NIGHT = id("textures/gui/solar_panel/night.png");
+        Identifier SOLAR_PANEL_BLOCKED = id("textures/gui/solar_panel/blocked.png");
 
         int OXYGEN_TANK_WIDTH = 16;
         int OXYGEN_TANK_HEIGHT = 48;
     }
 
     interface CircuitFabricator {
-        ResourceLocation SCREEN_TEXTURE = id("textures/gui/circuit_fabricator_screen.png");
+        Identifier SCREEN_TEXTURE = id("textures/gui/circuit_fabricator_screen.png");
 
         int DIAMOND_X = 31;
         int DIAMOND_Y = 17;
@@ -690,7 +690,7 @@ public interface Constant {
     }
 
     interface Compressor {
-        ResourceLocation SCREEN_TEXTURE = id("textures/gui/compressor_screen.png");
+        Identifier SCREEN_TEXTURE = id("textures/gui/compressor_screen.png");
 
         int GRID_X = 17;
         int GRID_Y = 17;
@@ -723,7 +723,7 @@ public interface Constant {
     }
 
     interface ElectricCompressor {
-        ResourceLocation SCREEN_TEXTURE = id("textures/gui/electric_compressor_screen.png");
+        Identifier SCREEN_TEXTURE = id("textures/gui/electric_compressor_screen.png");
 
         int GRID_X = 30;
         int GRID_Y = 17;
@@ -748,7 +748,7 @@ public interface Constant {
     }
 
     interface ElectricFurnace {
-        ResourceLocation SCREEN_TEXTURE = id("textures/gui/electric_furnace_screen.png");
+        Identifier SCREEN_TEXTURE = id("textures/gui/electric_furnace_screen.png");
 
         int INPUT_X = 52;
         int INPUT_Y = 35;
@@ -781,7 +781,7 @@ public interface Constant {
     }
 
     interface ElectricArcFurnace {
-        ResourceLocation SCREEN_TEXTURE = id("textures/gui/electric_arc_furnace_screen.png");
+        Identifier SCREEN_TEXTURE = id("textures/gui/electric_arc_furnace_screen.png");
 
         int INPUT_X = 44;
         int INPUT_Y = 35;
@@ -816,7 +816,7 @@ public interface Constant {
     }
 
     interface FoodCanner {
-        ResourceLocation SCREEN_TEXTURE = id("textures/gui/food_canner_screen.png");
+        Identifier SCREEN_TEXTURE = id("textures/gui/food_canner_screen.png");
 
         int INPUT_X = 62;
         int INPUT_Y = 13;
@@ -855,7 +855,7 @@ public interface Constant {
     }
 
     interface RocketWorkbench {
-        ResourceLocation SCREEN_TEXTURE = id("textures/gui/rocket_workbench.png");
+        Identifier SCREEN_TEXTURE = id("textures/gui/rocket_workbench.png");
 
         int CENTER_X = 53;
 
@@ -902,7 +902,7 @@ public interface Constant {
     }
 
     interface BubbleDistributor {
-        ResourceLocation SCREEN_TEXTURE = id("textures/gui/oxygen_bubble_distributor_screen.png");
+        Identifier SCREEN_TEXTURE = id("textures/gui/oxygen_bubble_distributor_screen.png");
 
         int BUTTON_X = 156;
         int BUTTON_Y = 16;
@@ -953,29 +953,29 @@ public interface Constant {
     }
 
     interface CelestialScreen {
-        ResourceLocation CELESTIAL_SELECTION = id("textures/gui/celestial_selection.png");
-        ResourceLocation CELESTIAL_SELECTION_1 = id("textures/gui/celestial_selection_1.png");
-        ResourceLocation SELECTION_CURSOR = id("textures/gui/selection_cursor.png");
+        Identifier CELESTIAL_SELECTION = id("textures/gui/celestial_selection.png");
+        Identifier CELESTIAL_SELECTION_1 = id("textures/gui/celestial_selection_1.png");
+        Identifier SELECTION_CURSOR = id("textures/gui/selection_cursor.png");
 
-        ResourceLocation SOL = id("sol");
+        Identifier SOL = id("sol");
 
         // String colours
-        int BLACK = FastColor.ARGB32.color(255, 0, 0, 0);
-        int GREY3 = FastColor.ARGB32.color(255, 120, 120, 120);
-        int GREY4 = FastColor.ARGB32.color(255, 140, 140, 140);
-        int GREY5 = FastColor.ARGB32.color(255, 150, 150, 150);
-        int GREY6 = FastColor.ARGB32.color(255, 165, 165, 165);
-        int WHITE = FastColor.ARGB32.color(255, 255, 255, 255);
-        int RED = FastColor.ARGB32.color(255, 255, 0, 0);
-        int RED3 = FastColor.ARGB32.color(255, 255, 100, 100);
-        int GREEN = FastColor.ARGB32.color(255, 0, 255, 0);
-        int GREEN1 = FastColor.ARGB32.color(255, 0, 255, 25);
-        int BLUE = FastColor.ARGB32.color(255, 0, 153, 255);
-        int YELLOW = FastColor.ARGB32.color(255, 255, 255, 0);
+        int BLACK = ARGB.color(255, 0, 0, 0);
+        int GREY3 = ARGB.color(255, 120, 120, 120);
+        int GREY4 = ARGB.color(255, 140, 140, 140);
+        int GREY5 = ARGB.color(255, 150, 150, 150);
+        int GREY6 = ARGB.color(255, 165, 165, 165);
+        int WHITE = ARGB.color(255, 255, 255, 255);
+        int RED = ARGB.color(255, 255, 0, 0);
+        int RED3 = ARGB.color(255, 255, 100, 100);
+        int GREEN = ARGB.color(255, 0, 255, 0);
+        int GREEN1 = ARGB.color(255, 0, 255, 25);
+        int BLUE = ARGB.color(255, 0, 153, 255);
+        int YELLOW = ARGB.color(255, 255, 255, 0);
 
-        int BORDER_EDGE_TOP_LEFT = FastColor.ARGB32.color(255, 40, 40, 40);
-        int BORDER_EDGE_BOTTOM_RIGHT = FastColor.ARGB32.color(255, 80, 80, 80);
-        int BORDER_GREY = FastColor.ARGB32.color(255, 100, 100, 100);
+        int BORDER_EDGE_TOP_LEFT = ARGB.color(255, 40, 40, 40);
+        int BORDER_EDGE_BOTTOM_RIGHT = ARGB.color(255, 80, 80, 80);
+        int BORDER_GREY = ARGB.color(255, 100, 100, 100);
         int BORDER_Z = 799; // Just below text in toasts to prevent clipping
 
         int MAX_SPACE_STATION_NAME_LENGTH = 32;
@@ -1059,73 +1059,74 @@ public interface Constant {
     }
 
     interface CelestialBody {
-        ResourceLocation SOL = id("textures/gui/celestialbodies/sol.png");
-        ResourceLocation SOL_OVERCAST = id("textures/gui/celestialbodies/sol_overcast.png");
-        ResourceLocation SOL_FROM_MOON = id("textures/gui/celestialbodies/sol_from_moon.png");
-        ResourceLocation MERCURY = id("textures/gui/celestialbodies/mercury.png");
-        ResourceLocation VENUS = id("textures/gui/celestialbodies/venus.png");
-        ResourceLocation EARTH = id("textures/gui/celestialbodies/earth.png");
-        ResourceLocation SPACE_STATION = id("textures/gui/celestialbodies/space_station.png");
-        ResourceLocation MOON = id("textures/gui/celestialbodies/moon.png");
-        ResourceLocation MARS = id("textures/gui/celestialbodies/mars.png");
-        ResourceLocation ASTEROID = id("textures/gui/celestialbodies/asteroid.png");
-        ResourceLocation SATURN = id("textures/gui/celestialbodies/saturn.png");
-        ResourceLocation SATURN_RINGS = id("textures/gui/celestialbodies/saturn_rings.png");
-        ResourceLocation JUPITER = id("textures/gui/celestialbodies/jupiter.png");
-        ResourceLocation CALLISTO = id("textures/gui/celestialbodies/callisto.png");
-        ResourceLocation EUROPA = id("textures/gui/celestialbodies/europa.png");
-        ResourceLocation GANYMEDE = id("textures/gui/celestialbodies/ganymede.png");
-        ResourceLocation IO = id("textures/gui/celestialbodies/io.png");
-        ResourceLocation URANUS = id("textures/gui/celestialbodies/uranus.png");
-        ResourceLocation URANUS_RINGS = id("textures/gui/celestialbodies/uranus_rings.png");
-        ResourceLocation NEPTUNE = id("textures/gui/celestialbodies/neptune.png");
+        Identifier SOL = id("textures/gui/celestialbodies/sol.png");
+        Identifier SOL_OVERCAST = id("textures/gui/celestialbodies/sol_overcast.png");
+        Identifier SOL_FROM_MOON = id("textures/gui/celestialbodies/sol_from_moon.png");
+        Identifier MERCURY = id("textures/gui/celestialbodies/mercury.png");
+        Identifier VENUS = id("textures/gui/celestialbodies/venus.png");
+        Identifier EARTH = id("textures/gui/celestialbodies/earth.png");
+        Identifier SPACE_STATION = id("textures/gui/celestialbodies/space_station.png");
+        Identifier MOON = id("textures/gui/celestialbodies/moon.png");
+        Identifier MARS = id("textures/gui/celestialbodies/mars.png");
+        Identifier ASTEROID = id("textures/gui/celestialbodies/asteroid.png");
+        Identifier SATURN = id("textures/gui/celestialbodies/saturn.png");
+        Identifier SATURN_RINGS = id("textures/gui/celestialbodies/saturn_rings.png");
+        Identifier JUPITER = id("textures/gui/celestialbodies/jupiter.png");
+        Identifier CALLISTO = id("textures/gui/celestialbodies/callisto.png");
+        Identifier EUROPA = id("textures/gui/celestialbodies/europa.png");
+        Identifier GANYMEDE = id("textures/gui/celestialbodies/ganymede.png");
+        Identifier IO = id("textures/gui/celestialbodies/io.png");
+        Identifier URANUS = id("textures/gui/celestialbodies/uranus.png");
+        Identifier URANUS_RINGS = id("textures/gui/celestialbodies/uranus_rings.png");
+        Identifier NEPTUNE = id("textures/gui/celestialbodies/neptune.png");
     }
 
     interface CelestialOverlay {
-        ResourceLocation EARTH = Constant.id("textures/gui/rocket/overworld_rocket_gui.png");
-        ResourceLocation MOON = Constant.id("textures/gui/rocket/moon_rocket_gui.png");
-        ResourceLocation MARS = Constant.id("textures/gui/rocket/mars_rocket_gui.png");
-        ResourceLocation VENUS = Constant.id("textures/gui/rocket/venus_rocket_gui.png");
+        Identifier EARTH = Constant.id("textures/gui/rocket/overworld_rocket_gui.png");
+        Identifier MOON = Constant.id("textures/gui/rocket/moon_rocket_gui.png");
+        Identifier MARS = Constant.id("textures/gui/rocket/mars_rocket_gui.png");
+        Identifier VENUS = Constant.id("textures/gui/rocket/venus_rocket_gui.png");
     }
 
     interface Skybox {
-        ResourceLocation MOON_PHASES = ResourceLocation.withDefaultNamespace("textures/environment/moon_phases.png");
-        ResourceLocation SUN = ResourceLocation.withDefaultNamespace("textures/environment/sun.png");
-        ResourceLocation SUN_MOON = id("textures/environment/sun_moon.png");
-        ResourceLocation SUN_VENUS = id("textures/environment/sun_venus.png");
-        ResourceLocation EARTH = id("textures/environment/earth.png");
-        ResourceLocation CLOUDS = id("textures/environment/clouds.png");
-        ResourceLocation ATMOSPHERE = id("textures/environment/atmosphere.png");
+        Identifier MOON_PHASES = Identifier.withDefaultNamespace("textures/environment/moon_phases.png");
+        Identifier SUN = Identifier.withDefaultNamespace("textures/environment/sun.png");
+        Identifier SUN_MOON = id("textures/environment/sun_moon.png");
+        Identifier SUN_VENUS = id("textures/environment/sun_venus.png");
+        Identifier EARTH = id("textures/environment/earth.png");
+        Identifier CLOUDS = id("textures/environment/clouds.png");
+        Identifier ATMOSPHERE = id("textures/environment/atmosphere.png");
     }
 
     interface SlotSprite {
-        ResourceLocation ENERGY = id("slot/energy");
-        ResourceLocation BUCKET = id("slot/bucket");
-        ResourceLocation DIAMOND = ResourceLocation.withDefaultNamespace("item/empty_slot_diamond");
-        ResourceLocation DUST = ResourceLocation.withDefaultNamespace("item/empty_slot_redstone_dust");
-        ResourceLocation SILICON = id("slot/silicon");
+        Identifier ATLAS = Identifier.withDefaultNamespace("textures/atlas/gui.png");
+        Identifier ENERGY = id("slot/energy");
+        Identifier BUCKET = id("slot/bucket");
+        Identifier DIAMOND = Identifier.withDefaultNamespace("container/slot/diamond");
+        Identifier DUST = Identifier.withDefaultNamespace("container/slot/redstone_dust");
+        Identifier SILICON = id("slot/silicon");
 
-        ResourceLocation OXYGEN_MASK = id("slot/oxygen_mask");
-        ResourceLocation OXYGEN_GEAR = id("slot/oxygen_gear");
-        ResourceLocation OXYGEN_TANK = id("slot/oxygen_tank");
-        ResourceLocation FREQUENCY_MODULE = id("slot/frequency_module");
-        ResourceLocation PARACHUTE = id("slot/parachute");
-        ResourceLocation SHIELD_CONTROLLER = id("slot/shield_controller");
-        ResourceLocation GENERIC_ACCESSORY = null;
-        ResourceLocation THERMAL_HEAD = id("slot/thermal_helmet");
-        ResourceLocation THERMAL_CHEST = id("slot/thermal_chestpiece");
-        ResourceLocation THERMAL_PANTS = id("slot/thermal_leggings");
-        ResourceLocation THERMAL_BOOTS = id("slot/thermal_boots");
-        ResourceLocation WOLF_ARMOR = id("slot/wolf_armor");
+        Identifier OXYGEN_MASK = id("slot/oxygen_mask");
+        Identifier OXYGEN_GEAR = id("slot/oxygen_gear");
+        Identifier OXYGEN_TANK = id("slot/oxygen_tank");
+        Identifier FREQUENCY_MODULE = id("slot/frequency_module");
+        Identifier PARACHUTE = id("slot/parachute");
+        Identifier SHIELD_CONTROLLER = id("slot/shield_controller");
+        Identifier GENERIC_ACCESSORY = null;
+        Identifier THERMAL_HEAD = id("slot/thermal_helmet");
+        Identifier THERMAL_CHEST = id("slot/thermal_chestpiece");
+        Identifier THERMAL_PANTS = id("slot/thermal_leggings");
+        Identifier THERMAL_BOOTS = id("slot/thermal_boots");
+        Identifier WOLF_ARMOR = id("slot/wolf_armor");
 
-        ResourceLocation ROCKET_CONE = id("slot/rocket_cone");
-        ResourceLocation ROCKET_PLATING = id("slot/rocket_plating");
-        ResourceLocation ROCKET_BOOSTER = id("slot/rocket_booster");
-        ResourceLocation ROCKET_FIN_LEFT = id("slot/rocket_fin_left");
-        ResourceLocation ROCKET_FIN_RIGHT = id("slot/rocket_fin_right");
-        ResourceLocation ROCKET_ENGINE = id("slot/rocket_engine");
-        ResourceLocation CHEST = id("slot/chest");
-        ResourceLocation FOOD_CAN = id("slot/food_can");
+        Identifier ROCKET_CONE = id("slot/rocket_cone");
+        Identifier ROCKET_PLATING = id("slot/rocket_plating");
+        Identifier ROCKET_BOOSTER = id("slot/rocket_booster");
+        Identifier ROCKET_FIN_LEFT = id("slot/rocket_fin_left");
+        Identifier ROCKET_FIN_RIGHT = id("slot/rocket_fin_right");
+        Identifier ROCKET_ENGINE = id("slot/rocket_engine");
+        Identifier CHEST = id("slot/chest");
+        Identifier FOOD_CAN = id("slot/food_can");
     }
 
     interface Entity {
@@ -1334,8 +1335,8 @@ public interface Constant {
 
     @ApiStatus.Internal
     interface Misc {
-        ResourceLocation INVALID = Constant.id("invalid");
-        ResourceLocation EMPTY = ResourceLocation.withDefaultNamespace("empty");
+        Identifier INVALID = Constant.id("invalid");
+        Identifier EMPTY = Identifier.withDefaultNamespace("empty");
         Direction[] DIRECTIONS = Direction.values();
         Direction[] HORIZONTALS = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
         Direction[] VERTICALS = {Direction.UP, Direction.DOWN};
@@ -1401,18 +1402,18 @@ public interface Constant {
 
     // Used in Data Generator
     interface BakedModel {
-        ResourceLocation WALKWAY_CONNECTOR_MARKER = id("autogenerated/walkway_connector");
-        ResourceLocation WALKWAY_CENTER_MARKER = id("autogenerated/walkway_center");
-        ResourceLocation GLASS_FLUID_PIPE_MARKER = id("autogenerated/glass_fluid_pipe");
-        ResourceLocation FLUID_PIPE_WALKWAY_MARKER = id("autogenerated/fluid_pipe_walkway");
-        ResourceLocation PIPE_WALKWAY_CENTER_MARKER = id("autogenerated/glass_fluid_pipe_walkway_center");
-        ResourceLocation WIRE_MARKER = id("autogenerated/aluminum_wire");
-        ResourceLocation WIRE_WALKWAY_MARKER = id("autogenerated/wire_walkway");
-        ResourceLocation WIRE_WALKWAY_CENTER_MARKER = id("autogenerated/aluminum_wire_walkway_center");
-        ResourceLocation HEAVY_WIRE_WALKWAY_MARKER = id("autogenerated/heavy_wire_walkway");
-        ResourceLocation HEAVY_WIRE_WALKWAY_CENTER_MARKER = id("autogenerated/heavy_aluminum_wire_walkway_center");
-        ResourceLocation VACUUM_GLASS_MODEL = id("vacuum_glass");
-        ResourceLocation CANNED_FOOD = id("block/canned_food");
+        Identifier WALKWAY_CONNECTOR_MARKER = id("autogenerated/walkway_connector");
+        Identifier WALKWAY_CENTER_MARKER = id("autogenerated/walkway_center");
+        Identifier GLASS_FLUID_PIPE_MARKER = id("autogenerated/glass_fluid_pipe");
+        Identifier FLUID_PIPE_WALKWAY_MARKER = id("autogenerated/fluid_pipe_walkway");
+        Identifier PIPE_WALKWAY_CENTER_MARKER = id("autogenerated/glass_fluid_pipe_walkway_center");
+        Identifier WIRE_MARKER = id("autogenerated/aluminum_wire");
+        Identifier WIRE_WALKWAY_MARKER = id("autogenerated/wire_walkway");
+        Identifier WIRE_WALKWAY_CENTER_MARKER = id("autogenerated/aluminum_wire_walkway_center");
+        Identifier HEAVY_WIRE_WALKWAY_MARKER = id("autogenerated/heavy_wire_walkway");
+        Identifier HEAVY_WIRE_WALKWAY_CENTER_MARKER = id("autogenerated/heavy_aluminum_wire_walkway_center");
+        Identifier VACUUM_GLASS_MODEL = id("vacuum_glass");
+        Identifier CANNED_FOOD = id("block/canned_food");
     }
 
     interface Carver {
@@ -1423,26 +1424,26 @@ public interface Constant {
     }
 
     interface Packet {
-        ResourceLocation STREAM_CODECBUBBLE_SIZE = id("bubble_size");
-        ResourceLocation BUBBLE_MAX = id("bubble_max");
-        ResourceLocation BUBBLE_VISIBLE = id("bubble_visible");
-        ResourceLocation OPEN_GC_INVENTORY = id("open_gc_inv");
-        ResourceLocation OPEN_GC_ROCKET = id("open_gc_rocket");
-        ResourceLocation CREATE_SATELLITE = id("create_satellite");
-        ResourceLocation OPEN_SCREEN = id("open_screen");
-        ResourceLocation PLANET_MENU_PACKET = id("planet_menu_open");
-        ResourceLocation SELECT_PART = id("select_part");
+        Identifier STREAM_CODECBUBBLE_SIZE = id("bubble_size");
+        Identifier BUBBLE_MAX = id("bubble_max");
+        Identifier BUBBLE_VISIBLE = id("bubble_visible");
+        Identifier OPEN_GC_INVENTORY = id("open_gc_inv");
+        Identifier OPEN_GC_ROCKET = id("open_gc_rocket");
+        Identifier CREATE_SATELLITE = id("create_satellite");
+        Identifier OPEN_SCREEN = id("open_screen");
+        Identifier PLANET_MENU_PACKET = id("planet_menu_open");
+        Identifier SELECT_PART = id("select_part");
 
-        ResourceLocation CONTROLLABLE_ENTITY = id("controllable_entity");
-        ResourceLocation PLANET_TP = id("planet_tp");
-        ResourceLocation ROCKET_SPAWN = id("rocket_spawn");
-        ResourceLocation FOOTPRINT = id("footprint");
-        ResourceLocation FOOTPRINT_REMOVED = id("footprint_removed");
-        ResourceLocation RESET_THIRD_PERSON = id("reset_camera_type");
+        Identifier CONTROLLABLE_ENTITY = id("controllable_entity");
+        Identifier PLANET_TP = id("planet_tp");
+        Identifier ROCKET_SPAWN = id("rocket_spawn");
+        Identifier FOOTPRINT = id("footprint");
+        Identifier FOOTPRINT_REMOVED = id("footprint_removed");
+        Identifier RESET_THIRD_PERSON = id("reset_camera_type");
     }
 
     interface Structure {
-        ResourceLocation SPACE_STATION = id("space_station");
+        Identifier SPACE_STATION = id("space_station");
     }
 
     interface Command {

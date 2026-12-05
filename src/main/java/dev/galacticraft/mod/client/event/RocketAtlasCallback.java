@@ -25,7 +25,7 @@ package dev.galacticraft.mod.client.event;
 import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.EventFactory;
 import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Map;
 
@@ -35,5 +35,5 @@ public interface RocketAtlasCallback {
             c.collectAtlases(atlasMap, textureManager);
     });
 
-    void collectAtlases(Map<ResourceLocation, ResourceLocation> atlasMap, TextureManager textureManager);
+    void collectAtlases(Map<Identifier, Identifier> atlasMap, TextureManager textureManager);
 }

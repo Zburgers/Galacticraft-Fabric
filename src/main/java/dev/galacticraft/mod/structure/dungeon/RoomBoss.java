@@ -140,7 +140,7 @@ public class RoomBoss extends SizedPiece {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        this.chestPos = new BlockPos(tag.getInt("chestX"), tag.getInt("chestY"), tag.getInt("chestZ"));
+        this.chestPos = new BlockPos(tag.getIntOr("chestX", 0), tag.getIntOr("chestY", 0), tag.getIntOr("chestZ", 0));
     }
 
     @Override

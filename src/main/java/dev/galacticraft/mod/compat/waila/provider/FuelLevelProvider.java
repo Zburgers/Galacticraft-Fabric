@@ -79,11 +79,10 @@ public enum FuelLevelProvider implements IEntityComponentProvider {
         }
         text += " " + displayUnit.symbol;
 
-        TextureAtlasSprite sprite = FluidVariantRendering.getSprite(variant);
-        if (sprite == null) {
-            sprite = FluidVariantRendering.getSprite(FluidVariant.of(Fluids.WATER));
-            assert sprite != null;
-        }
+        var models = net.minecraft.client.Minecraft.getInstance().getModelManager().getFluidStateModelSet();
+                var model = models.get(variant.getFluid().defaultFluidState());
+                if (model == null) model = models.get(Fluids.WATER.defaultFluidState());
+                TextureAtlasSprite sprite = model.stillMaterial().sprite();
 
         int fluidColor = FluidVariantRendering.getColor(variant);
         if (fluidColor == -1) {

@@ -22,11 +22,15 @@
 
 package dev.galacticraft.mod.content.block.decoration;
 
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import com.google.common.annotations.VisibleForTesting;
 import dev.galacticraft.mod.api.block.FluidLoggable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.entity.Entity;
@@ -57,7 +61,7 @@ public class IronGratingBlock extends Block implements FluidLoggable {
     public IronGratingBlock(Properties settings) {
         super(FluidLoggable.withFluidLight(settings));
         this.registerDefaultState(this.getStateDefinition().any()
-                .setValue(FLUID, ResourceLocation.withDefaultNamespace("invalid"))
+                .setValue(FLUID, Identifier.withDefaultNamespace("invalid"))
                 .setValue(FlowingFluid.LEVEL, 8)
                 .setValue(STATE, State.UPPER)
                 .setValue(FlowingFluid.FALLING, false));
@@ -86,9 +90,10 @@ public class IronGratingBlock extends Block implements FluidLoggable {
     }
 
     @Override
-    public @NotNull BlockState updateShape(BlockState state, Direction direction, BlockState neighborBlockState, LevelAccessor world, BlockPos blockPos, BlockPos neighborBlockPos) {
-        FluidLoggable.tryScheduleFluidTick(world, state, blockPos);
-        return super.updateShape(state, direction, neighborBlockState, world, blockPos, neighborBlockPos);
+    public @NotNull BlockState updateShape(BlockState state, LevelReader world, ScheduledTickAccess ticks, BlockPos blockPos,
+                                    Direction direction, BlockPos neighborBlockPos, BlockState neighborBlockState, RandomSource random) {
+        FluidLoggable.tryScheduleFluidTick(world, ticks, state, blockPos);
+        return super.updateShape(state, world, ticks, blockPos, direction, neighborBlockPos, neighborBlockState, random);
     }
 
     @Override
@@ -102,9 +107,9 @@ public class IronGratingBlock extends Block implements FluidLoggable {
     }
 
     @Override
-    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        super.entityInside(state, level, pos, entity);
-        FluidLoggable.entityInside(state, level, pos, entity);
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean precise) {
+        super.entityInside(state, level, pos, entity, effects, precise);
+        FluidLoggable.entityInside(state, level, pos, entity, effects, precise);
     }
 
     @Override

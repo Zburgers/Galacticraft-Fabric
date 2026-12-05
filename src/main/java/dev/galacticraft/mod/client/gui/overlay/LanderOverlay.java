@@ -22,15 +22,16 @@
 
 package dev.galacticraft.mod.client.gui.overlay;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import com.mojang.blaze3d.platform.Window;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.content.entity.vehicle.LanderEntity;
 import dev.galacticraft.mod.util.Translations;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.world.TickRateManager;
 
 public class LanderOverlay {
@@ -38,9 +39,9 @@ public class LanderOverlay {
     private static long tickCount;
     private static final Component WARNING_TEXT = Component.translatable(Translations.Ui.LANDER_WARNING);
 
-    public static void onRenderHud(GuiGraphics graphics, DeltaTracker delta) {
+    public static void onRenderHud(GuiGraphicsExtractor graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (!mc.options.hideGui && mc.player.getVehicle() instanceof LanderEntity lander) {
+        if (mc.player.getVehicle() instanceof LanderEntity lander) {
             final Window scaledresolution = mc.getWindow();
             final int width = scaledresolution.getGuiScaledWidth();
             final int height = scaledresolution.getGuiScaledHeight();
@@ -51,29 +52,29 @@ public class LanderOverlay {
                 final int topY = height / 8 - 16;
                 final float offset = 0.25F * (float) (width - 2 * textWidth + 2);
 
-                graphics.pose().pushPose();
-                graphics.pose().scale(2.0F, 2.0F, 0.0F);
-                graphics.pose().translate(offset, 0.0F, 0.0F);
+                graphics.pose().pushMatrix();
+                graphics.pose().scale(2.0F, 2.0F);
+                graphics.pose().translate(offset, 0.0F);
 
-                graphics.blit(Constant.ScreenTexture.WARNING_SIGN, -11, topY, 0.0F, 0.0F, 7, 7, 8, 8);
-                graphics.drawString(mc.font, WARNING_TEXT, 0, topY, FastColor.ARGB32.color(255, 255, 0, 0), false);
-                graphics.blit(Constant.ScreenTexture.WARNING_SIGN, textWidth + 3, topY, 0.0F, 0.0F, 7, 7, 8, 8);
+                graphics.blit(RenderPipelines.GUI_TEXTURED, Constant.ScreenTexture.WARNING_SIGN, -11, topY, 0.0F, 0.0F, 7, 7, 8, 8);
+                graphics.text(mc.font, WARNING_TEXT, 0, topY, ARGB.color(255, 255, 0, 0), false);
+                graphics.blit(RenderPipelines.GUI_TEXTURED, Constant.ScreenTexture.WARNING_SIGN, textWidth + 3, topY, 0.0F, 0.0F, 7, 7, 8, 8);
 
-                graphics.pose().translate(-offset, 0.0F, 0.0F);
+                graphics.pose().translate(-offset, 0.0F);
 
                 final int alpha = (int) (200 * (Math.sin(tickCount) * 0.5F + 0.5F)) + 5;
                 final Component press_key = Component.translatable(Translations.Ui.LANDER_CONTROLS, mc.options.keyJump.getTranslatedKeyMessage());
-                graphics.drawString(mc.font, press_key, width / 4 - mc.font.width(press_key) / 2, height / 8,
-                        FastColor.ARGB32.color(alpha, alpha, alpha, alpha), false);
+                graphics.text(mc.font, press_key, width / 4 - mc.font.width(press_key) / 2, height / 8,
+                        ARGB.color(alpha, alpha, alpha, alpha), false);
 
-                graphics.pose().popPose();
+                graphics.pose().popMatrix();
             }
 
             if (motionY != 0.0D) {
                 final Component string = Component.translatable(Translations.Ui.LANDER_VELOCITY, String.format("%.2f", Math.abs(motionY * TICKS.tickrate())));
                 final int red = Math.min((int) Math.floor(Math.abs(motionY) * 85.0D), 255);
-                final int color = FastColor.ARGB32.color(255, red, 255 - red, 0);
-                graphics.drawString(mc.font, string, width / 2 - mc.font.width(string) / 2, height / 3, color, false);
+                final int color = ARGB.color(255, red, 255 - red, 0);
+                graphics.text(mc.font, string, width / 2 - mc.font.width(string) / 2, height / 3, color, false);
             }
         }
     }

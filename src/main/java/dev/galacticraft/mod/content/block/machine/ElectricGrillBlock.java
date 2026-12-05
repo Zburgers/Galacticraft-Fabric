@@ -26,14 +26,14 @@ import dev.galacticraft.machinelib.api.block.SimpleMachineBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 public class ElectricGrillBlock extends SimpleMachineBlock {
-    public ElectricGrillBlock(Properties settings, ResourceLocation id) {
+    public ElectricGrillBlock(Properties settings, Identifier id) {
         super(settings.lightLevel(state -> state.getValue(SimpleMachineBlock.ACTIVE) ? 10 : 0), id);
     }
 

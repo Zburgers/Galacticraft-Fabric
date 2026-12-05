@@ -26,5 +26,5 @@ import com.mojang.serialization.Codec;
 import dev.galacticraft.api.universe.display.ring.CelestialRingDisplayConfig;
 
 public record DefaultCelestialRingDisplayConfig() implements CelestialRingDisplayConfig {
-    public static final Codec<DefaultCelestialRingDisplayConfig> CODEC = Codec.unit(new DefaultCelestialRingDisplayConfig());
+    public static final Codec<DefaultCelestialRingDisplayConfig> CODEC = com.mojang.serialization.MapCodec.unit(new DefaultCelestialRingDisplayConfig()).codec();
 }

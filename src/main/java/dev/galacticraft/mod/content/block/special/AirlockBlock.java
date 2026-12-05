@@ -61,21 +61,10 @@ public class AirlockBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void onRemove(BlockState blockState, Level level, BlockPos blockPos, BlockState newState, boolean moved) {
-        if (this.controller) {
-            BlockEntity blockEntity = level.getBlockEntity(blockPos);
-            if (blockEntity instanceof AirlockControllerBlockEntity airlockController) {
-                airlockController.unsealAirLock();
-            }
-        }
-        super.onRemove(blockState, level, blockPos, newState, moved);
-    }
-
-    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!this.controller)
             return InteractionResult.PASS;
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         } else {
             player.openMenu(state.getMenuProvider(level, pos));

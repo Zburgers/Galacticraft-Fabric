@@ -22,16 +22,14 @@
 
 package dev.galacticraft.mod.client.model.entity;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartNames;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.*;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
-public class RumblerEntityModel<T extends Entity> extends EntityModel<T> {
+public class RumblerEntityModel extends EntityModel<LivingEntityRenderState> {
     private static final String LEFT_CLAW = "left_claw";
     private static final String RIGHT_CLAW = "right_claw";
     private static final String LEFT_CLAW_TOP = "left_claw_top";
@@ -42,28 +40,9 @@ public class RumblerEntityModel<T extends Entity> extends EntityModel<T> {
     private static final String FRONT_RIGHT_LEG = "front_right_leg";
     private static final String MIDDLE_RIGHT_LEG = "middle_right_leg";
     private static final String BACK_RIGHT_LEG = "back_right_leg";
-    private final ModelPart root;
-    private final ModelPart body;
-    private final ModelPart leftClaw;
-    private final ModelPart rightClaw;
-    private final ModelPart frontLeftLeg;
-    private final ModelPart middleLeftLeg;
-    private final ModelPart backLeftLeg;
-    private final ModelPart frontRightLeg;
-    private final ModelPart middleRightLeg;
-    private final ModelPart backRightLeg;
 
     public RumblerEntityModel(ModelPart root) {
-        this.root = root;
-        this.body = root.getChild(PartNames.BODY);
-        this.leftClaw = root.getChild(LEFT_CLAW);
-        this.rightClaw = root.getChild(RIGHT_CLAW);
-        this.frontLeftLeg = root.getChild(FRONT_LEFT_LEG);
-        this.middleLeftLeg = root.getChild(MIDDLE_LEFT_LEG);
-        this.backLeftLeg = root.getChild(BACK_LEFT_LEG);
-        this.frontRightLeg = root.getChild(FRONT_RIGHT_LEG);
-        this.middleRightLeg = root.getChild(MIDDLE_RIGHT_LEG);
-        this.backRightLeg = root.getChild(BACK_RIGHT_LEG);
+        super(root);
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -89,13 +68,5 @@ public class RumblerEntityModel<T extends Entity> extends EntityModel<T> {
         return LayerDefinition.create(meshDefinition, 128, 128);
     }
 
-    @Override
-    public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
 
-    }
-
-    @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer vertices, int light, int overlay, int color) {
-        this.root.render(poseStack, vertices, light, overlay);
-    }
 }

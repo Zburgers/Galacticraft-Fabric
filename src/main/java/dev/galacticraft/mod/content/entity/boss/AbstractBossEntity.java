@@ -45,7 +45,7 @@ public abstract class AbstractBossEntity extends Monster {
     public int entitiesWithin;
     public int entitiesWithinLast;
 
-    private final ServerBossEvent bossEvent = new ServerBossEvent(this.getDisplayName(), getHealthBarColor(), BossEvent.BossBarOverlay.PROGRESS);
+    private final ServerBossEvent bossEvent = new ServerBossEvent(this.getUUID(), this.getDisplayName(), getHealthBarColor(), BossEvent.BossBarOverlay.PROGRESS);
 
     public AbstractBossEntity(EntityType<? extends AbstractBossEntity> entityType, Level level) {
         super(entityType, level);
@@ -60,9 +60,9 @@ public abstract class AbstractBossEntity extends Monster {
     public abstract BossEvent.BossBarColor getHealthBarColor();
 
     @Override
-    protected void customServerAiStep() {
+    protected void customServerAiStep(net.minecraft.server.level.ServerLevel level) {
         this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
-        super.customServerAiStep();
+        super.customServerAiStep(level);
     }
 
     @Override
@@ -96,7 +96,7 @@ public abstract class AbstractBossEntity extends Monster {
 //            }
 //        }
 
-       if (this.deathTime == 200 && !this.level().isClientSide) {
+       if (this.deathTime == 200 && !this.level().isClientSide()) {
 //            i = 20;
 //
 //            while (i > 0) {
@@ -165,7 +165,7 @@ public abstract class AbstractBossEntity extends Monster {
 
     @Override
     public void aiStep() {
-        if (this.level().isClientSide) {
+        if (this.level().isClientSide()) {
             this.setHealth(this.getHealth());
         }
 

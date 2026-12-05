@@ -24,27 +24,28 @@ package dev.galacticraft.mod.client.model;
 
 import dev.galacticraft.mod.client.util.CannedFoodColorCache;
 import dev.galacticraft.mod.content.block.decoration.CannedFoodBlock;
-import net.fabricmc.fabric.api.renderer.v1.model.ForwardingBakedModel;
-import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
-import net.minecraft.client.resources.model.BakedModel;
+import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBlockStateModel;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
-import java.util.function.Supplier;
+import java.util.function.Predicate;
 
-public class CannedFoodBakedModel extends ForwardingBakedModel {
-    public CannedFoodBakedModel(BakedModel bakedModel) {
+public class CannedFoodBakedModel extends WrapperBlockStateModel {
+    public CannedFoodBakedModel(BlockStateModel bakedModel) {
         this.wrapped = bakedModel;
     }
 
     @Override
-    public void emitBlockQuads(BlockAndTintGetter blockView, BlockState state, BlockPos pos, Supplier<RandomSource> randomSupplier, RenderContext context) {
-        List<ItemStack> contents = (List<ItemStack>) blockView.getBlockEntityRenderData(pos);
+    public void emitQuads(QuadEmitter emitter, BlockAndTintGetter blockView, BlockPos pos, BlockState state, RandomSource random, Predicate<Direction> cull) {
+        Object data = blockView.getBlockEntityRenderData(pos);
+        if (!(data instanceof List<?> contents)) return;
         int canCount = contents.size();
 
         for (int i = 0; i < canCount; i++) {
@@ -57,15 +58,16 @@ public class CannedFoodBakedModel extends ForwardingBakedModel {
             final float x = direction.getStepX() * z0 + direction.getStepZ() * x0;
             final float z = direction.getStepZ() * z0 - direction.getStepX() * x0;
 
-            final int canColor = CannedFoodColorCache.getCanColor(contents.get(i));
+            final int canColor = CannedFoodColorCache.getCanColor((ItemStack) contents.get(i));
 
-            context.pushTransform(quad -> {
+            emitter.pushTransform(quad -> {
                 quad.pos(0, quad.x(0) + x, quad.y(0) + y, quad.z(0) + z);
                 quad.pos(1, quad.x(1) + x, quad.y(1) + y, quad.z(1) + z);
                 quad.pos(2, quad.x(2) + x, quad.y(2) + y, quad.z(2) + z);
                 quad.pos(3, quad.x(3) + x, quad.y(3) + y, quad.z(3) + z);
 
-                if (quad.colorIndex() != -1) {
+                if (quad.tintIndex() != -1) {
+                    quad.tintIndex(-1);
                     quad.color(0, canColor);
                     quad.color(1, canColor);
                     quad.color(2, canColor);
@@ -73,8 +75,8 @@ public class CannedFoodBakedModel extends ForwardingBakedModel {
                 }
                 return true;
             });
-            this.wrapped.emitBlockQuads(blockView, state, pos, randomSupplier, context);
-            context.popTransform();
+            this.wrapped.emitQuads(emitter, blockView, pos, state, random, cull);
+            emitter.popTransform();
         }
     }
 }

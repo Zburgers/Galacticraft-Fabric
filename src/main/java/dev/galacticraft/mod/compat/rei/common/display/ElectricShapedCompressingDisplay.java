@@ -45,7 +45,7 @@ public class ElectricShapedCompressingDisplay implements ElectricCompressingDisp
 
     @SuppressWarnings("UnstableApiUsage")
     public ElectricShapedCompressingDisplay(RecipeHolder<ShapedCompressingRecipe> recipe) {
-        this.input = recipe.value().getIngredients().stream().map(EntryIngredients::ofIngredient).toList();
+        this.input = recipe.value().getIngredients().stream().map(ingredient -> ingredient.map(EntryIngredients::ofIngredient).orElseGet(EntryIngredient::empty)).toList();
         ItemStack stack = recipe.value().getResultItem(BasicDisplay.registryAccess());
         this.output = Collections.singletonList(EntryIngredients.of(stack));
         this.processingTime = (int) (recipe.value().getTime() / 1.5F);

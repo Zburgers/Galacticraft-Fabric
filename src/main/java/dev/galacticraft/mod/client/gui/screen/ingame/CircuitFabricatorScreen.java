@@ -28,7 +28,7 @@ import dev.galacticraft.mod.content.block.entity.machine.CircuitFabricatorBlockE
 import dev.galacticraft.mod.screen.CircuitFabricatorMenu;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 
@@ -39,14 +39,13 @@ public class CircuitFabricatorScreen extends MachineScreen<CircuitFabricatorBloc
     public CircuitFabricatorScreen(CircuitFabricatorMenu handler, Inventory inv, Component title) {
         super(handler, title, SCREEN_TEXTURE);
         this.imageHeight = 176;
-        this.imageWidth = 176;
 
         this.capacitorX = 8;
         this.capacitorY = 17;
     }
 
     @Override
-    protected void renderMachineBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    protected void renderMachineBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.renderMachineBackground(graphics, mouseX, mouseY, delta);
         if (this.menu.getProgress() > 0) {
             float progress = (float) this.menu.getProgress() / (float) this.menu.getMaxProgress();

@@ -61,7 +61,7 @@ public class DecorativePlanetType extends CelestialBodyType<DecorativePlanetConf
     @Override
     public @NotNull Optional<ResourceKey<Galaxy>> galaxy(Registry<CelestialBody<?, ?>> registry, DecorativePlanetConfig config) {
         if (config.parent().isPresent()) {
-            CelestialBody<?, ?> body = registry.get(config.parent().get());
+            CelestialBody<?, ?> body = registry.getValue(config.parent().get());
             if (body != null && body.type() instanceof StarType starType) {
                 return starType.galaxy(registry, (StarConfig) body.config());
             }

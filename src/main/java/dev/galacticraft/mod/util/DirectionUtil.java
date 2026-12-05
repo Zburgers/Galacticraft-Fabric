@@ -33,7 +33,7 @@ import java.util.stream.Collectors;
 
 public class DirectionUtil {
     private static final Long2ObjectMap<Direction> BY_NORMAL = Arrays.stream(Direction.values())
-            .collect(Collectors.toMap(direction -> new BlockPos(direction.getNormal()).asLong(), direction -> direction, (direction1, direction2) -> {
+            .collect(Collectors.toMap(direction -> new BlockPos(direction.getUnitVec3i()).asLong(), direction -> direction, (direction1, direction2) -> {
                 throw new IllegalArgumentException("Duplicate keys");
             }, Long2ObjectOpenHashMap::new));
 

@@ -22,15 +22,12 @@
 
 package dev.galacticraft.mod.client.render.dimension.star.display;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import dev.galacticraft.mod.client.render.dimension.star.GeographicalSolarPosition;
 import dev.galacticraft.mod.client.render.dimension.star.data.CelestialBody;
 import dev.galacticraft.mod.client.render.dimension.star.data.Planet3DData;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.minecraft.client.renderer.FogRenderer;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
+import dev.galacticraft.mod.client.render.dimension.SkyDraw;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -48,7 +45,7 @@ public class PlanetRenderer3D implements CelestialBodyRenderer {
         // Each planet is rendered individually in the render method
     }
     @Override
-    public void render(CelestialBody body, WorldRenderContext worldRenderContext) {
+    public void render(CelestialBody body, SkyDraw worldRenderContext) {
         if (!(body instanceof Planet3DData planet)) {
             return;
         }
@@ -64,14 +61,9 @@ public class PlanetRenderer3D implements CelestialBodyRenderer {
         float opacity = planet.getOpacity();
 
         // Set up rendering
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc(); // Use default blend function for transparency
-        FogRenderer.setupNoFog();
 
         // Create matrix for rotation
         PoseStack matrices = new PoseStack();
-        matrices.mulPose(worldRenderContext.positionMatrix());
 
         // Translate to planet position
         matrices.pushPose();
@@ -95,101 +87,71 @@ public class PlanetRenderer3D implements CelestialBodyRenderer {
         matrices.popPose();
 
         // Reset render state
-        RenderSystem.disableBlend();
-        RenderSystem.enableCull();
     }
 
     /**
      * Renders a single face of the cube.
      */
-    private void renderCubeFace(PoseStack matrices, Planet3DData planet, Planet3DData.Face face, float size, float opacity, WorldRenderContext worldRenderContext) {
+    private void renderCubeFace(PoseStack matrices, Planet3DData planet, Planet3DData.Face face, float size, float opacity, SkyDraw worldRenderContext) {
         // Set the texture for this face
-        ResourceLocation texture = planet.getTexture(face);
-        RenderSystem.setShaderTexture(0, texture);
+        Identifier texture = planet.getTexture(face);
 
         // Create buffer for this face
-        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 
-        // Define vertices based on which face we're rendering
-        // Each vertex has position, texture coordinates, and color (with alpha for opacity)
-        float r = 1.0f;
-        float g = 1.0f;
-        float b = 1.0f;
-        float a = opacity;
+        worldRenderContext.draw(SkyDraw.TEXTURED, matrices.last().pose(), texture,
+                new org.joml.Vector4f(1.0F, 1.0F, 1.0F, opacity), buffer -> {
+            // Define vertices based on which face we're rendering
+            // Each vertex has position, texture coordinates, and color (with alpha for opacity)
 
-        switch (face) {
-            case TOP -> {
-                // Top face (Y+)
-                buffer.addVertex(-size, size, -size).setUv(0, 0).setColor(r, g, b, a);
-                buffer.addVertex(-size, size, size).setUv(0, 1).setColor(r, g, b, a);
-                buffer.addVertex(size, size, size).setUv(1, 1).setColor(r, g, b, a);
-                buffer.addVertex(size, size, -size).setUv(1, 0).setColor(r, g, b, a);
+            switch (face) {
+                case TOP -> {
+                    // Top face (Y+)
+                    buffer.addVertex(-size, size, -size).setUv(0, 0);
+                    buffer.addVertex(-size, size, size).setUv(0, 1);
+                    buffer.addVertex(size, size, size).setUv(1, 1);
+                    buffer.addVertex(size, size, -size).setUv(1, 0);
+                }
+                case BOTTOM -> {
+                    // Bottom face (Y-)
+                    buffer.addVertex(-size, -size, -size).setUv(0, 0);
+                    buffer.addVertex(size, -size, -size).setUv(1, 0);
+                    buffer.addVertex(size, -size, size).setUv(1, 1);
+                    buffer.addVertex(-size, -size, size).setUv(0, 1);
+                }
+                case NORTH -> {
+                    // North face (Z-)
+                    buffer.addVertex(-size, -size, -size).setUv(0, 1);
+                    buffer.addVertex(-size, size, -size).setUv(0, 0);
+                    buffer.addVertex(size, size, -size).setUv(1, 0);
+                    buffer.addVertex(size, -size, -size).setUv(1, 1);
+                }
+                case SOUTH -> {
+                    // South face (Z+)
+                    buffer.addVertex(-size, -size, size).setUv(1, 1);
+                    buffer.addVertex(size, -size, size).setUv(0, 1);
+                    buffer.addVertex(size, size, size).setUv(0, 0);
+                    buffer.addVertex(-size, size, size).setUv(1, 0);
+                }
+                case EAST -> {
+                    // East face (X+)
+                    buffer.addVertex(size, -size, -size).setUv(0, 1);
+                    buffer.addVertex(size, size, -size).setUv(0, 0);
+                    buffer.addVertex(size, size, size).setUv(1, 0);
+                    buffer.addVertex(size, -size, size).setUv(1, 1);
+                }
+                case WEST -> {
+                    // West face (X-)
+                    buffer.addVertex(-size, -size, -size).setUv(1, 1);
+                    buffer.addVertex(-size, -size, size).setUv(0, 1);
+                    buffer.addVertex(-size, size, size).setUv(0, 0);
+                    buffer.addVertex(-size, size, -size).setUv(1, 0);
+                }
             }
-            case BOTTOM -> {
-                // Bottom face (Y-)
-                buffer.addVertex(-size, -size, -size).setUv(0, 0).setColor(r, g, b, a);
-                buffer.addVertex(size, -size, -size).setUv(1, 0).setColor(r, g, b, a);
-                buffer.addVertex(size, -size, size).setUv(1, 1).setColor(r, g, b, a);
-                buffer.addVertex(-size, -size, size).setUv(0, 1).setColor(r, g, b, a);
-            }
-            case NORTH -> {
-                // North face (Z-)
-                buffer.addVertex(-size, -size, -size).setUv(0, 1).setColor(r, g, b, a);
-                buffer.addVertex(-size, size, -size).setUv(0, 0).setColor(r, g, b, a);
-                buffer.addVertex(size, size, -size).setUv(1, 0).setColor(r, g, b, a);
-                buffer.addVertex(size, -size, -size).setUv(1, 1).setColor(r, g, b, a);
-            }
-            case SOUTH -> {
-                // South face (Z+)
-                buffer.addVertex(-size, -size, size).setUv(1, 1).setColor(r, g, b, a);
-                buffer.addVertex(size, -size, size).setUv(0, 1).setColor(r, g, b, a);
-                buffer.addVertex(size, size, size).setUv(0, 0).setColor(r, g, b, a);
-                buffer.addVertex(-size, size, size).setUv(1, 0).setColor(r, g, b, a);
-            }
-            case EAST -> {
-                // East face (X+)
-                buffer.addVertex(size, -size, -size).setUv(0, 1).setColor(r, g, b, a);
-                buffer.addVertex(size, size, -size).setUv(0, 0).setColor(r, g, b, a);
-                buffer.addVertex(size, size, size).setUv(1, 0).setColor(r, g, b, a);
-                buffer.addVertex(size, -size, size).setUv(1, 1).setColor(r, g, b, a);
-            }
-            case WEST -> {
-                // West face (X-)
-                buffer.addVertex(-size, -size, -size).setUv(1, 1).setColor(r, g, b, a);
-                buffer.addVertex(-size, -size, size).setUv(0, 1).setColor(r, g, b, a);
-                buffer.addVertex(-size, size, size).setUv(0, 0).setColor(r, g, b, a);
-                buffer.addVertex(-size, size, -size).setUv(1, 0).setColor(r, g, b, a);
-            }
-        }
-
-        // Draw the face
-        Matrix4f matrix = matrices.last().pose();
-
-        drawVertexBuffer(worldRenderContext, buffer, matrix);
-    }
-
-    VertexBuffer planetBuffer;
-
-    private void drawVertexBuffer(WorldRenderContext worldRenderContext, BufferBuilder buffer, Matrix4f matrix) {
-        // Create a temporary VertexBuffer to draw with shader
-        if (this.planetBuffer == null) {
-            this.planetBuffer = new VertexBuffer(VertexBuffer.Usage.STATIC);
-        }
-
-        planetBuffer.bind();
-        planetBuffer.upload(buffer.build());
-
-        planetBuffer.drawWithShader(
-                matrix,
-                worldRenderContext.projectionMatrix(),
-                GameRenderer.getPositionTexColorShader()
-        );
-
-        VertexBuffer.unbind();
+        });
     }
 
     @Override
-    public void renderAll(List<CelestialBody> bodies, WorldRenderContext worldRenderContext) {
+    public void renderAll(List<CelestialBody> bodies, SkyDraw worldRenderContext) {
         // Render each planet individually
         for (CelestialBody body : bodies) {
             if (body instanceof Planet3DData) {

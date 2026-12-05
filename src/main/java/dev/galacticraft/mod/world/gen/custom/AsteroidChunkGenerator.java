@@ -58,7 +58,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.blending.Blender;
-import net.minecraft.world.level.storage.DimensionDataStorage;
+import net.minecraft.world.level.storage.SavedDataStorage;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -191,8 +191,8 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
 
     private ChunkAccess generateChunkData(Blender blender, RandomState randomState, StructureManager structureManager, ChunkAccess chunkAccess) {
         int heightLimit = chunkAccess.getHeight();
-        int chunkX = chunkAccess.getPos().x;
-        int chunkZ = chunkAccess.getPos().z;
+        int chunkX = chunkAccess.getPos().x();
+        int chunkZ = chunkAccess.getPos().z();
 
         this.largeCount = 0;
         final Random random = new Random();
@@ -229,7 +229,7 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
         return chunkAccess;
     }
 
-    public DimensionDataStorage getDimensionDataStorage(MinecraftServer server) {
+    public SavedDataStorage getDimensionDataStorage(MinecraftServer server) {
         ServerLevel level = server.getLevel(dimensionKey);
         if (level == null) {
             throw new IllegalStateException("ServerLevel for the given dimensionKey does not exist.");
@@ -342,20 +342,20 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
                         int index = indexBase | y;
                         if (distance <= core.thickness) {
                             if (rand.nextBoolean()) {
-                                primer.setBlockState(new BlockPos(x, y, z), asteroidCore, false);
+                                primer.setBlockState(new BlockPos(x, y, z), asteroidCore, Block.UPDATE_NONE);
 //                              blockArray[index] = core.block;
 //                              metaArray[index] = core.meta;
                             } else {
-                                primer.setBlockState(new BlockPos(x, y, z), asteroidRock0, false);
+                                primer.setBlockState(new BlockPos(x, y, z), asteroidRock0, Block.UPDATE_NONE);
 //                              blockArray[index] = this.ASTEROID_STONE;
 //                              metaArray[index] = this.ASTEROID_STONE_META_0;
                             }
                         } else if (shell != null && distance >= shellThickness) {
-                            primer.setBlockState(new BlockPos(x, y, z), asteroidShell, false);
+                            primer.setBlockState(new BlockPos(x, y, z), asteroidShell, Block.UPDATE_NONE);
 //                            blockArray[index] = shell.block;
 //                            metaArray[index] = shell.meta;
                         } else {
-                            primer.setBlockState(new BlockPos(x, y, z), asteroidRock1, false);
+                            primer.setBlockState(new BlockPos(x, y, z), asteroidRock1, Block.UPDATE_NONE);
 //                            blockArray[index] = this.ASTEROID_STONE;
 //                            metaArray[index] = this.ASTEROID_STONE_META_1;
                         }
@@ -384,9 +384,9 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
     }
 
     @Override
-    public void applyCarvers(WorldGenRegion region, long seed, RandomState randomState, BiomeManager biomeManager, StructureManager structureManager, ChunkAccess chunkAccess, GenerationStep.Carving carving) {
-        int chunkX = chunkAccess.getPos().x;
-        int chunkZ = chunkAccess.getPos().z;
+    public void applyCarvers(WorldGenRegion region, long seed, RandomState randomState, BiomeManager biomeManager, StructureManager structureManager, ChunkAccess chunkAccess) {
+        int chunkX = chunkAccess.getPos().x();
+        int chunkZ = chunkAccess.getPos().z();
 
         int x = chunkX << 4;
         int z = chunkZ << 4;
@@ -431,7 +431,7 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
                         block = GCBlocks.ALUMINUM_ORE;
                     }
 
-                    chunkAccess.setBlockState(new BlockPos(px, y, pz), block.defaultBlockState(), false);
+                    chunkAccess.setBlockState(new BlockPos(px, y, pz), block.defaultBlockState(), Block.UPDATE_NONE);
                     int count = 9;
                     if (!(chunkAccess.getBlockState(new BlockPos(px - 1, y, pz)).isAir())) {
                         count = 1;
@@ -577,12 +577,11 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
     }
 
     private void addToNBT(CompoundTag nbt, AsteroidData coords) {
-        ListTag coordList = nbt.getList("coords", 10);
+        ListTag coordList = nbt.getListOrEmpty("coords");
         CompoundTag tag = new CompoundTag();
         coords.writeToNBT(tag);
         coordList.add(tag);
         nbt.put("coords", coordList);
-        this.datafile.setDirty();
         Path dataPath = Path.of(currentWorldSaveDirectory.toString(), saveDataID);
         Path dataFile = dataPath.resolve("data.dat");
         this.setData(dataFile, datafile);
@@ -597,7 +596,6 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
             coordList.add(tag);
         }
         nbt.put("coords", coordList);
-        this.datafile.setDirty();
         Path dataPath = Path.of(currentWorldSaveDirectory.toString(), saveDataID);
         Path dataFile = dataPath.resolve("data.dat");
         this.setData(dataFile, datafile);
@@ -682,16 +680,16 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
 
         public static AsteroidData readFromNBT(CompoundTag tag) {
             BlockVec3 tempVector = new BlockVec3();
-            tempVector.x = tag.getInt("x");
-            tempVector.y = tag.getInt("y");
-            tempVector.z = tag.getInt("z");
+            tempVector.x = tag.getIntOr("x", 0);
+            tempVector.y = tag.getIntOr("y", 0);
+            tempVector.z = tag.getIntOr("z", 0);
 
             AsteroidData roid = new AsteroidData(tempVector);
-            if (tag.hasUUID("coreAndFlag")) {
-                roid.coreAndSpawnedFlag = tag.getInt("coreAndFlag");
+            if (tag.contains("coreAndFlag")) {
+                roid.coreAndSpawnedFlag = tag.getIntOr("coreAndFlag", 0);
             }
-            if (tag.hasUUID("sizeAndFlag")) {
-                roid.sizeAndLandedFlag = tag.getInt("sizeAndFlag");
+            if (tag.contains("sizeAndFlag")) {
+                roid.sizeAndLandedFlag = tag.getIntOr("sizeAndFlag", 0);
             }
 
             return roid;
@@ -721,7 +719,7 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
                     throw new RuntimeException(e);
                 }
             }
-            this.datafile = new AsteroidSaveData("");
+            this.datafile = new AsteroidSaveData();
             this.writeToNBT(this.datafile.datacompound);
             this.setData(dataFile, this.datafile);
         } else {
@@ -748,7 +746,7 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
-            AsteroidSaveData saveData = new AsteroidSaveData("");
+            AsteroidSaveData saveData = new AsteroidSaveData();
             saveData.datacompound = tag;
             return saveData;
         } else {
@@ -758,15 +756,9 @@ public class AsteroidChunkGenerator extends ChunkGenerator {
 
 
     private void readFromNBT(CompoundTag nbt) {
-        ListTag coordList = nbt.getList("coords", 10);
-        if (coordList.size() > 0) {
-            for (int j = 0; j < coordList.size(); j++) {
-                CompoundTag tag1 = coordList.getCompound(j);
-
-                if (tag1 != null) {
-                    this.asteroids.add(AsteroidData.readFromNBT(tag1));
-                }
-            }
+        ListTag coordList = nbt.getListOrEmpty("coords");
+        for (int i = 0; i < coordList.size(); i++) {
+            coordList.getCompound(i).map(AsteroidData::readFromNBT).ifPresent(this.asteroids::add);
         }
     }
 

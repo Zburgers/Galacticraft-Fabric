@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.world.gen.carver;
 
+import net.minecraft.world.level.block.Block;
 import com.mojang.serialization.Codec;
 import dev.galacticraft.mod.content.GCBlocks;
 import net.minecraft.core.BlockPos;
@@ -80,7 +81,7 @@ public class LunarCaveCarver extends CaveWorldCarver {
             if (blockState2 == null) {
                 return false;
             } else {
-                chunk.setBlockState(mutable, blockState2, false);
+                chunk.setBlockState(mutable, blockState2, Block.UPDATE_NONE);
                 if (aquiferSampler.shouldScheduleFluidUpdate() && !blockState2.getFluidState().isEmpty()) {
                     chunk.getFluidTicks().schedule(ScheduledTick.probe(blockState2.getFluidState().getType(), mutable));
                 }
@@ -88,7 +89,7 @@ public class LunarCaveCarver extends CaveWorldCarver {
                 if (mutableBoolean.isTrue()) {
                     mutable2.setWithOffset(mutable, Direction.DOWN);
                     if (chunk.getBlockState(mutable2).is(GCBlocks.MOON_DIRT)) {
-                        context.topMaterial(posToBiome, chunk, mutable2, !blockState2.getFluidState().isEmpty()).ifPresent(blockStatex -> chunk.setBlockState(mutable2, blockStatex, false));
+                        context.topMaterial(posToBiome, chunk, mutable2, !blockState2.getFluidState().isEmpty()).ifPresent(blockStatex -> chunk.setBlockState(mutable2, blockStatex, Block.UPDATE_NONE));
                     }
                 }
 

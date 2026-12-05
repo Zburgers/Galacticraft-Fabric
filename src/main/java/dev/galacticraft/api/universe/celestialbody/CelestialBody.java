@@ -98,7 +98,7 @@ public record CelestialBody<C extends CelestialBodyConfig, T extends CelestialBo
      * @return this celestial body's parent value
      */
     public CelestialBody<?, ?> parentValue(Registry<CelestialBody<?, ?>> registry) {
-        return registry.getOrThrow(this.type.parent(this.config).orElseThrow().cast(AddonRegistries.CELESTIAL_BODY).orElseThrow());
+        return registry.getOrThrow(this.type.parent(this.config).orElseThrow().cast(AddonRegistries.CELESTIAL_BODY).orElseThrow()).value();
     }
 
     /**
@@ -119,7 +119,7 @@ public record CelestialBody<C extends CelestialBodyConfig, T extends CelestialBo
      * @return this celestial body's parent galaxy's value
      */
     public Galaxy galaxyValue(Registry<Galaxy> galaxyRegistry, Registry<CelestialBody<?, ?>> celestialBodyRegistry) {
-        return galaxyRegistry.getOrThrow(this.galaxy(celestialBodyRegistry).orElseThrow());
+        return galaxyRegistry.getOrThrow(this.galaxy(celestialBodyRegistry).orElseThrow()).value();
     }
 
     /**

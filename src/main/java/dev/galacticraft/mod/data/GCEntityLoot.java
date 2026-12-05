@@ -26,7 +26,7 @@ import dev.galacticraft.mod.content.GCEntityTypes;
 import dev.galacticraft.mod.content.GCRegistry;
 import dev.galacticraft.mod.data.loot.GCEntityLootSubProvider;
 import dev.galacticraft.mod.tag.GCItemTags;
-import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.predicates.entity.EntityPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.entity.EntityType;
@@ -94,7 +94,7 @@ public class GCEntityLoot extends GCEntityLootSubProvider {
                         .withPool(
                                 LootPool.lootPool()
                                         .add(TagEntry.expandTag(GCItemTags.EVOLVED_CREEPER_DROP_MUSIC_DISCS))
-                                        .when(LootItemEntityPropertyCondition.hasProperties(LootContext.EntityTarget.ATTACKER, EntityPredicate.Builder.entity().of(EntityTypeTags.SKELETONS)))
+                                        .when(LootItemEntityPropertyCondition.hasProperties(LootContext.EntityTarget.ATTACKER, EntityPredicate.Builder.entity().of(this.registries.lookupOrThrow(net.minecraft.core.registries.Registries.ENTITY_TYPE), EntityTypeTags.SKELETONS)))
                         )
         );
         add(GCEntityTypes.EVOLVED_SKELETON,

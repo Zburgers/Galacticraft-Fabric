@@ -22,6 +22,10 @@
 
 package dev.galacticraft.mod.content.block.special.fluidpipe;
 
+import net.minecraft.world.entity.InsideBlockEffectApplier;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
+import net.minecraft.world.level.LevelReader;
 import com.mojang.serialization.MapCodec;
 import dev.galacticraft.mod.api.block.FluidLoggable;
 import dev.galacticraft.mod.api.block.FluidPipeBlock;
@@ -71,9 +75,10 @@ public class GlassFluidPipeBlock extends FluidPipeBlock implements FluidLoggable
     }
 
     @Override
-    protected @NotNull BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor levelAccessor, BlockPos pos, BlockPos neighborPos) {
-        FluidLoggable.tryScheduleFluidTick(levelAccessor, state, pos);
-        return super.updateShape(state, direction, neighborState, levelAccessor, pos, neighborPos);
+    protected @NotNull BlockState updateShape(BlockState state, LevelReader levelAccessor, ScheduledTickAccess ticks, BlockPos pos,
+                                    Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
+        FluidLoggable.tryScheduleFluidTick(levelAccessor, ticks, state, pos);
+        return super.updateShape(state, levelAccessor, ticks, pos, direction, neighborPos, neighborState, random);
     }
 
     @Override
@@ -82,9 +87,9 @@ public class GlassFluidPipeBlock extends FluidPipeBlock implements FluidLoggable
     }
 
     @Override
-    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        super.entityInside(state, level, pos, entity);
-        FluidLoggable.entityInside(state, level, pos, entity);
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity, InsideBlockEffectApplier effects, boolean precise) {
+        super.entityInside(state, level, pos, entity, effects, precise);
+        FluidLoggable.entityInside(state, level, pos, entity, effects, precise);
     }
 
     @Override
@@ -93,7 +98,7 @@ public class GlassFluidPipeBlock extends FluidPipeBlock implements FluidLoggable
     }
 
     @Override
-    public boolean propagatesSkylightDown(BlockState blockState, BlockGetter level, BlockPos blockPos) {
+    public boolean propagatesSkylightDown(BlockState blockState) {
         return true;
     }
 

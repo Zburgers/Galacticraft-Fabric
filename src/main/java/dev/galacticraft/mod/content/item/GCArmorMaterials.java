@@ -23,63 +23,37 @@
 package dev.galacticraft.mod.content.item;
 
 import dev.galacticraft.mod.Constant;
-import net.minecraft.core.Holder;
-import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
+import dev.galacticraft.mod.tag.GCItemTags;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.item.ArmorItem;
-import net.minecraft.world.item.ArmorMaterial;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.equipment.ArmorMaterial;
+import net.minecraft.world.item.equipment.ArmorType;
+import net.minecraft.world.item.equipment.EquipmentAssets;
 
-import java.util.EnumMap;
-import java.util.List;
-import java.util.function.Supplier;
+import java.util.Map;
 
-public class GCArmorMaterials {
-    public static final Holder<ArmorMaterial> SENSOR_GLASSES = register(Constant.id("sensor_glasses"), 0, 0, 0, 0, 0, 9, SoundEvents.ARMOR_EQUIP_IRON, 0.0F, 0.0F, () -> Ingredient.of(GCItems.METEORIC_IRON_INGOT));
-    public static final Holder<ArmorMaterial> HEAVY_DUTY = register(Constant.id("heavy_duty"), 3, 6, 8, 3, 30, 9, SoundEvents.ARMOR_EQUIP_IRON, 1.0F, 1.0F, () -> Ingredient.of(GCItems.COMPRESSED_STEEL));
-    public static final Holder<ArmorMaterial> DESH = register(Constant.id("desh"), 4, 7, 9, 4, 42, 12, SoundEvents.ARMOR_EQUIP_IRON, 3.0F, 2.0F, () -> Ingredient.of(GCItems.DESH_INGOT));
-    public static final Holder<ArmorMaterial> TITANIUM = register(Constant.id("titanium"), 5, 7, 10, 5, 26, 20, SoundEvents.ARMOR_EQUIP_IRON, 1.0F, 0.0F, () -> Ingredient.of(GCItems.COMPRESSED_TITANIUM));
+public final class GCArmorMaterials {
+    public static final ArmorMaterial SENSOR_GLASSES = material("sensor_glasses", 0, 0, 0, 0, 0,
+            9, 0.0F, 0.0F, GCItemTags.METEORIC_IRON_REPAIR_MATERIALS);
+    public static final ArmorMaterial HEAVY_DUTY = material("heavy_duty", 3, 6, 8, 3, 30,
+            9, 1.0F, 1.0F, GCItemTags.STEEL_REPAIR_MATERIALS);
+    public static final ArmorMaterial DESH = material("desh", 4, 7, 9, 4, 42,
+            12, 3.0F, 2.0F, GCItemTags.DESH_REPAIR_MATERIALS);
+    public static final ArmorMaterial TITANIUM = material("titanium", 5, 7, 10, 5, 26,
+            20, 1.0F, 0.0F, GCItemTags.TITANIUM_ARMOR_REPAIR_MATERIALS);
 
-    private static Holder<ArmorMaterial> register(ResourceLocation id,
-                                                  int helmet,
-                                                  int chest,
-                                                  int leggings,
-                                                  int boots,
-                                                  int body,
-                                                  int enchantability,
-                                                  Holder<SoundEvent> equipSound,
-                                                  float toughness,
-                                                  float knockbackResistance,
-                                                  Supplier<Ingredient> repairIngredient) {
-        return register(id, helmet, chest, leggings, boots, body, enchantability, equipSound, toughness, knockbackResistance, repairIngredient, List.of(new ArmorMaterial.Layer(id)));
+    private GCArmorMaterials() {
     }
 
-    private static Holder<ArmorMaterial> register(ResourceLocation id,
-                                                  int helmet,
-                                                  int chest,
-                                                  int leggings,
-                                                  int boots,
-                                                  int body,
-                                                  int enchantability,
-                                                  Holder<SoundEvent> equipSound,
-                                                  float toughness,
-                                                  float knockbackResistance,
-                                                  Supplier<Ingredient> repairIngredient,
-                                                  List<ArmorMaterial.Layer> layers) {
-        EnumMap<ArmorItem.Type, Integer> defense = new EnumMap<>(ArmorItem.Type.class);
-        defense.put(ArmorItem.Type.HELMET, helmet);
-        defense.put(ArmorItem.Type.CHESTPLATE, chest);
-        defense.put(ArmorItem.Type.LEGGINGS, leggings);
-        defense.put(ArmorItem.Type.BOOTS, boots);
-        defense.put(ArmorItem.Type.BODY, body);
-
-        return Registry.registerForHolder(
-                BuiltInRegistries.ARMOR_MATERIAL,
-                id,
-                new ArmorMaterial(defense, enchantability, equipSound, repairIngredient, layers, toughness, knockbackResistance)
-        );
+    private static ArmorMaterial material(String id, int helmet, int chest, int leggings, int boots, int body,
+                                          int enchantability, float toughness, float knockbackResistance,
+                                          TagKey<Item> repairItems) {
+        var defense = Map.of(ArmorType.HELMET, helmet, ArmorType.CHESTPLATE, chest,
+                ArmorType.LEGGINGS, leggings, ArmorType.BOOTS, boots, ArmorType.BODY, body);
+        // The original items have no durability component.
+        return new ArmorMaterial(0, defense, enchantability, SoundEvents.ARMOR_EQUIP_IRON, toughness, knockbackResistance,
+                repairItems, ResourceKey.create(EquipmentAssets.ROOT_ID, Constant.id(id)));
     }
 }

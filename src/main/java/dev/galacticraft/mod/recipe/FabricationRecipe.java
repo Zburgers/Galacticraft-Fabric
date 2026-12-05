@@ -28,7 +28,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.galacticraft.mod.tag.GCItemTags;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.NonNullList;
+import java.util.List;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -47,67 +48,60 @@ public class FabricationRecipe implements Recipe<RecipeInput> {
 
     private final String group;
     private final ItemStack result;
-    private final NonNullList<Ingredient> ingredients = NonNullList.withSize(5, Ingredient.EMPTY);
+    private final Ingredient inputIngredient;
     private final int time;
 
     public FabricationRecipe(String group, Ingredient ingredient, ItemStack result, int time) {
         this.group = group;
-        this.ingredients.set(0, Ingredient.of(DIAMOND_SLOT_TAG));
-        this.ingredients.set(1, Ingredient.of(SILICON_SLOT_1_TAG));
-        this.ingredients.set(2, Ingredient.of(SILICON_SLOT_2_TAG));
-        this.ingredients.set(3, Ingredient.of(REDSTONE_SLOT_TAG));
-        this.ingredients.set(4, ingredient);
+        this.inputIngredient = ingredient;
         this.result = result;
         this.time = time;
     }
 
     @Override
     public boolean matches(RecipeInput input, Level world) {
-        if (input.size() != 5) {
-            return false;
-        }
-
-        for (int i = 0; i < 5; i++) {
-            if (!this.ingredients.get(i).test(input.getItem(i))) {
-                return false;
-            }
-        }
-
-        return true;
+        return input.size() == 5
+                && input.getItem(0).is(DIAMOND_SLOT_TAG)
+                && input.getItem(1).is(SILICON_SLOT_1_TAG)
+                && input.getItem(2).is(SILICON_SLOT_2_TAG)
+                && input.getItem(3).is(REDSTONE_SLOT_TAG)
+                && this.inputIngredient.test(input.getItem(4));
     }
 
     @Override
-    public @NotNull ItemStack assemble(RecipeInput input, HolderLookup.Provider lookup) {
-        return this.getResultItem(lookup).copy();
+    public @NotNull ItemStack assemble(RecipeInput input) {
+        return this.result.copy();
     }
 
-    @Override
     public boolean canCraftInDimensions(int width, int height) {
         return width * height > 0;
     }
 
-    @Override
     public @NotNull ItemStack getResultItem(HolderLookup.Provider registriesLookup) {
         return this.result;
     }
 
-    @Override
-    public @NotNull NonNullList<Ingredient> getIngredients() {
-        return this.ingredients;
+    public List<Ingredient> getIngredients(HolderLookup.Provider registries) {
+        var items = registries.lookupOrThrow(Registries.ITEM);
+        return List.of(Ingredient.of(items.getOrThrow(DIAMOND_SLOT_TAG)),
+                Ingredient.of(items.getOrThrow(SILICON_SLOT_1_TAG)),
+                Ingredient.of(items.getOrThrow(SILICON_SLOT_2_TAG)),
+                Ingredient.of(items.getOrThrow(REDSTONE_SLOT_TAG)),
+                this.inputIngredient);
     }
 
     @Override
-    public @NotNull RecipeType<?> getType() {
+    public @NotNull RecipeType<FabricationRecipe> getType() {
         return GCRecipes.FABRICATION_TYPE;
     }
 
     @Override
-    public @NotNull RecipeSerializer<?> getSerializer() {
+    public @NotNull RecipeSerializer<FabricationRecipe> getSerializer() {
         return GCRecipes.FABRICATION_SERIALIZER;
     }
 
     @Override
-    public @NotNull String getGroup() {
+    public @NotNull String group() {
         return this.group;
     }
 
@@ -116,16 +110,30 @@ public class FabricationRecipe implements Recipe<RecipeInput> {
     }
 
     @Override
+    public boolean showNotification() {
+        return false;
+    }
+
+    @Override
+    public PlacementInfo placementInfo() {
+        return PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override
+    public RecipeBookCategory recipeBookCategory() {
+        return RecipeBookCategories.CRAFTING_MISC;
+    }
+
+    @Override
     public boolean isSpecial() {
         return true;
     }
 
-    public static class Serializer implements RecipeSerializer<FabricationRecipe> {
-        public static final Serializer INSTANCE = new Serializer();
+    public static class Serializer {
 
         public static final MapCodec<FabricationRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 Codec.STRING.optionalFieldOf("group", "").forGetter(recipe -> recipe.group),
-                Ingredient.CODEC.fieldOf("ingredient").forGetter(recipe -> recipe.ingredients.get(4)),
+                Ingredient.CODEC.fieldOf("ingredient").forGetter(recipe -> recipe.inputIngredient),
                 ItemStack.CODEC.fieldOf("result").forGetter(recipe -> recipe.result),
                 Codec.INT.optionalFieldOf("time", 300).forGetter(recipe -> recipe.time)
         ).apply(instance, FabricationRecipe::new));
@@ -134,7 +142,7 @@ public class FabricationRecipe implements Recipe<RecipeInput> {
                 ByteBufCodecs.STRING_UTF8,
                 r -> r.group,
                 Ingredient.CONTENTS_STREAM_CODEC,
-                r -> r.ingredients.get(4),
+                r -> r.inputIngredient,
                 ItemStack.STREAM_CODEC,
                 r -> r.result,
                 ByteBufCodecs.INT,
@@ -142,14 +150,6 @@ public class FabricationRecipe implements Recipe<RecipeInput> {
                 FabricationRecipe::new
         );
 
-        @Override
-        public @NotNull MapCodec<FabricationRecipe> codec() {
-            return CODEC;
-        }
 
-        @Override
-        public @NotNull StreamCodec<RegistryFriendlyByteBuf, FabricationRecipe> streamCodec() {
-            return STREAM_CODEC;
-        }
     }
 }

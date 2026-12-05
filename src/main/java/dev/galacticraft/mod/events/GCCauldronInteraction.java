@@ -25,7 +25,7 @@ package dev.galacticraft.mod.events;
 import dev.galacticraft.mod.content.GCStats;
 import dev.galacticraft.mod.content.item.ParachuteItem;
 import net.minecraft.core.cauldron.CauldronInteraction;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.LayeredCauldronBlock;
 
@@ -36,19 +36,19 @@ import static dev.galacticraft.mod.content.item.GCItems.PARACHUTE;
 
 public class GCCauldronInteraction {
     public static void init() {
-        Map<Item, CauldronInteraction> map = CauldronInteraction.WATER.map();
-        DYED_PARACHUTES.colorMap().forEach((color, parachute) -> map.put(parachute, DYED_PARACHUTE));
+        DYED_PARACHUTES.colorMap().forEach((color, parachute) ->
+                net.minecraft.core.cauldron.CauldronInteractions.WATER.put(parachute, DYED_PARACHUTE));
     }
 
     public static final CauldronInteraction DYED_PARACHUTE = (blockState, level, blockPos, player, interactionHand, itemStack) -> {
         if (!(itemStack.getItem() instanceof ParachuteItem parachute) || parachute.getColor() == null) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            return InteractionResult.TRY_WITH_EMPTY_HAND;
         }
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             player.setItemInHand(interactionHand, itemStack.transmuteCopy(PARACHUTE));
             player.awardStat(GCStats.CLEAN_PARACHUTE);
             LayeredCauldronBlock.lowerFillLevel(blockState, level, blockPos);
         }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME);
     };
 }

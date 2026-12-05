@@ -37,8 +37,4 @@ public class BatterySubtypeInterpreter implements ISubtypeInterpreter<ItemStack>
         return BATTERY.getStoredEnergy(itemStack) + "/" + BATTERY.getEnergyCapacity(itemStack);
     }
 
-    @Override
-    public String getLegacyStringSubtypeInfo(ItemStack itemStack, UidContext context) {
-        return "";
-    }
 }

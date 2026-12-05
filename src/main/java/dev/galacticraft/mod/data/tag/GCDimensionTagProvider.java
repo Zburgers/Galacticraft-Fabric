@@ -24,32 +24,32 @@ package dev.galacticraft.mod.data.tag;
 
 import dev.galacticraft.mod.tag.GCDimensionTypeTags;
 import dev.galacticraft.mod.world.dimension.GCDimensionTypes;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagProvider;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricTagsProvider;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.dimension.DimensionType;
 
 import java.util.concurrent.CompletableFuture;
 
-public class GCDimensionTagProvider extends FabricTagProvider<DimensionType> {
+public class GCDimensionTagProvider extends FabricTagsProvider<DimensionType> {
 
-    public GCDimensionTagProvider(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
+    public GCDimensionTagProvider(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registriesFuture) {
         super(output, Registries.DIMENSION_TYPE, registriesFuture);
     }
 
     @Override
     protected void addTags(HolderLookup.Provider arg) {
-        this.tag(GCDimensionTypeTags.FOOTPRINTS_DIMENSIONS)
+        this.builder(GCDimensionTypeTags.FOOTPRINTS_DIMENSIONS)
                 .add(GCDimensionTypes.MOON);
-        this.tag(GCDimensionTypeTags.SPACE)
+        this.builder(GCDimensionTypeTags.SPACE)
                 .add(GCDimensionTypes.MOON)
                 .add(GCDimensionTypes.VENUS)
                 .add(GCDimensionTypes.ASTEROID);
-        this.tag(GCDimensionTypeTags.VACUUM)
+        this.builder(GCDimensionTypeTags.VACUUM)
                 .add(GCDimensionTypes.MOON)
                 .add(GCDimensionTypes.ASTEROID);
-        this.tag(GCDimensionTypeTags.NO_WEATHER)
+        this.builder(GCDimensionTypeTags.NO_WEATHER)
                 .add(GCDimensionTypes.MOON)
                 .add(GCDimensionTypes.ASTEROID);
     }

@@ -23,7 +23,7 @@
 package dev.galacticraft.mod.util;
 
 import dev.galacticraft.mod.api.block.entity.Connected;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;

@@ -31,7 +31,8 @@ import dev.galacticraft.mod.screen.OxygenDetectorMenu;
 import dev.galacticraft.mod.util.Translations;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -54,7 +55,7 @@ public class OxygenDetectorScreen extends MachineScreen<OxygenDetectorBlockEntit
 
         switchButton = new Button(this.leftPos + 121, this.topPos + 24, 24, 33, Component.empty(), btn -> {invertMode();}, s -> s.get()) {
             @Override
-            protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float delta) {};
+            protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {}
         };
         addRenderableWidget(switchButton);
     }
@@ -64,23 +65,23 @@ public class OxygenDetectorScreen extends MachineScreen<OxygenDetectorBlockEntit
     }
 
     @Override
-    protected void renderMachineBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    protected void renderMachineBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         int target_y = menu.be.isAnd() ? 0 : 34;
-        graphics.blit(Constant.ScreenTexture.OXYGEN_DETECTOR_SCREEN,
+        graphics.blit(RenderPipelines.GUI_TEXTURED, Constant.ScreenTexture.OXYGEN_DETECTOR_SCREEN,
             switchButton.getX(), switchButton.getY(),
             176, target_y,
-            switchButton.getWidth(), switchButton.getHeight()
+            switchButton.getWidth(), switchButton.getHeight(), 256, 256
         );
 
         Component mode = Component.translatable(menu.be.isAnd() ? Translations.Ui.DETECTOR_AND : Translations.Ui.DETECTOR_OR);
         mode = Component.translatable(Translations.Ui.DETECTOR_MODE, mode).withStyle(getModeColor());
-        graphics.drawString(font, mode, this.leftPos + 12, this.topPos + 24, -1, false);
+        graphics.text(font, mode, this.leftPos + 12, this.topPos + 24, -1, false);
 
         Component stat = menu.be.getState().getStatusText(RedstoneMode.IGNORE);
-        graphics.drawString(font, stat, this.leftPos + 12, this.topPos + 40, -1, false);
+        graphics.text(font, stat, this.leftPos + 12, this.topPos + 40, -1, false);
 
         if (mouseIn(mouseX, mouseY, switchButton.getX(), switchButton.getY(), switchButton.getWidth(), switchButton.getHeight())) {
-            graphics.renderTooltip(font, mode, mouseX, mouseY);
+            graphics.setTooltipForNextFrame(font, mode, mouseX, mouseY);
         }
     }
 }

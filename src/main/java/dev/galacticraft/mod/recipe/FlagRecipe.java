@@ -25,17 +25,15 @@ package dev.galacticraft.mod.recipe;
 import dev.galacticraft.mod.content.item.FlagItem;
 import dev.galacticraft.mod.content.item.GCItems;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BannerBlock;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.entity.BannerPattern;
 import net.minecraft.world.level.block.entity.BannerPatternLayers;
 import org.jetbrains.annotations.NotNull;
@@ -45,13 +43,10 @@ import java.util.List;
 import java.util.Random;
 
 public class FlagRecipe extends CustomRecipe {
-    public FlagRecipe(CraftingBookCategory category) {
-        super(category);
-    }
 
     @Override
     public boolean matches(CraftingInput input, Level level) {
-        if (input.ingredientCount() != 4) {
+        if (input.width() < 2 || input.height() < 3 || input.ingredientCount() != 4) {
             return false;
         }
 
@@ -77,7 +72,7 @@ public class FlagRecipe extends CustomRecipe {
     }
 
     @Override
-    public @NotNull ItemStack assemble(CraftingInput input, HolderLookup.Provider lookup) {
+    public @NotNull ItemStack assemble(CraftingInput input) {
         ItemStack banner = input.getItem(1, 0);
         if (!banner.is(ItemTags.BANNERS)) {
             banner = input.getItem(0, 0);
@@ -97,19 +92,15 @@ public class FlagRecipe extends CustomRecipe {
             ));
         }
 
-        ItemStack banner = new ItemStack(BannerBlock.byColor(baseColor));
+        ItemStack banner = new ItemStack(Items.BANNER.pick(baseColor));
         banner.set(DataComponents.BANNER_PATTERNS, layers);
 
         return banner;
     }
 
-    @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return width >= 2 && height >= 3;
-    }
 
     @Override
-    public @NotNull RecipeSerializer<?> getSerializer() {
+    public @NotNull RecipeSerializer<FlagRecipe> getSerializer() {
         return GCRecipes.FLAG_SERIALIZER;
     }
 }

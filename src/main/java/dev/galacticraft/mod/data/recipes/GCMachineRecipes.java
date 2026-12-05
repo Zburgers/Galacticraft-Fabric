@@ -28,12 +28,13 @@ import dev.galacticraft.mod.api.data.recipe.CircuitFabricatorRecipeBuilder;
 import dev.galacticraft.mod.api.data.recipe.GCShapedRecipeBuilder;
 import dev.galacticraft.mod.api.data.recipe.GCShapelessRecipeBuilder;
 import dev.galacticraft.mod.content.GCBlocks;
+import net.minecraft.world.level.block.Blocks;
 import dev.galacticraft.mod.content.item.GCItems;
 import dev.galacticraft.mod.tag.GCItemTags;
-import net.fabricmc.fabric.api.datagen.v1.FabricDataOutput;
-import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.data.recipes.*;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.DyeColor;
@@ -41,15 +42,15 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.concurrent.CompletableFuture;
 
-public class GCMachineRecipes extends FabricRecipeProvider {
-    public GCMachineRecipes(FabricDataOutput output, CompletableFuture<HolderLookup.Provider> lookup) {
-        super(output, lookup);
+public class GCMachineRecipes extends RecipeProvider {
+    public GCMachineRecipes(HolderLookup.Provider lookup, RecipeOutput output) {
+        super(lookup, output);
     }
 
     @Override
-    public void buildRecipes(RecipeOutput output) {
+    public void buildRecipes() {
+        RecipeOutput output = this.output;
         // Machine Blocks
         GCShapelessRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.MAGNETIC_CRAFTING_TABLE)
                 .requires(Items.CRAFTING_TABLE)
@@ -85,10 +86,10 @@ public class GCMachineRecipes extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.CIRCUIT_FABRICATOR)
-                .define('A', GCItemTags.ALUMINUM_INGOTS)
+                .define('A', tagIngredient(GCItemTags.ALUMINUM_INGOTS))
                 .define('L', Items.LEVER)
-                .define('B', ItemTags.STONE_BUTTONS)
-                .define('F', ConventionalItemTags.PLAYER_WORKSTATIONS_FURNACES)
+                .define('B', Ingredient.of(Blocks.STONE_BUTTON, Blocks.POLISHED_BLACKSTONE_BUTTON))
+                .define('F', tagIngredient(ConventionalItemTags.PLAYER_WORKSTATIONS_FURNACES))
                 .define('W', GCBlocks.ALUMINUM_WIRE)
                 .define('R', Items.REDSTONE_TORCH)
                 .pattern("ALA")
@@ -99,9 +100,9 @@ public class GCMachineRecipes extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.COAL_GENERATOR)
-                .define('C', ConventionalItemTags.COPPER_INGOTS)
-                .define('A', GCItemTags.ALUMINUM_INGOTS)
-                .define('F', ConventionalItemTags.PLAYER_WORKSTATIONS_FURNACES)
+                .define('C', tagIngredient(ConventionalItemTags.COPPER_INGOTS))
+                .define('A', tagIngredient(GCItemTags.ALUMINUM_INGOTS))
+                .define('F', tagIngredient(ConventionalItemTags.PLAYER_WORKSTATIONS_FURNACES))
                 .define('W', GCBlocks.ALUMINUM_WIRE)
                 .pattern("CCC")
                 .pattern("AFA")
@@ -111,9 +112,9 @@ public class GCMachineRecipes extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.COMPRESSOR)
-                .define('I', GCItemTags.ALUMINUM_INGOTS)
+                .define('I', tagIngredient(GCItemTags.ALUMINUM_INGOTS))
                 .define('A', Items.ANVIL)
-                .define('C', ConventionalItemTags.COPPER_INGOTS)
+                .define('C', tagIngredient(ConventionalItemTags.COPPER_INGOTS))
                 .define('W', GCItems.BASIC_WAFER)
                 .pattern("IAI")
                 .pattern("ICI")
@@ -155,11 +156,11 @@ public class GCMachineRecipes extends FabricRecipeProvider {
                 .pattern("SCS")
                 .pattern("IWI")
                 .unlockedBy(getHasName(GCItems.ADVANCED_WAFER), has(GCItems.ADVANCED_WAFER))
-                .save(output, RecipeBuilder.getDefaultRecipeId(GCBlocks.ELECTRIC_COMPRESSOR).withSuffix("_upgrade"));
+                .save(output, net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(GCBlocks.ELECTRIC_COMPRESSOR.asItem()).withSuffix("_upgrade")));
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.ELECTRIC_FURNACE)
                 .define('S', GCItems.COMPRESSED_STEEL)
-                .define('F', ConventionalItemTags.PLAYER_WORKSTATIONS_FURNACES)
+                .define('F', tagIngredient(ConventionalItemTags.PLAYER_WORKSTATIONS_FURNACES))
                 .define('A', GCItems.COMPRESSED_ALUMINUM)
                 .define('W', GCItems.BASIC_WAFER)
                 .pattern("SSS")
@@ -327,7 +328,7 @@ public class GCMachineRecipes extends FabricRecipeProvider {
                 .define('D', GCItems.COMPRESSED_DESH)
                 .define('P', GCItems.TIER_2_HEAVY_DUTY_PLATE)
                 .define('T', Items.TINTED_GLASS)
-                .define('B', ItemTags.BEDS)
+                .define('B', tagIngredient(ItemTags.BEDS))
                 .pattern("DTT")
                 .pattern("DBT")
                 .pattern("DPT")
@@ -338,7 +339,7 @@ public class GCMachineRecipes extends FabricRecipeProvider {
         // Pipes from panes
         for (PipeColor color : PipeColor.values()) {
             GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.GLASS_FLUID_PIPES.get(color), 6)
-                    .define('X', color.glassPane())
+                    .define('X', color.glassPane(this.registries.lookupOrThrow(Registries.ITEM)))
                     .pattern("XXX")
                     .pattern("   ")
                     .pattern("XXX")
@@ -353,17 +354,17 @@ public class GCMachineRecipes extends FabricRecipeProvider {
             ItemLike pipe = GCBlocks.GLASS_FLUID_PIPES.get(color);
             GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, pipe, 8)
                     .define('P', GCBlocks.GLASS_FLUID_PIPE)
-                    .define('D', color.dye())
+                    .define('D', tagIngredient(color.dyeTag()))
                     .pattern("PPP")
                     .pattern("PDP")
                     .pattern("PPP")
                     .unlockedBy(getHasName(GCBlocks.GLASS_FLUID_PIPE), has(GCBlocks.GLASS_FLUID_PIPE))
-                    .save(output, RecipeBuilder.getDefaultRecipeId(pipe).withPrefix("dye_"));
+                    .save(output, net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(pipe.asItem()).withPrefix("dye_")));
         }
 
         // Wash fluid pipes
         GCShapedRecipeBuilder.crafting(RecipeCategory.MISC, GCBlocks.GLASS_FLUID_PIPE, 8)
-                .define('P', GCItemTags.STAINED_GLASS_FLUID_PIPES)
+                .define('P', tagIngredient(GCItemTags.STAINED_GLASS_FLUID_PIPES))
                 .define('W', Items.WATER_BUCKET)
                 .pattern("PPP")
                 .pattern("PWP")
@@ -373,8 +374,8 @@ public class GCMachineRecipes extends FabricRecipeProvider {
 
         // Wires
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.ALUMINUM_WIRE, 6)
-                .define('W', ItemTags.WOOL)
-                .define('A', GCItemTags.ALUMINUM_INGOTS)
+                .define('W', tagIngredient(ItemTags.WOOL))
+                .define('A', tagIngredient(GCItemTags.ALUMINUM_INGOTS))
                 .pattern("WWW")
                 .pattern("AAA")
                 .pattern("WWW")
@@ -383,9 +384,9 @@ public class GCMachineRecipes extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.HEAVY_ALUMINUM_WIRE)
-                .define('A', GCItemTags.ALUMINUM_INGOTS)
+                .define('A', tagIngredient(GCItemTags.ALUMINUM_INGOTS))
                 .define('W', GCBlocks.ALUMINUM_WIRE)
-                .define('L', ItemTags.WOOL)
+                .define('L', tagIngredient(ItemTags.WOOL))
                 .pattern("A")
                 .pattern("W")
                 .pattern("L")
@@ -394,14 +395,14 @@ public class GCMachineRecipes extends FabricRecipeProvider {
                 .save(output);
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.HEAVY_ALUMINUM_WIRE)
-                .define('A', GCItemTags.ALUMINUM_INGOTS)
+                .define('A', tagIngredient(GCItemTags.ALUMINUM_INGOTS))
                 .define('W', GCBlocks.ALUMINUM_WIRE)
-                .define('L', ItemTags.WOOL)
+                .define('L', tagIngredient(ItemTags.WOOL))
                 .pattern("L")
                 .pattern("W")
                 .pattern("A")
                 .unlockedBy(getHasName(GCBlocks.ALUMINUM_WIRE), has(GCBlocks.ALUMINUM_WIRE))
-                .save(output, RecipeBuilder.getDefaultRecipeId(GCBlocks.HEAVY_ALUMINUM_WIRE).withSuffix("_mirrored"));
+                .save(output, net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(GCBlocks.HEAVY_ALUMINUM_WIRE.asItem()).withSuffix("_mirrored")));
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.SEALABLE_ALUMINUM_WIRE)
                 .define('T', GCBlocks.TIN_DECORATION)
@@ -451,7 +452,7 @@ public class GCMachineRecipes extends FabricRecipeProvider {
                 .requires(GCBlocks.WALKWAY)
                 .requires(GCBlocks.ALUMINUM_WIRE)
                 .unlockedBy(getHasName(GCBlocks.WALKWAY), has(GCBlocks.WALKWAY))
-                .save(output, RecipeBuilder.getDefaultRecipeId(GCBlocks.WIRE_WALKWAY).withSuffix("_shapeless"));
+                .save(output, net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(GCBlocks.WIRE_WALKWAY.asItem()).withSuffix("_shapeless")));
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.HEAVY_WIRE_WALKWAY, 5)
                 .define('T', GCItems.COMPRESSED_TITANIUM)
@@ -466,11 +467,11 @@ public class GCMachineRecipes extends FabricRecipeProvider {
                 .requires(GCBlocks.WALKWAY)
                 .requires(GCBlocks.HEAVY_ALUMINUM_WIRE)
                 .unlockedBy(getHasName(GCBlocks.WALKWAY), has(GCBlocks.WALKWAY))
-                .save(output, RecipeBuilder.getDefaultRecipeId(GCBlocks.HEAVY_WIRE_WALKWAY).withSuffix("_shapeless"));
+                .save(output, net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(GCBlocks.HEAVY_WIRE_WALKWAY.asItem()).withSuffix("_shapeless")));
 
         GCShapedRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.FLUID_PIPE_WALKWAY, 5)
                 .define('T', GCItems.COMPRESSED_TITANIUM)
-                .define('P', GCItemTags.GLASS_FLUID_PIPES)
+                .define('P', tagIngredient(GCItemTags.GLASS_FLUID_PIPES))
                 .pattern("TTT")
                 .pattern("PTP")
                 .pattern("PPP")
@@ -479,9 +480,9 @@ public class GCMachineRecipes extends FabricRecipeProvider {
 
         GCShapelessRecipeBuilder.crafting(RecipeCategory.DECORATIONS, GCBlocks.FLUID_PIPE_WALKWAY)
                 .requires(GCBlocks.WALKWAY)
-                .requires(GCItemTags.GLASS_FLUID_PIPES)
+                .requires(tagIngredient(GCItemTags.GLASS_FLUID_PIPES))
                 .unlockedBy(getHasName(GCBlocks.WALKWAY), has(GCBlocks.WALKWAY))
-                .save(output, RecipeBuilder.getDefaultRecipeId(GCBlocks.FLUID_PIPE_WALKWAY).withSuffix("_shapeless"));
+                .save(output, net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(GCBlocks.FLUID_PIPE_WALKWAY.asItem()).withSuffix("_shapeless")));
 
         // Compressor
         GCShapelessRecipeBuilder.compressing(GCItems.CRACKER, 3)
@@ -493,8 +494,8 @@ public class GCMachineRecipes extends FabricRecipeProvider {
                 .save(output);
         GCShapelessRecipeBuilder.compressing(GCItems.COMPRESSED_ALUMINUM)
                 .unlockedBy(getHasName(GCItems.ALUMINUM_INGOT), has(GCItemTags.ALUMINUM_INGOTS))
-                .requires(GCItemTags.ALUMINUM_INGOTS)
-                .requires(GCItemTags.ALUMINUM_INGOTS)
+                .requires(tagIngredient(GCItemTags.ALUMINUM_INGOTS))
+                .requires(tagIngredient(GCItemTags.ALUMINUM_INGOTS))
                 .emiDefaultRecipe(true)
                 .save(output);
         GCShapelessRecipeBuilder.compressing(GCItems.COMPRESSED_BRONZE)
@@ -505,13 +506,13 @@ public class GCMachineRecipes extends FabricRecipeProvider {
                 .save(output);
         GCShapelessRecipeBuilder.compressing(GCItems.COMPRESSED_BRONZE)
                 .unlockedBy("has_bronze_ingot", has(GCItemTags.BRONZE_INGOTS))
-                .requires(GCItemTags.BRONZE_INGOTS)
-                .requires(GCItemTags.BRONZE_INGOTS)
-                .save(output, RecipeBuilder.getDefaultRecipeId(GCItems.COMPRESSED_BRONZE).withSuffix("_from_ingots"));
+                .requires(tagIngredient(GCItemTags.BRONZE_INGOTS))
+                .requires(tagIngredient(GCItemTags.BRONZE_INGOTS))
+                .save(output, net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(GCItems.COMPRESSED_BRONZE.asItem()).withSuffix("_from_ingots")));
         GCShapelessRecipeBuilder.compressing(GCItems.COMPRESSED_COPPER)
                 .unlockedBy(getHasName(Items.COPPER_INGOT), has(ConventionalItemTags.COPPER_INGOTS))
-                .requires(ConventionalItemTags.COPPER_INGOTS)
-                .requires(ConventionalItemTags.COPPER_INGOTS)
+                .requires(tagIngredient(ConventionalItemTags.COPPER_INGOTS))
+                .requires(tagIngredient(ConventionalItemTags.COPPER_INGOTS))
                 .emiDefaultRecipe(true)
                 .save(output);
         GCShapelessRecipeBuilder.compressing(GCItems.COMPRESSED_DESH)
@@ -522,8 +523,8 @@ public class GCMachineRecipes extends FabricRecipeProvider {
                 .save(output);
         GCShapelessRecipeBuilder.compressing(GCItems.COMPRESSED_IRON)
                 .unlockedBy(getHasName(Items.IRON_INGOT), has(ConventionalItemTags.IRON_INGOTS))
-                .requires(ConventionalItemTags.IRON_INGOTS)
-                .requires(ConventionalItemTags.IRON_INGOTS)
+                .requires(tagIngredient(ConventionalItemTags.IRON_INGOTS))
+                .requires(tagIngredient(ConventionalItemTags.IRON_INGOTS))
                 .emiDefaultRecipe(true)
                 .save(output);
         GCShapelessRecipeBuilder.compressing(GCItems.COMPRESSED_METEORIC_IRON)
@@ -534,20 +535,20 @@ public class GCMachineRecipes extends FabricRecipeProvider {
                 .save(output);
         GCShapelessRecipeBuilder.compressing(GCItems.COMPRESSED_STEEL)
                 .unlockedBy(getHasName(GCItems.COMPRESSED_IRON), has(GCItems.COMPRESSED_IRON))
-                .requires(ItemTags.COALS)
+                .requires(tagIngredient(ItemTags.COALS))
                 .requires(GCItems.COMPRESSED_IRON)
-                .requires(ItemTags.COALS)
+                .requires(tagIngredient(ItemTags.COALS))
                 .emiDefaultRecipe(true)
                 .save(output);
         GCShapelessRecipeBuilder.compressing(GCItems.COMPRESSED_STEEL)
                 .unlockedBy("has_steel_ingot", has(GCItemTags.STEEL_INGOTS))
-                .requires(GCItemTags.STEEL_INGOTS)
-                .requires(GCItemTags.STEEL_INGOTS)
-                .save(output, RecipeBuilder.getDefaultRecipeId(GCItems.COMPRESSED_STEEL).withSuffix("_from_ingots"));
+                .requires(tagIngredient(GCItemTags.STEEL_INGOTS))
+                .requires(tagIngredient(GCItemTags.STEEL_INGOTS))
+                .save(output, net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(GCItems.COMPRESSED_STEEL.asItem()).withSuffix("_from_ingots")));
         GCShapelessRecipeBuilder.compressing(GCItems.COMPRESSED_TIN)
                 .unlockedBy(getHasName(GCItems.TIN_INGOT), has(GCItemTags.TIN_INGOTS))
-                .requires(GCItemTags.TIN_INGOTS)
-                .requires(GCItemTags.TIN_INGOTS)
+                .requires(tagIngredient(GCItemTags.TIN_INGOTS))
+                .requires(tagIngredient(GCItemTags.TIN_INGOTS))
                 .emiDefaultRecipe(true)
                 .save(output);
         GCShapelessRecipeBuilder.compressing(GCItems.COMPRESSED_TITANIUM)
@@ -592,17 +593,16 @@ public class GCMachineRecipes extends FabricRecipeProvider {
                 .save(output);
 
         CircuitFabricatorRecipeBuilder.create(GCItems.BLUE_SOLAR_WAFER, 9)
-                .requires(ConventionalItemTags.LAPIS_GEMS)
+                .requires(tagIngredient(ConventionalItemTags.LAPIS_GEMS))
                 .emiDefaultRecipe(true)
                 .save(output);
         CircuitFabricatorRecipeBuilder.create(GCItems.SOLAR_ARRAY_WAFER, 3)
-                .requires(GCItemTags.SOLAR_DUSTS)
+                .requires(tagIngredient(GCItemTags.SOLAR_DUSTS))
                 .emiDefaultRecipe(true)
                 .save(output);
     }
 
-    @Override
-    public @NotNull String getName() {
-        return "Machine Recipes";
+    private Ingredient tagIngredient(net.minecraft.tags.TagKey<net.minecraft.world.item.Item> tag) {
+        return Ingredient.of(this.registries.getOrThrow(tag));
     }
 }

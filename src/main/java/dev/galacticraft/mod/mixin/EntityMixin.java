@@ -178,10 +178,10 @@ public abstract class EntityMixin implements EntityAccessor {
 
         if (this.updateFluidHeightAndDoFluidPushing(GCFluidTags.SULFURIC_ACID, 0.0028d)) {
             // The entity enters an acid fluid, this entity needs to take damage
-            if (!invulnerable && !this.getType().is(GCEntityTypeTags.IMMUNE_TO_ACID)) {
+            if (!invulnerable && !this.getType().builtInRegistryHolder().is(GCEntityTypeTags.IMMUNE_TO_ACID)) {
                 boolean damage = this.timeInAcid >= 30;
                 boolean playSound = true;
-                if (damage && ((Object) this instanceof Projectile || this.getType().is(GCEntityTypeTags.SENSITIVE_TO_ACID))) {
+                if (damage && ((Object) this instanceof Projectile || this.getType().builtInRegistryHolder().is(GCEntityTypeTags.SENSITIVE_TO_ACID))) {
                     this.discard();
                     return;
                 }
@@ -215,14 +215,14 @@ public abstract class EntityMixin implements EntityAccessor {
     private void sulfuricAcidEffects() {
         this.playSound(SoundEvents.LAVA_EXTINGUISH, 0.7F, 1.6F + (level.getRandom().nextFloat() - level.getRandom().nextFloat()) * 0.4F);
         for (int i = 0; i < 4; i++) {
-            level.addParticle(ParticleTypes.WHITE_SMOKE, true, this.getX() + level.random.nextDouble() - 0.5, Mth.ceil(this.getY()), this.getZ() + level.random.nextDouble() - 0.5, 0.0D, 0.0D, 0.0D);
+            level.addParticle(ParticleTypes.WHITE_SMOKE, true, false, this.getX() + level.getRandom().nextDouble() - 0.5, Mth.ceil(this.getY()), this.getZ() + level.getRandom().nextDouble() - 0.5, 0.0D, 0.0D, 0.0D);
         }
     }
 
     // GC 4 ticks footprints on the client and server, however we will just do it on the server
     @Inject(method = "move", at = @At("HEAD"))
     private void tickFootprints(MoverType type, Vec3 motion, CallbackInfo ci) {
-        if (!this.getType().is(GCEntityTypeTags.HAS_FOOTPRINTS)) {
+        if (!this.getType().builtInRegistryHolder().is(GCEntityTypeTags.HAS_FOOTPRINTS)) {
             return;
         } else if ((Object) this instanceof Player player && player.getAbilities().flying) {
             return;
@@ -253,9 +253,9 @@ public abstract class EntityMixin implements EntityAccessor {
 
                 // If the block below is the moon block
                 if (state.is(GCBlockTags.FOOTPRINTS)) {
-                    long chunkKey = ChunkPos.asLong(SectionPos.blockToSectionCoord(pos.x), SectionPos.blockToSectionCoord(pos.z));
+                    long chunkKey = ChunkPos.pack(SectionPos.blockToSectionCoord(pos.x), SectionPos.blockToSectionCoord(pos.z));
                     short age = (short) (this.level.getGameTime() % 20);
-                    this.level.galacticraft$getFootprintManager().addFootprint(chunkKey, new Footprint(dimensionType.unwrapKey().get().location(), pos, rotation, age, this.getUUID()));
+                    this.level.galacticraft$getFootprintManager().addFootprint(chunkKey, new Footprint(dimensionType.unwrapKey().get().identifier(), pos, rotation, age, this.getUUID()));
                 }
 
                 // Change the sign of the lastStep variable
@@ -299,7 +299,7 @@ public abstract class EntityMixin implements EntityAccessor {
             Entity entity,
             Operation<Void> original
     ) {
-        if (!entity.getType().is(GCEntityTypeTags.CAN_REENTER_ATMOSPHERE)) {
+        if (!entity.getType().builtInRegistryHolder().is(GCEntityTypeTags.CAN_REENTER_ATMOSPHERE)) {
             original.call(entity);
             return;
         }
@@ -318,7 +318,7 @@ public abstract class EntityMixin implements EntityAccessor {
             return;
         }
 
-        Registry<CelestialBody<?, ?>> celestialBodies = currentLevel.registryAccess().registryOrThrow(AddonRegistries.CELESTIAL_BODY);
+        Registry<CelestialBody<?, ?>> celestialBodies = currentLevel.registryAccess().lookupOrThrow(AddonRegistries.CELESTIAL_BODY);
 
         CelestialBody<?, ?> body = fromBody.parentValue(celestialBodies);
 
@@ -337,8 +337,8 @@ public abstract class EntityMixin implements EntityAccessor {
             Constant.LOGGER.warn(
                     "Unable to re-enter atmosphere from {} because destination " +
                             "dimension {} is disabled or unavailable.",
-                    currentLevel.dimension().location(),
-                    destinationKey.location()
+                    currentLevel.dimension().identifier(),
+                    destinationKey.identifier()
             );
 
             /*

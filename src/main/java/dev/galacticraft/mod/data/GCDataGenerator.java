@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.data;
 
+import dev.galacticraft.mod.village.GCVillagerProfessions;
 import com.mojang.serialization.Lifecycle;
 import dev.galacticraft.api.registry.AddonRegistries;
 import dev.galacticraft.api.registry.RocketRegistries;
@@ -71,12 +72,12 @@ public class GCDataGenerator implements DataGeneratorEntrypoint {
         pack.addProvider(GCAdvancementProvider::new);
 
         // recipes
-        pack.addProvider(GCDecorationRecipeProvider::new);
-        pack.addProvider(GCGearRecipeProvider::new);
-        pack.addProvider(GCMachineRecipes::new);
-        pack.addProvider(GCMiscRecipeProvider::new);
-        pack.addProvider(GCOreRecipeProvider::new);
-        pack.addProvider(GCRocketRecipes::new);
+        pack.addProvider((output, lookup) -> new GCRecipeRunner(output, lookup, "Decoration", GCDecorationRecipeProvider::new));
+        pack.addProvider((output, lookup) -> new GCRecipeRunner(output, lookup, "Gear", GCGearRecipeProvider::new));
+        pack.addProvider((output, lookup) -> new GCRecipeRunner(output, lookup, "Machines", GCMachineRecipes::new));
+        pack.addProvider((output, lookup) -> new GCRecipeRunner(output, lookup, "Miscellaneous", GCMiscRecipeProvider::new));
+        pack.addProvider((output, lookup) -> new GCRecipeRunner(output, lookup, "Ore", GCOreRecipeProvider::new));
+        pack.addProvider((output, lookup) -> new GCRecipeRunner(output, lookup, "Rocket", GCRocketRecipes::new));
 
         // EMI default recipes (must be after recipes)
         pack.addProvider(EmiDefaultRecipeProvider::new);
@@ -120,6 +121,8 @@ public class GCDataGenerator implements DataGeneratorEntrypoint {
         pack.addProvider(BootstrapDataProvider.create("Jukebox Songs", GCJukeboxSongs::bootstrapRegistries));
         pack.addProvider(BootstrapDataProvider.create("Banner Patterns", GCBannerPatterns::bootstrapRegistries));
         pack.addProvider(BootstrapDataProvider.create("Damage Types", GCDamageTypes::bootstrapRegistries));
+        pack.addProvider(BootstrapDataProvider.create("Lunar Cartographer Trades", GCVillagerProfessions::bootstrapTrades));
+        pack.addProvider(BootstrapDataProvider.create("Lunar Cartographer Trade Sets", GCVillagerProfessions::bootstrapTradeSets));
 
         // rocket parts
         pack.addProvider(BootstrapDataProvider.create("Rocket Cones", GCRocketParts::bootstrapCone));
@@ -165,6 +168,8 @@ public class GCDataGenerator implements DataGeneratorEntrypoint {
 
         // misc
         builder.add(Registries.DAMAGE_TYPE, Lifecycle.stable(), GCDamageTypes::bootstrapRegistries);
+        builder.add(Registries.VILLAGER_TRADE, Lifecycle.stable(), GCVillagerProfessions::bootstrapTrades);
+        builder.add(Registries.TRADE_SET, Lifecycle.stable(), GCVillagerProfessions::bootstrapTradeSets);
 
         // rocket parts
         builder.add(RocketRegistries.ROCKET_CONE, GCRocketParts::bootstrapCone);

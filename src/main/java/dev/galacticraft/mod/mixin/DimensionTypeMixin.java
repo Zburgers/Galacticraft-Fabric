@@ -23,7 +23,7 @@
 package dev.galacticraft.mod.mixin;
 
 import dev.galacticraft.mod.world.dimension.GCDimensions;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.dimension.DimensionType;
 import org.spongepowered.asm.mixin.Mixin;
@@ -41,8 +41,8 @@ public class DimensionTypeMixin {
     private boolean isMoon;
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    private void gc$initDimType(OptionalLong optionalLong, boolean bl, boolean bl2, boolean bl3, boolean bl4, double d, boolean bl5, boolean bl6, int i, int j, int k, TagKey tagKey, ResourceLocation resourceLocation, float f, DimensionType.MonsterSettings monsterSettings, CallbackInfo ci) {
-        isMoon = resourceLocation.equals(GCDimensions.MOON.location());
+    private void gc$initDimType(OptionalLong optionalLong, boolean bl, boolean bl2, boolean bl3, boolean bl4, double d, boolean bl5, boolean bl6, int i, int j, int k, TagKey tagKey, Identifier resourceLocation, float f, DimensionType.MonsterSettings monsterSettings, CallbackInfo ci) {
+        isMoon = resourceLocation.equals(GCDimensions.MOON.identifier());
     }
 
     @ModifyVariable(method = "timeOfDay", at = @At("HEAD"), index = 1, argsOnly = true)

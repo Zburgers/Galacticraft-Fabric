@@ -22,69 +22,51 @@
 
 package dev.galacticraft.mod.mixin.client;
 
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
-import dev.galacticraft.mod.Constant;
-import dev.galacticraft.mod.client.render.dimension.OverworldRenderer;
-import dev.galacticraft.mod.content.entity.vehicle.RocketEntity;
-import net.minecraft.client.Camera;
-import net.minecraft.client.Minecraft;
+import dev.galacticraft.mod.client.render.dimension.GCSkyRenderState;
+import dev.galacticraft.mod.client.render.dimension.SpaceSkyRenderer;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.RenderBuffers;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
-import org.joml.Matrix4f;
+import net.minecraft.client.renderer.LevelTargetBundle;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.world.level.material.FogType;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelRenderer.class)
-public class LevelRendererMixin {
-    @Unique
-    private OverworldRenderer worldRenderer;
+public abstract class LevelRendererMixin {
+    @Shadow @Final private GameRenderer gameRenderer;
+    @Shadow @Final private LevelRenderState levelRenderState;
+    @Shadow @Final private LevelTargetBundle targets;
+    @Unique private final SpaceSkyRenderer galacticraft$spaceSky = new SpaceSkyRenderer();
 
-    @Inject(method = "<init>", at = @At("TAIL"))
-    private void gc$setupRenderer(Minecraft minecraft, EntityRenderDispatcher entityRenderDispatcher, BlockEntityRenderDispatcher blockEntityRenderDispatcher, RenderBuffers renderBuffers, CallbackInfo ci) {
-        this.worldRenderer = new OverworldRenderer();
-    }
+    @Inject(method = "addSkyPass", at = @At("HEAD"), cancellable = true)
+    private void galacticraft$addCelestialSkyPass(FrameGraphBuilder frame, CameraRenderState camera, GpuBufferSlice skyFog, CallbackInfo ci) {
+        GCSkyRenderState sky = this.levelRenderState.skyRenderState.getData(GCSkyRenderState.KEY);
+        if (sky == null) return;
 
-    @Inject(method = "renderSky", at = @At("HEAD"), cancellable = true)
-    public void gc$renderSky(Matrix4f matrix4f, Matrix4f projectionMatrix, float tickDelta, Camera camera, boolean thickFog, Runnable fogCallback, CallbackInfo ci) {
-        Player player = Minecraft.getInstance().player;
-        if (player.getVehicle() instanceof RocketEntity && player.getVehicle().getY() > Constant.OVERWORLD_SKYPROVIDER_STARTHEIGHT && player.level().dimension() == Level.OVERWORLD) {
-            this.worldRenderer.renderOverworldSky(player, matrix4f, projectionMatrix, tickDelta, camera, thickFog, fogCallback);
-            ci.cancel();
+        ci.cancel();
+        if (camera.fogType == FogType.POWDER_SNOW || camera.fogType == FogType.LAVA || camera.entityRenderState.doesMobEffectBlockSky) {
+            return;
         }
+        var pass = frame.addPass("galacticraft_sky");
+        this.targets.main = pass.readsAndWrites(this.targets.main);
+        pass.executes(() -> {
+            RenderSystem.setShaderFog(skyFog);
+            this.galacticraft$spaceSky.render(this.gameRenderer.mainRenderTarget(), sky);
+        });
     }
 
-    @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
-    public void gc$preventCloudRendering(PoseStack matrices, Matrix4f matrix4f, Matrix4f matrix4f2, float tickDelta, double cameraX, double cameraY, double cameraZ, CallbackInfo ci) {
-        Player player = Minecraft.getInstance().player;
-        if (player != null && player.getVehicle() instanceof RocketEntity && player.getVehicle().getY() > Constant.CLOUD_HEIGHT) {
-            // Have clouds slowly fade out
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, normalize((float) player.getY(), Constant.CLOUD_HEIGHT, Constant.CLOUD_LIMIT, 1, 0F));
-            if (player.getVehicle().getY() > Constant.CLOUD_LIMIT)
-                ci.cancel();
-        }
-    }
-
-    @Inject(method = "renderSnowAndRain", at = @At("HEAD"), cancellable = true)
-    public void gc$cancelRainAndSnow(LightTexture lightTexture, float f, double d, double e, double g, CallbackInfo ci) {
-        Player player = Minecraft.getInstance().player;
-        if (player != null && player.getVehicle() instanceof RocketEntity && player.getVehicle().getY() > Constant.CLOUD_HEIGHT)
-            ci.cancel();
-    }
-
-
-    @Unique
-    private float normalize(float x, float inMin, float inMax, float outMin, float outMax) {
-        float outRange = outMax - outMin;
-        float inRange = inMax - inMin;
-        return (x - inMin) * outRange / inRange + outMin;
+    @Inject(method = "close", at = @At("TAIL"))
+    private void galacticraft$releaseSkyBuffers(CallbackInfo ci) {
+        this.galacticraft$spaceSky.close();
     }
 }

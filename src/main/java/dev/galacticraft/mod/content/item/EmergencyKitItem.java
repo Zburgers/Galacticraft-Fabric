@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.item;
 
+import java.util.function.Consumer;
+import net.minecraft.world.item.component.TooltipDisplay;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.content.GCAccessorySlots;
 import net.minecraft.core.component.DataComponents;
@@ -29,7 +31,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -73,16 +75,18 @@ public class EmergencyKitItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag type) {
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> output, TooltipFlag type) {
+        List<Component> tooltip = new ArrayList<>();
         if (stack.has(DataComponents.BASE_COLOR)) {
-            Component text = GCItems.DYED_PARACHUTES.get(stack.get(DataComponents.BASE_COLOR)).getDescription();
+            Component text = GCItems.DYED_PARACHUTES.get(stack.get(DataComponents.BASE_COLOR)).getDefaultInstance().getHoverName();
             tooltip.add(text.copy().withStyle(Constant.Text.GRAY_STYLE));
         }
-        super.appendHoverText(stack, context, tooltip, type);
+        tooltip.forEach(output);
+        super.appendHoverText(stack, context, display, output, type);
     }
 
     @Override //should sync with server
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         Container inv = player.galacticraft$getGearInv();
         int n = inv.getContainerSize();
         ItemStack emergencyKit = player.getItemInHand(hand);
@@ -105,6 +109,6 @@ public class EmergencyKitItem extends Item {
         }
 
         ItemStack itemStack2 = player.isCreative() ? emergencyKit.copy() : ItemStack.EMPTY;
-        return InteractionResultHolder.sidedSuccess(itemStack2, level.isClientSide());
+        return (level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.CONSUME).heldItemTransformedTo(itemStack2);
     }
 }

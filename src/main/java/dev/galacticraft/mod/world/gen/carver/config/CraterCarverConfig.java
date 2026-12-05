@@ -22,10 +22,13 @@
 
 package dev.galacticraft.mod.world.gen.carver.config;
 
+import net.minecraft.world.level.block.Block;
+import net.minecraft.util.valueproviders.FloatProviders;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.core.RegistryCodecs;
+import net.minecraft.core.HolderSet;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import dev.galacticraft.mod.tag.GCBlockTags;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.valueproviders.FloatProvider;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
 import net.minecraft.world.level.levelgen.carver.CarverConfiguration;
@@ -36,8 +39,9 @@ public class CraterCarverConfig extends CarverConfiguration {
     public static final Codec<CraterCarverConfig> CRATER_CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.FLOAT.fieldOf("probability").forGetter(i -> i.probability),
             HeightProvider.CODEC.fieldOf("y").forGetter(i -> i.y),
-            FloatProvider.CODEC.fieldOf("y_scale").forGetter(i -> i.yScale),
+            FloatProviders.CODEC.fieldOf("y_scale").forGetter(i -> i.yScale),
             CarverDebugSettings.CODEC.fieldOf("debug_settings").forGetter(i -> i.debugSettings),
+            RegistryCodecs.homogeneousList(Registries.BLOCK).fieldOf("replaceable").forGetter(i -> i.replaceable),
             Codec.INT.fieldOf("max_radius").forGetter(i -> i.maxRadius),
             Codec.INT.fieldOf("min_radius").forGetter(i -> i.minRadius),
             Codec.INT.fieldOf("ideal_range_offset").forGetter(i -> i.idealRangeOffset)
@@ -47,8 +51,8 @@ public class CraterCarverConfig extends CarverConfiguration {
     public final int minRadius;
     public final int idealRangeOffset;
 
-    public CraterCarverConfig(float probability, HeightProvider y, FloatProvider yScale, CarverDebugSettings carverDebugConfig, int maxRadius, int minRadius, int idealRangeOffset) {
-        super(probability, y, yScale, VerticalAnchor.bottom(), carverDebugConfig, BuiltInRegistries.BLOCK.getOrCreateTag(GCBlockTags.MOON_CRATER_CARVER_REPLACEABLES)); // TODO: Crater replaceables
+    public CraterCarverConfig(float probability, HeightProvider y, FloatProvider yScale, CarverDebugSettings carverDebugConfig, HolderSet<Block> replaceable, int maxRadius, int minRadius, int idealRangeOffset) {
+        super(probability, y, yScale, VerticalAnchor.bottom(), carverDebugConfig, replaceable);
         this.maxRadius = maxRadius;
         this.minRadius = minRadius;
         this.idealRangeOffset = idealRangeOffset;

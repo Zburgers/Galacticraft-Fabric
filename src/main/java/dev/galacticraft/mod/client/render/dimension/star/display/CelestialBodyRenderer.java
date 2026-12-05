@@ -23,7 +23,7 @@
 package dev.galacticraft.mod.client.render.dimension.star.display;
 
 import dev.galacticraft.mod.client.render.dimension.star.data.CelestialBody;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import dev.galacticraft.mod.client.render.dimension.SkyDraw;
 
 import java.util.List;
 
@@ -33,17 +33,20 @@ import java.util.List;
  */
 public interface CelestialBodyRenderer {
 
+    default void close() {
+    }
+
     void setupBufferPositions(List<CelestialBody> bodies);
 
     /**
      * Renders a single celestial body.
      */
-    void render(CelestialBody body, WorldRenderContext worldRenderContext);
+    void render(CelestialBody body, SkyDraw worldRenderContext);
 
     /**
      * Renders a list of celestial bodies.
      */
-    default void renderAll(List<CelestialBody> bodies, WorldRenderContext worldRenderContext) {
+    default void renderAll(List<CelestialBody> bodies, SkyDraw worldRenderContext) {
         // Setup buffer positions once for all bodies
         this.setupBufferPositions(bodies);
 

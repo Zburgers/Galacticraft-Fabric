@@ -1,7 +1,9 @@
 {
   "variants": {
     "": {
-      "model": "galacticraft:block/light_gray_glass_fluid_pipe"
+      "fabric:type": "galacticraft:geometry",
+      "shape": "pipe",
+      "texture": "galacticraft:block/light_gray_glass_fluid_pipe"
     }
   }
 }

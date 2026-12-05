@@ -23,15 +23,17 @@
 package dev.galacticraft.mod.client.particle;
 
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.particle.TextureSheetParticle;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
-public abstract class LaunchParticle extends TextureSheetParticle {
-    public LaunchParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-        super(level, x, y, z, xSpeed, ySpeed, zSpeed);
+public abstract class LaunchParticle extends SingleQuadParticle {
+    public LaunchParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, TextureAtlasSprite sprite) {
+        super(level, x, y, z, xSpeed, ySpeed, zSpeed, sprite);
     }
 
     @Override
@@ -39,7 +41,7 @@ public abstract class LaunchParticle extends TextureSheetParticle {
         double origY = y;
 
         if (this.hasPhysics && (x != 0.0 || y != 0.0 || z != 0.0) && x * x + y * y + z * z < MAXIMUM_COLLISION_VELOCITY_SQUARED) {
-            Vec3 vec3 = Entity.collideBoundingBox(null, new Vec3(x, y, z), getBoundingBox(), this.level, List.of());
+            Vec3 vec3 = Entity.collideBoundingBox(CollisionContext.positionContext(this.y), new Vec3(x, y, z), getBoundingBox(), this.level, List.of());
             x = vec3.x;
             y = vec3.y;
             z = vec3.z;

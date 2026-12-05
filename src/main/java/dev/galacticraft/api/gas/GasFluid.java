@@ -30,7 +30,7 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -64,14 +64,14 @@ public final class GasFluid extends Fluid implements FluidVariantAttributeHandle
 
     private final @NotNull Component name;
     private final @NotNull String symbol;
-    private final @NotNull ResourceLocation texture;
+    private final @NotNull Identifier texture;
     private final int tint;
     private final @NotNull Object2IntFunction<FluidVariant> luminance;
     private final @NotNull Object2IntFunction<FluidVariant> viscosity;
     private final @NotNull Optional<SoundEvent> fillSound;
     private final @NotNull Optional<SoundEvent> emptySound;
 
-    private GasFluid(@NotNull Component name, @NotNull ResourceLocation texture, @NotNull String symbol, int tint, @NotNull Object2IntFunction<FluidVariant> luminance, @NotNull Object2IntFunction<FluidVariant> viscosity, @NotNull Optional<SoundEvent> fillSound, @NotNull Optional<SoundEvent> emptySound) {
+    private GasFluid(@NotNull Component name, @NotNull Identifier texture, @NotNull String symbol, int tint, @NotNull Object2IntFunction<FluidVariant> luminance, @NotNull Object2IntFunction<FluidVariant> viscosity, @NotNull Optional<SoundEvent> fillSound, @NotNull Optional<SoundEvent> emptySound) {
         this.name = name;
         this.symbol = symbol.replaceAll("0", "₀")
                 .replaceAll("1", "₁")
@@ -95,42 +95,42 @@ public final class GasFluid extends Fluid implements FluidVariantAttributeHandle
     }
 
     @Contract("_, _, _ -> new")
-    public static @NotNull GasFluid create(@NotNull Component name, @NotNull ResourceLocation texture, @NotNull String symbol) {
+    public static @NotNull GasFluid create(@NotNull Component name, @NotNull Identifier texture, @NotNull String symbol) {
         return create(name, texture, symbol, v -> 0);
     }
 
     @Contract("_, _, _, _ -> new")
-    public static @NotNull GasFluid create(@NotNull Component name, @NotNull ResourceLocation texture, @NotNull String symbol, @NotNull Object2IntFunction<FluidVariant> luminance) {
+    public static @NotNull GasFluid create(@NotNull Component name, @NotNull Identifier texture, @NotNull String symbol, @NotNull Object2IntFunction<FluidVariant> luminance) {
         return create(name, texture, symbol, luminance, v -> 50);
     }
 
     @Contract("_, _, _, _, _ -> new")
-    public static @NotNull GasFluid create(@NotNull Component name, @NotNull ResourceLocation texture, @NotNull String symbol, @NotNull Object2IntFunction<FluidVariant> luminance, @NotNull Object2IntFunction<FluidVariant> viscosity) {
+    public static @NotNull GasFluid create(@NotNull Component name, @NotNull Identifier texture, @NotNull String symbol, @NotNull Object2IntFunction<FluidVariant> luminance, @NotNull Object2IntFunction<FluidVariant> viscosity) {
         return create(name, texture, symbol, luminance, viscosity, Optional.empty(), Optional.empty());
     }
 
     @Contract("_, _, _, _, _, _, _ -> new")
-    public static @NotNull GasFluid create(@NotNull Component name, @NotNull ResourceLocation texture, @NotNull String symbol, @NotNull Object2IntFunction<FluidVariant> luminance, @NotNull Object2IntFunction<FluidVariant> viscosity, @NotNull Optional<SoundEvent> fillSound, @NotNull Optional<SoundEvent> emptySound) {
+    public static @NotNull GasFluid create(@NotNull Component name, @NotNull Identifier texture, @NotNull String symbol, @NotNull Object2IntFunction<FluidVariant> luminance, @NotNull Object2IntFunction<FluidVariant> viscosity, @NotNull Optional<SoundEvent> fillSound, @NotNull Optional<SoundEvent> emptySound) {
         return create(name, texture, symbol, 0xFFFFFFFF, luminance, viscosity, fillSound, emptySound);
     }
 
     @Contract("_, _, _, _ -> new")
-    public static @NotNull GasFluid create(@NotNull Component name, @NotNull ResourceLocation texture, @NotNull String symbol, int tint) {
+    public static @NotNull GasFluid create(@NotNull Component name, @NotNull Identifier texture, @NotNull String symbol, int tint) {
         return create(name, texture, symbol, tint, v -> 0);
     }
 
     @Contract("_, _, _, _, _ -> new")
-    public static @NotNull GasFluid create(@NotNull Component name, @NotNull ResourceLocation texture, @NotNull String symbol, int tint, @NotNull Object2IntFunction<FluidVariant> luminance) {
+    public static @NotNull GasFluid create(@NotNull Component name, @NotNull Identifier texture, @NotNull String symbol, int tint, @NotNull Object2IntFunction<FluidVariant> luminance) {
         return create(name, texture, symbol, tint, luminance, v -> 50);
     }
 
     @Contract("_, _, _, _, _, _ -> new")
-    public static @NotNull GasFluid create(@NotNull Component name, @NotNull ResourceLocation texture, @NotNull String symbol, int tint, @NotNull Object2IntFunction<FluidVariant> luminance, @NotNull Object2IntFunction<FluidVariant> viscosity) {
+    public static @NotNull GasFluid create(@NotNull Component name, @NotNull Identifier texture, @NotNull String symbol, int tint, @NotNull Object2IntFunction<FluidVariant> luminance, @NotNull Object2IntFunction<FluidVariant> viscosity) {
         return create(name, texture, symbol, tint, luminance, viscosity, Optional.empty(), Optional.empty());
     }
 
     @Contract("_, _, _, _, _, _, _, _ -> new")
-    public static @NotNull GasFluid create(@NotNull Component name, @NotNull ResourceLocation texture, @NotNull String symbol, int tint, @NotNull Object2IntFunction<FluidVariant> luminance, @NotNull Object2IntFunction<FluidVariant> viscosity, @NotNull Optional<SoundEvent> fillSound, @NotNull Optional<SoundEvent> emptySound) {
+    public static @NotNull GasFluid create(@NotNull Component name, @NotNull Identifier texture, @NotNull String symbol, int tint, @NotNull Object2IntFunction<FluidVariant> luminance, @NotNull Object2IntFunction<FluidVariant> viscosity, @NotNull Optional<SoundEvent> fillSound, @NotNull Optional<SoundEvent> emptySound) {
         Preconditions.checkNotNull(name);
         Preconditions.checkNotNull(texture);
         Preconditions.checkNotNull(symbol);
@@ -212,7 +212,6 @@ public final class GasFluid extends Fluid implements FluidVariantAttributeHandle
         return this.emptySound;
     }
 
-    @Override
     public int getLuminance(FluidVariant variant) {
         return this.luminance.getInt(variant);
     }
@@ -227,7 +226,7 @@ public final class GasFluid extends Fluid implements FluidVariantAttributeHandle
         return true;
     }
 
-    public @NotNull ResourceLocation getTexture() {
+    public @NotNull Identifier getTexture() {
         return this.texture;
     }
 

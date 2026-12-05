@@ -26,7 +26,7 @@ import dev.galacticraft.mod.client.gui.screen.ingame.SpaceRaceScreen;
 import dev.galacticraft.mod.util.Translations;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 
@@ -38,14 +38,14 @@ public class SpaceRaceButtonWidget extends Button {
     private final int screenHeight;
 
     public SpaceRaceButtonWidget(Minecraft minecraft, int x, int y, int buttonWidth, int buttonHeight, int screenWidth, int screenHeight) {
-        super(x, y, buttonWidth, buttonHeight, Component.empty(), (button) -> minecraft.setScreen(new SpaceRaceScreen()), Supplier::get);
+        super(x, y, buttonWidth, buttonHeight, Component.empty(), (button) -> minecraft.gui.setScreen(new SpaceRaceScreen()), Supplier::get);
         this.textRenderer = minecraft.font;
         this.screenWidth = screenWidth;
         this.screenHeight = screenHeight;
     }
 
     @Override
-    public void renderWidget(GuiGraphics graphics, int i, int j, float f) {
+    public void extractContents(GuiGraphicsExtractor graphics, int i, int j, float f) {
         int screenWidth = this.screenWidth;
         int screenHeight = this.screenHeight;
         int buttonWidth = 100;
@@ -58,10 +58,10 @@ public class SpaceRaceButtonWidget extends Button {
         int textYOffset = 9;
 
         graphics.fillGradient(x, y, x + buttonWidth, y + buttonHeight, 0xF0151515, 0xF00C0C0C);
-        graphics.hLine(x, screenWidth, y, 0xFF000000);
-        graphics.vLine(x, screenHeight, y, 0xFF000000);
+        graphics.horizontalLine(x, screenWidth, y, 0xFF000000);
+        graphics.verticalLine(x, screenHeight, y, 0xFF000000);
 
-        graphics.drawCenteredString(textRenderer, Component.translatable(Translations.SpaceRace.BUTTON), x + buttonWidth / 2, y + textYOffset, 0xFFFFFFFF);
-        graphics.drawCenteredString(textRenderer, Component.translatable(Translations.SpaceRace.BUTTON_2), x + buttonWidth / 2, y + textYOffset + lineHeight + spaceBetweenLines, 0xFFFFFFFF);
+        graphics.centeredText(textRenderer, Component.translatable(Translations.SpaceRace.BUTTON), x + buttonWidth / 2, y + textYOffset, 0xFFFFFFFF);
+        graphics.centeredText(textRenderer, Component.translatable(Translations.SpaceRace.BUTTON_2), x + buttonWidth / 2, y + textYOffset + lineHeight + spaceBetweenLines, 0xFFFFFFFF);
     }
 }

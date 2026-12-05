@@ -22,6 +22,10 @@
 
 package dev.galacticraft.mod.world.gen.surfacerule;
 
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.core.HolderGetter;
 import com.mojang.serialization.MapCodec;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.content.GCBlocks;
@@ -29,7 +33,6 @@ import dev.galacticraft.mod.world.biome.GCBiomes;
 import dev.galacticraft.mod.world.gen.GCNoiseData;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
@@ -42,9 +45,6 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
 public class MoonSurfaceRules {
-    private static final ConditionSource IS_MARE = biome(GCBiomes.Moon.BASALTIC_MARE);
-    private static final ConditionSource IS_HIGHLANDS = biome();
-
     private static final RuleSource BEDROCK = block(Blocks.BEDROCK);
     private static final RuleSource LUNASLATE = block(GCBlocks.LUNASLATE);
     private static final RuleSource MOON_DIRT = block(GCBlocks.MOON_DIRT);
@@ -53,43 +53,40 @@ public class MoonSurfaceRules {
     private static final RuleSource MOON_BASALT = block(GCBlocks.MOON_BASALT);
     private static final RuleSource DEBUG_STATE = block(GCBlocks.ALUMINUM_DECORATION.block());
 
-    private static final RuleSource SECONDARY_MATERIAL = SurfaceRules.sequence(
-            SurfaceRules.ifTrue(IS_MARE, MOON_BASALT),
-            SurfaceRules.ifTrue(IS_HIGHLANDS, MOON_DIRT)
-    );
-    private static final RuleSource SURFACE_MATERIAL = SurfaceRules.sequence(
-            SurfaceRules.ifTrue(IS_MARE, MOON_BASALT),
-            SurfaceRules.ifTrue(IS_HIGHLANDS, MOON_TURF)
-    );
-    private static final RuleSource SURFACE_GENERATION = SurfaceRules.sequence(
-            SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, SURFACE_MATERIAL),
-            SurfaceRules.ifTrue(SurfaceRules.UNDER_FLOOR, SECONDARY_MATERIAL)
-    );
+    public static @NotNull RuleSource createDefaultRule(HolderGetter<Biome> biomes) {
+        ConditionSource isMare = SurfaceRules.isBiome(biomes, GCBiomes.Moon.BASALTIC_MARE);
+        ConditionSource isHighlands = SurfaceRules.isBiome(biomes);
+        RuleSource secondaryMaterial = SurfaceRules.sequence(
+                SurfaceRules.ifTrue(isMare, MOON_BASALT),
+                SurfaceRules.ifTrue(isHighlands, MOON_DIRT));
+        RuleSource surfaceMaterial = SurfaceRules.sequence(
+                SurfaceRules.ifTrue(isMare, MOON_BASALT),
+                SurfaceRules.ifTrue(isHighlands, MOON_TURF));
+        RuleSource surfaceGeneration = SurfaceRules.sequence(
+                SurfaceRules.ifTrue(SurfaceRules.ON_FLOOR, surfaceMaterial),
+                SurfaceRules.ifTrue(SurfaceRules.UNDER_FLOOR, secondaryMaterial));
 
-    public static final RuleSource MOON = createDefaultRule();
-
-    public static @NotNull RuleSource createDefaultRule() {
         return SurfaceRules.sequence(
                 SurfaceRules.ifTrue(
-                        SurfaceRules.isBiome(GCBiomes.Moon.BASALTIC_MARE, GCBiomes.Moon.LUNAR_LOWLANDS),
+                        SurfaceRules.isBiome(biomes, GCBiomes.Moon.BASALTIC_MARE, GCBiomes.Moon.LUNAR_LOWLANDS),
                         SurfaceRules.sequence(
                                 SurfaceRules.ifTrue(
-                                        SurfaceRules.noiseCondition(GCNoiseData.EROSION, 0.035, 0.0465),
+                                        SurfaceRules.noiseCondition2d(GCNoiseData.EROSION, 0.035, 0.0465),
                                         MOON_TURF
                                 ),
                                 SurfaceRules.ifTrue(
-                                        SurfaceRules.noiseCondition(GCNoiseData.EROSION, 0.039, 0.0545),
+                                        SurfaceRules.noiseCondition2d(GCNoiseData.EROSION, 0.039, 0.0545),
                                         MOON_ROCK
                                 ),
                                 SurfaceRules.ifTrue(
-                                        SurfaceRules.noiseCondition(GCNoiseData.EROSION, 0.0545, 0.069),
+                                        SurfaceRules.noiseCondition2d(GCNoiseData.EROSION, 0.0545, 0.069),
                                         MOON_BASALT
                                 )
                         )
                 ),
 
                 SurfaceRules.ifTrue(SurfaceRules.verticalGradient("bedrock_floor", VerticalAnchor.bottom(), VerticalAnchor.aboveBottom(5)), BEDROCK),
-                SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(), SURFACE_GENERATION),
+                SurfaceRules.ifTrue(SurfaceRules.abovePreliminarySurface(), surfaceGeneration),
                 SurfaceRules.ifTrue(SurfaceRules.verticalGradient("lunaslate", VerticalAnchor.absolute(-4), VerticalAnchor.absolute(4)), LUNASLATE)
         );
     }
@@ -104,13 +101,11 @@ public class MoonSurfaceRules {
         return new BiomeTagRule(biome);
     }
 
-    @SafeVarargs
-    @Contract("_ -> new")
-    public static SurfaceRules.@NotNull ConditionSource biome(@NotNull ResourceKey<Biome> @NotNull ... keys) {
-        return SurfaceRules.isBiome(keys);
-    }
-
     public static void register() {
-        Registry.register(BuiltInRegistries.MATERIAL_RULE, Constant.id("moon"), MapCodec.unit(MOON));
+        MapCodec<RuleSource> moonCodec = RecordCodecBuilder.mapCodec(instance ->
+                instance.group(RegistryOps.<Biome, RuleSource>retrieveGetter(Registries.BIOME))
+                        .apply(instance, MoonSurfaceRules::createDefaultRule));
+        Registry.register(BuiltInRegistries.MATERIAL_RULE, Constant.id("moon"), moonCodec);
+        Registry.register(BuiltInRegistries.MATERIAL_CONDITION, Constant.id("biome_tag"), BiomeTagRule.CODEC);
     }
 }

@@ -67,13 +67,6 @@ import java.util.List;
 import java.util.Optional;
 
 public class GCCelestialBodies {
-    private static final List<Pair<Ingredient, Integer>> EARTH_SATELLITE_RECIPE = List.of(
-            new Pair(Ingredient.of(GCItemTags.ALUMINUM_INGOTS), 16),
-            new Pair(Ingredient.of(GCItemTags.TIN_INGOTS), 32),
-            new Pair(Ingredient.of(ConventionalItemTags.COPPER_INGOTS), 8),
-            new Pair(Ingredient.of(GCItems.ADVANCED_WAFER), 1)
-    );
-
     public static final ResourceKey<CelestialBody<?, ?>> SOL = BuiltinObjects.SOL_KEY;
     public static final ResourceKey<CelestialBody<?, ?>> EARTH = BuiltinObjects.EARTH_KEY;
     public static final ResourceKey<CelestialBody<?, ?>> MOON = key("moon");
@@ -87,6 +80,7 @@ public class GCCelestialBodies {
     public static final ResourceKey<CelestialBody<?, ?>> NEPTUNE = key("neptune");
 
     public static void bootstrapRegistries(BootstrapContext<CelestialBody<?, ?>> context) {
+        var items = context.lookup(net.minecraft.core.registries.Registries.ITEM);
         HolderGetter<CelestialTeleporter<?, ?>> teleporters = context.lookup(AddonRegistries.CELESTIAL_TELEPORTER);
 
         Holder.Reference<CelestialBody<?, ?>> sol = context.register(SOL, StarType.INSTANCE.configure(
@@ -146,7 +140,12 @@ public class GCCelestialBodies {
                         21, //todo
                         15, //todo
                         24000,
-                        SatelliteRecipe.create(EARTH_SATELLITE_RECIPE)
+                        SatelliteRecipe.create(List.of(
+                                Pair.of(Ingredient.of(items.getOrThrow(GCItemTags.ALUMINUM_INGOTS)), 16),
+                                Pair.of(Ingredient.of(items.getOrThrow(GCItemTags.TIN_INGOTS)), 32),
+                                Pair.of(Ingredient.of(items.getOrThrow(ConventionalItemTags.COPPER_INGOTS)), 8),
+                                Pair.of(Ingredient.of(GCItems.ADVANCED_WAFER), 1)
+                        ))
                 )
         ));
 

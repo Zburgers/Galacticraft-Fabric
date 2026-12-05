@@ -24,7 +24,7 @@ package dev.galacticraft.mod.content.block.machine;
 
 import dev.galacticraft.machinelib.api.block.SimpleMachineBlock;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -37,7 +37,7 @@ import org.jetbrains.annotations.NotNull;
 public class ResourceStorageBlock extends SimpleMachineBlock {
     public static final Property<Integer> AMOUNT = IntegerProperty.create("amount", 0, 8);
 
-    public ResourceStorageBlock(Properties settings, ResourceLocation id) {
+    public ResourceStorageBlock(Properties settings, Identifier id) {
         super(settings, id);
     }
 

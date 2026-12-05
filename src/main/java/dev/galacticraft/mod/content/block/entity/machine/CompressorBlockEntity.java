@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.block.entity.machine;
 
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import dev.galacticraft.machinelib.api.block.entity.BasicRecipeMachineBlockEntity;
 import dev.galacticraft.machinelib.api.block.entity.MachineBlockEntity;
 import dev.galacticraft.machinelib.api.compat.vanilla.RecipeHelper;
@@ -38,10 +40,7 @@ import dev.galacticraft.mod.machine.GCMachineStatuses;
 import dev.galacticraft.mod.recipe.CompressingRecipe;
 import dev.galacticraft.mod.recipe.GCRecipes;
 import dev.galacticraft.mod.screen.CompressorMenu;
-import net.fabricmc.fabric.api.registry.FuelRegistry;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -52,6 +51,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
+import dev.galacticraft.machinelib.api.util.ItemStackUtil;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -73,21 +73,31 @@ public class CompressorBlockEntity extends BasicRecipeMachineBlockEntity<Craftin
     private boolean hasFuel = false;
     private boolean lit = false;
 
-    private static final StorageSpec SPEC = StorageSpec.of(
+    private static StorageSpec storageSpec(FuelLookup fuel) {
+        return StorageSpec.of(
             MachineItemStorage.builder()
                     .add(ItemResourceSlot.builder(TransferType.TRANSFER)
                             .pos(FUEL_X, FUEL_Y)
-                            .filter((item, tag) -> {
-                                Integer integer = FuelRegistry.INSTANCE.get(item);
-                                return integer != null && integer > 0;
-                            }))
+                            .filter((item, components) -> fuel.machine.getLevel() != null
+                                    && fuel.machine.getLevel().fuelValues().isFuel(ItemStackUtil.of(item, components, 1))))
                     .add3x3Grid(TransferType.INPUT, GRID_X, GRID_Y)
                     .add(ItemResourceSlot.builder(TransferType.OUTPUT)
                             .pos(OUTPUT_X, OUTPUT_Y))
-    );
+        );
+    }
+
+    private static final class FuelLookup {
+        private CompressorBlockEntity machine;
+    }
 
     public CompressorBlockEntity(BlockPos pos, BlockState state) {
-        super(GCBlockEntityTypes.COMPRESSOR, pos, state, GCRecipes.COMPRESSING_TYPE, SPEC, INPUT_SLOTS, INPUT_LENGTH, OUTPUT_SLOT);
+        this(pos, state, new FuelLookup());
+    }
+
+    private CompressorBlockEntity(BlockPos pos, BlockState state, FuelLookup fuel) {
+        super(GCBlockEntityTypes.COMPRESSOR, pos, state, GCRecipes.COMPRESSING_TYPE,
+                storageSpec(fuel), INPUT_SLOTS, INPUT_LENGTH, OUTPUT_SLOT);
+        fuel.machine = this;
     }
 
     @Override
@@ -101,12 +111,7 @@ public class CompressorBlockEntity extends BasicRecipeMachineBlockEntity<Craftin
             ItemResourceSlot slot = this.itemStorage().slot(FUEL_SLOT);
             if (slot.getModifications() != this.fuelSlotModification) {
                 this.fuelSlotModification = slot.getModifications();
-                if (!slot.isEmpty()) {
-                    Integer integer = FuelRegistry.INSTANCE.get(slot.getResource());
-                    this.hasFuel = integer != null && integer > 0;
-                } else {
-                    this.hasFuel = false;
-                }
+                this.hasFuel = !slot.isEmpty() && this.getLevel().fuelValues().isFuel(ItemStackUtil.create(slot));
             }
             if (!this.hasFuel) return GCMachineStatuses.NO_FUEL;
         }
@@ -125,7 +130,7 @@ public class CompressorBlockEntity extends BasicRecipeMachineBlockEntity<Craftin
         if (this.fuelLength == 0) {
             ItemResourceSlot slot = this.itemStorage().slot(FUEL_SLOT);
             if (!slot.isEmpty()) {
-                Integer time = FuelRegistry.INSTANCE.get(slot.getResource());
+                int time = this.getLevel().fuelValues().burnDuration(ItemStackUtil.create(slot));
                 if (time > 0) {
                     if (slot.consumeOne() != null) {
                         this.fuelTime = this.fuelLength = time;
@@ -173,7 +178,7 @@ public class CompressorBlockEntity extends BasicRecipeMachineBlockEntity<Craftin
         if (recipe != null && this.getState().isActive()) {
             int maxProgress = this.getProcessingTime(recipe);
             if (this.getProgress() % (maxProgress / 8) == 0 && this.getProgress() > maxProgress / 2) {
-                level.playSound(null, this.getBlockPos(), SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.5F, level.random.nextFloat() * 0.1F + 0.9F);
+                level.playSound(null, this.getBlockPos(), SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.5F, level.getRandom().nextFloat() * 0.1F + 0.9F);
             }
         }
         return super.tick(level, pos, state, profiler);
@@ -204,17 +209,17 @@ public class CompressorBlockEntity extends BasicRecipeMachineBlockEntity<Craftin
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.saveAdditional(tag, lookup);
-        tag.putInt(Constant.Nbt.FUEL_TIME, this.fuelTime);
-        tag.putInt(Constant.Nbt.FUEL_LENGTH, this.fuelLength);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt(Constant.Nbt.FUEL_TIME, this.fuelTime);
+        output.putInt(Constant.Nbt.FUEL_LENGTH, this.fuelLength);
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.loadAdditional(tag, lookup);
-        this.fuelTime = tag.getInt(Constant.Nbt.FUEL_TIME);
-        this.fuelLength = tag.getInt(Constant.Nbt.FUEL_LENGTH);
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.fuelTime = input.getIntOr(Constant.Nbt.FUEL_TIME, 0);
+        this.fuelLength = input.getIntOr(Constant.Nbt.FUEL_LENGTH, 0);
 
         this.lit = this.fuelLength > 0;
     }

@@ -23,8 +23,7 @@
 package dev.galacticraft.mod.client.model.entity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.galacticraft.mod.content.entity.boss.SkeletonBoss;
+import dev.galacticraft.mod.client.render.entity.EvolvedSkeletonBossRenderer.BossRenderState;
 import net.minecraft.client.model.ArmedModel;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -36,8 +35,7 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 
-public class EvolvedSkeletonBossModel extends EntityModel<SkeletonBoss> implements ArmedModel {
-    private final ModelPart root;
+public class EvolvedSkeletonBossModel extends EntityModel<BossRenderState> implements ArmedModel<BossRenderState> {
     private ModelPart upperHead;
     private ModelPart pelvis;
     private ModelPart sternum;
@@ -72,7 +70,7 @@ public class EvolvedSkeletonBossModel extends EntityModel<SkeletonBoss> implemen
     private ModelPart rightBackTopRib;
 
     public EvolvedSkeletonBossModel(ModelPart root) {
-        this.root = root;
+        super(root);
 
         this.upperHead = root.getChild("upper_head");
         this.setRotation(this.upperHead, 0.122173F, 0F, 0F);
@@ -293,21 +291,22 @@ public class EvolvedSkeletonBossModel extends EntityModel<SkeletonBoss> implemen
         return LayerDefinition.create(mesh, 128, 128);
     }
 
-    @Override
-    public void renderToBuffer(PoseStack matrices, VertexConsumer vertices, int light, int overlay, int color) {
-        this.root.render(matrices, vertices, light, overlay, color);
-    }
 
     private void setRotation(ModelPart model, float x, float y, float z) {
         model.xRot = x;
         model.yRot = y;
         model.zRot = z;
+        model.setInitialPose(model.storePose());
     }
 
     @Override
-    public void setupAnim(SkeletonBoss boss, float limbAngle, float limbDistance, float animationProgress, float headYaw, float headPitch) {
-        float headYawRad = headYaw * Mth.DEG_TO_RAD;
-        float headPitchRad = headPitch * Mth.DEG_TO_RAD;
+    public void setupAnim(BossRenderState state) {
+        super.setupAnim(state);
+        float limbAngle = state.walkAnimationPos;
+        float limbDistance = state.walkAnimationSpeed;
+        float animationProgress = state.ageInTicks;
+        float headYawRad = state.yRot * Mth.DEG_TO_RAD;
+        float headPitchRad = state.xRot * Mth.DEG_TO_RAD;
         this.upperHead.yRot = headYawRad;
         this.upperHead.xRot = headPitchRad;
         this.rightArm.xRot = -Mth.cos(limbAngle * 0.6662F) * limbDistance;
@@ -319,7 +318,7 @@ public class EvolvedSkeletonBossModel extends EntityModel<SkeletonBoss> implemen
         this.rightLeg.yRot = 0.0F;
         this.leftLeg.yRot = 0.0F;
 
-        if (this.riding) {
+        if (state.riding) {
             this.rightArm.xRot -= Mth.PI / 5F;
             this.leftArm.xRot -= Mth.PI / 5F;
             this.rightLeg.xRot = -Mth.TWO_PI / 5F;
@@ -333,8 +332,8 @@ public class EvolvedSkeletonBossModel extends EntityModel<SkeletonBoss> implemen
         float var7;
         float var8;
 
-        if (this.attackTime > -9990.0F) {
-            var7 = this.attackTime;
+        if (state.attackTime > -9990.0F) {
+            var7 = state.attackTime;
             this.spine.yRot = Mth.sin(Mth.sqrt(var7) * Mth.TWO_PI) * 0.2F;
 
             this.rightArm.z = Mth.sin(this.spine.yRot) * 5.0F;
@@ -344,19 +343,19 @@ public class EvolvedSkeletonBossModel extends EntityModel<SkeletonBoss> implemen
             this.rightArm.yRot += this.spine.yRot;
             this.leftArm.yRot += this.spine.yRot;
             this.leftArm.xRot += this.spine.yRot;
-            var7 = 1.0F - this.attackTime;
+            var7 = 1.0F - state.attackTime;
             var7 *= var7;
             var7 *= var7;
             var7 = 1.0F - var7;
             var8 = Mth.sin(var7 * Mth.PI);
-            final float var9 = -Mth.sin(this.attackTime * Mth.PI) * (this.upperHead.xRot - 0.7F) * 0.75F;
+            final float var9 = -Mth.sin(state.attackTime * Mth.PI) * (this.upperHead.xRot - 0.7F) * 0.75F;
             this.rightArm.xRot = (float) (this.rightArm.xRot - (var8 * 1.2D + var9));
             this.rightArm.yRot += this.spine.yRot * 2.0F;
-            this.rightArm.zRot = -Mth.sin(this.attackTime * Mth.PI) * 0.4F;
+            this.rightArm.zRot = -Mth.sin(state.attackTime * Mth.PI) * 0.4F;
         }
 
-        final float f6 = Mth.sin(this.attackTime * Mth.PI);
-        final float f7 = -Mth.sin((1.0F - this.attackTime) * (1.0F - this.attackTime) * Mth.PI);
+        final float f6 = Mth.sin(state.attackTime * Mth.PI);
+        final float f7 = -Mth.sin((1.0F - state.attackTime) * (1.0F - state.attackTime) * Mth.PI);
         this.rightArm.zRot = 0.0F;
         this.leftArm.zRot = 0.0F;
         this.rightArm.yRot = 0.5F * headYawRad - 0.1F + f6 * 0.6F;
@@ -370,19 +369,19 @@ public class EvolvedSkeletonBossModel extends EntityModel<SkeletonBoss> implemen
         this.rightArm.xRot += Mth.sin(animationProgress * 0.067F) * 0.05F;
         this.leftArm.xRot -= Mth.sin(animationProgress * 0.067F) * 0.05F;
 
-        if (boss.deathTime > 0) {
-            this.leftArm.xRot = -Mth.HALF_PI + (float) Math.pow(boss.deathTime, 2) * Mth.DEG_TO_RAD / 15.0F;
-            this.rightArm.xRot = -Mth.HALF_PI + (float) Math.pow(boss.deathTime, 2) * Mth.DEG_TO_RAD / 10.0F;
+        if (state.deathTime > 0) {
+            this.leftArm.xRot = -Mth.HALF_PI + (float) Math.pow(state.deathTime, 2) * Mth.DEG_TO_RAD / 15.0F;
+            this.rightArm.xRot = -Mth.HALF_PI + (float) Math.pow(state.deathTime, 2) * Mth.DEG_TO_RAD / 10.0F;
         }
 
-        if (boss.throwTimer + boss.postThrowDelay > 0) {
-            this.rightArm.xRot -= Mth.cos((boss.throwTimer + boss.postThrowDelay) * 0.05F) * 1.2F + 0.05F;
-            this.leftArm.xRot -= Mth.cos((boss.throwTimer + boss.postThrowDelay) * 0.05F) * 1.2F + 0.05F;
+        if (state.throwAnimationTicks > 0) {
+            this.rightArm.xRot -= Mth.cos((state.throwAnimationTicks) * 0.05F) * 1.2F + 0.05F;
+            this.leftArm.xRot -= Mth.cos((state.throwAnimationTicks) * 0.05F) * 1.2F + 0.05F;
         }
     }
 
     @Override
-    public void translateToHand(HumanoidArm arm, PoseStack matrices) {
+    public void translateToHand(BossRenderState state, HumanoidArm arm, PoseStack matrices) {
         this.getArm(arm).translateAndRotate(matrices);
     }
 

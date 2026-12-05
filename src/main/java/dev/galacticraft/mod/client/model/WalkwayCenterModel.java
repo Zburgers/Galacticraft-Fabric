@@ -26,338 +26,276 @@ import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.api.block.entity.Connected;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.renderer.v1.Renderer;
-import net.fabricmc.fabric.api.renderer.v1.RendererAccess;
-import net.fabricmc.fabric.api.renderer.v1.mesh.Mesh;
-import net.fabricmc.fabric.api.renderer.v1.mesh.MeshBuilder;
-import net.fabricmc.fabric.api.renderer.v1.mesh.MutableQuadView;
-import net.fabricmc.fabric.api.renderer.v1.mesh.QuadEmitter;
-import net.fabricmc.fabric.api.renderer.v1.render.RenderContext;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.ItemOverrides;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.Material;
-import net.minecraft.client.resources.model.ModelBaker;
-import net.minecraft.client.resources.model.ModelState;
-import net.minecraft.client.resources.model.UnbakedModel;
+import net.fabricmc.fabric.api.client.renderer.v1.Renderer;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.Mesh;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableMesh;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
-import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.function.Supplier;
 
 @Environment(EnvType.CLIENT)
-public class WalkwayCenterModel implements UnbakedModel {
-    private final ResourceLocation texture;
+public class WalkwayCenterModel implements BlockStateModel {
+    private final Material.Baked sprite;
+    private final Map<Direction, Mesh> meshes;
     private final float radius;
 
-    public WalkwayCenterModel(ResourceLocation texture) {
-        this(texture, 0.125f);
-    }
-
-    public WalkwayCenterModel(ResourceLocation texture, float radius) {
-        this.texture = texture;
+    public WalkwayCenterModel(Material.Baked sprite, float radius) {
+        this.sprite = sprite;
+        this.meshes = new EnumMap<>(Direction.class);
         this.radius = radius;
-    }
 
-    @Override
-    public @NotNull Collection<ResourceLocation> getDependencies() {
-        return List.of();
-    }
+        float min = 0.5f - radius;
+        float max = 0.5f + radius;
+        float edgeMin = 0.0625f;
+        float edgeMax = 0.9375f;
+        float centerStart = this.centerStart();
+        float centerEnd = this.centerEnd();
+        float crossSectionWidth = this.crossSectionWidth();
 
-    @Override
-    public void resolveParents(Function<ResourceLocation, UnbakedModel> modelLoader) {
-    }
+        MutableMesh meshBuilder = Renderer.get().mutableMesh();
+        QuadEmitter emitter = meshBuilder.emitter();
 
-    @Override
-    public @Nullable BakedModel bake(ModelBaker modelBaker, Function<Material, TextureAtlasSprite> textureGetter, ModelState rotationContainer) {
-        return new Baked(textureGetter, this.texture, this.radius);
-    }
-
-    public static class Baked implements BakedModel {
-        private final TextureAtlasSprite sprite;
-        private final Map<Direction, Mesh> meshes;
-        private final float radius;
-
-        public Baked(Function<Material, TextureAtlasSprite> textureGetter, ResourceLocation texture, float radius) {
-            this.sprite = textureGetter.apply(new Material(InventoryMenu.BLOCK_ATLAS, texture));
-            this.meshes = new EnumMap<>(Direction.class);
-            this.radius = radius;
-
-            float min = 0.5f - radius;
-            float max = 0.5f + radius;
-            float edgeMin = 0.0625f;
-            float edgeMax = 0.9375f;
-            float centerStart = this.centerStart();
-            float centerEnd = this.centerEnd();
-            float crossSectionWidth = this.crossSectionWidth();
-
-            Renderer renderer = RendererAccess.INSTANCE.getRenderer();
-            MeshBuilder meshBuilder = renderer.meshBuilder();
-            QuadEmitter emitter = meshBuilder.getEmitter();
-
-            for (Direction direction : Direction.Plane.HORIZONTAL) {
-                emitter
-                        .square(direction, min, edgeMin, max, min, min)
-                        .uv(0, 0, centerEnd)
-                        .uv(1, 0, 15)
-                        .uv(2, crossSectionWidth, 15)
-                        .uv(3, crossSectionWidth, centerEnd)
-                        .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                        .color(-1, -1, -1, -1).emit();
-            }
-            this.emitCapQuad(emitter, Direction.DOWN, min, min, max, max, edgeMin);
-            this.meshes.put(Direction.DOWN, meshBuilder.build());
-
-            for (Direction direction : Direction.Plane.HORIZONTAL) {
-                emitter
-                        .square(direction, min, max, max, edgeMax, min)
-                        .uv(0, 0, 1)
-                        .uv(1, 0, centerStart)
-                        .uv(2, crossSectionWidth, centerStart)
-                        .uv(3, crossSectionWidth, 1)
-                        .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                        .color(-1, -1, -1, -1).emit();
-            }
-            this.emitCapQuad(emitter, Direction.UP, min, min, max, max, edgeMin);
-            this.meshes.put(Direction.UP, meshBuilder.build());
-
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
             emitter
-                    .square(Direction.WEST, edgeMin, min, min, max, min)
-                    .uv(0, 0, 1)
-                    .uv(1, crossSectionWidth, 1)
-                    .uv(2, crossSectionWidth, centerStart)
-                    .uv(3, 0, centerStart)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                    .color(-1, -1, -1, -1).emit();
-            emitter
-                    .square(Direction.UP, min, max, max, edgeMax, min)
-                    .uv(0, 0, 1)
-                    .uv(1, 0, centerStart)
-                    .uv(2, crossSectionWidth, centerStart)
-                    .uv(3, crossSectionWidth, 1)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                    .color(-1, -1, -1, -1).emit();
-            emitter
-                    .square(Direction.EAST, max, min, edgeMax, max, min)
-                    .uv(0, 0, centerEnd)
-                    .uv(1, crossSectionWidth, centerEnd)
-                    .uv(2, crossSectionWidth, 15)
-                    .uv(3, 0, 15)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                    .color(-1, -1, -1, -1).emit();
-            emitter
-                    .square(Direction.DOWN, min, edgeMin, max, min, min)
+                    .square(direction, min, edgeMin, max, min, min)
                     .uv(0, 0, centerEnd)
                     .uv(1, 0, 15)
                     .uv(2, crossSectionWidth, 15)
                     .uv(3, crossSectionWidth, centerEnd)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                    .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                     .color(-1, -1, -1, -1).emit();
-            this.emitCapQuad(emitter, Direction.NORTH, min, min, max, max, edgeMin);
-            this.meshes.put(Direction.NORTH, meshBuilder.build());
+        }
+        this.emitCapQuad(emitter, Direction.DOWN, min, min, max, max, edgeMin);
+        this.meshes.put(Direction.DOWN, meshBuilder.immutableCopy());
+        meshBuilder.clear();
 
+        for (Direction direction : Direction.Plane.HORIZONTAL) {
             emitter
-                    .square(Direction.WEST, max, min, edgeMax, max, min)
-                    .uv(0, 0, centerEnd)
-                    .uv(1, crossSectionWidth, centerEnd)
-                    .uv(2, crossSectionWidth, 15)
-                    .uv(3, 0, 15)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                    .color(-1, -1, -1, -1).emit();
-            emitter
-                    .square(Direction.EAST, edgeMin, min, min, max, min)
-                    .uv(0, 0, 1)
-                    .uv(1, crossSectionWidth, 1)
-                    .uv(2, crossSectionWidth, centerStart)
-                    .uv(3, 0, centerStart)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                    .color(-1, -1, -1, -1).emit();
-            emitter
-                    .square(Direction.UP, min, edgeMin, max, min, min)
-                    .uv(0, 0, centerEnd)
-                    .uv(1, 0, 15)
-                    .uv(2, crossSectionWidth, 15)
-                    .uv(3, crossSectionWidth, centerEnd)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                    .color(-1, -1, -1, -1).emit();
-            emitter
-                    .square(Direction.DOWN, min, max, max, edgeMax, min)
+                    .square(direction, min, max, max, edgeMax, min)
                     .uv(0, 0, 1)
                     .uv(1, 0, centerStart)
                     .uv(2, crossSectionWidth, centerStart)
                     .uv(3, crossSectionWidth, 1)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                    .color(-1, -1, -1, -1).emit();
-            this.emitCapQuad(emitter, Direction.SOUTH, min, min, max, max, edgeMin);
-            this.meshes.put(Direction.SOUTH, meshBuilder.build());
-
-            emitter
-                    .square(Direction.NORTH, edgeMin, min, min, max, min)
-                    .uv(0, 0, 1)
-                    .uv(1, crossSectionWidth, 1)
-                    .uv(2, crossSectionWidth, centerStart)
-                    .uv(3, 0, centerStart)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                    .color(-1, -1, -1, -1).emit();
-            emitter
-                    .square(Direction.SOUTH, max, min, edgeMax, max, min)
-                    .uv(0, 0, centerEnd)
-                    .uv(1, crossSectionWidth, centerEnd)
-                    .uv(2, crossSectionWidth, 15)
-                    .uv(3, 0, 15)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                    .color(-1, -1, -1, -1).emit();
-            emitter
-                    .square(Direction.UP, max, min, edgeMax, max, min)
-                    .uv(0, crossSectionWidth, centerEnd)
-                    .uv(1, 0, centerEnd)
-                    .uv(2, 0, 15)
-                    .uv(3, crossSectionWidth, 15)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                    .color(-1, -1, -1, -1).emit();
-            emitter
-                    .square(Direction.DOWN, max, min, edgeMax, max, min)
-                    .uv(0, crossSectionWidth, centerEnd)
-                    .uv(1, 0, centerEnd)
-                    .uv(2, 0, 15)
-                    .uv(3, crossSectionWidth, 15)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                    .color(-1, -1, -1, -1).emit();
-            this.emitCapQuad(emitter, Direction.EAST, min, min, max, max, edgeMin);
-            this.meshes.put(Direction.EAST, meshBuilder.build());
-
-            emitter
-                    .square(Direction.NORTH, max, min, edgeMax, max, min)
-                    .uv(0, 0, centerEnd)
-                    .uv(1, crossSectionWidth, centerEnd)
-                    .uv(2, crossSectionWidth, 15)
-                    .uv(3, 0, 15)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                    .color(-1, -1, -1, -1).emit();
-            emitter
-                    .square(Direction.SOUTH, edgeMin, min, min, max, min)
-                    .uv(0, 0, 1)
-                    .uv(1, crossSectionWidth, 1)
-                    .uv(2, crossSectionWidth, centerStart)
-                    .uv(3, 0, centerStart)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                    .color(-1, -1, -1, -1).emit();
-            emitter
-                    .square(Direction.UP, edgeMin, min, min, max, min)
-                    .uv(0, crossSectionWidth, 1)
-                    .uv(1, 0, 1)
-                    .uv(2, 0, centerStart)
-                    .uv(3, crossSectionWidth, centerStart)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                    .color(-1, -1, -1, -1).emit();
-            emitter
-                    .square(Direction.DOWN, edgeMin, min, min, max, min)
-                    .uv(0, crossSectionWidth, 1)
-                    .uv(1, 0, 1)
-                    .uv(2, 0, centerStart)
-                    .uv(3, crossSectionWidth, centerStart)
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
-                    .color(-1, -1, -1, -1).emit();
-            this.emitCapQuad(emitter, Direction.WEST, min, min, max, max, edgeMin);
-            this.meshes.put(Direction.WEST, meshBuilder.build());
-        }
-
-        private void emitCapQuad(QuadEmitter emitter, Direction direction, float minX, float minY, float maxX, float maxY, float depth) {
-            emitter
-                    .square(direction, minX, minY, maxX, maxY, depth)
-                    .uv(0, this.capU(minX), this.capV(minY))
-                    .uv(1, this.capU(minX), this.capV(maxY))
-                    .uv(2, this.capU(maxX), this.capV(maxY))
-                    .uv(3, this.capU(maxX), this.capV(minY))
-                    .spriteBake(this.sprite, MutableQuadView.BAKE_NORMALIZED & MutableQuadView.BAKE_LOCK_UV)
+                    .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
                     .color(-1, -1, -1, -1).emit();
         }
+        this.emitCapQuad(emitter, Direction.UP, min, min, max, max, edgeMin);
+        this.meshes.put(Direction.UP, meshBuilder.immutableCopy());
+        meshBuilder.clear();
 
-        private float capU(float value) {
-            return (value - (0.5f - this.radius)) * 16.0f;
-        }
+        emitter
+                .square(Direction.WEST, edgeMin, min, min, max, min)
+                .uv(0, 0, 1)
+                .uv(1, crossSectionWidth, 1)
+                .uv(2, crossSectionWidth, centerStart)
+                .uv(3, 0, centerStart)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+        emitter
+                .square(Direction.UP, min, max, max, edgeMax, min)
+                .uv(0, 0, 1)
+                .uv(1, 0, centerStart)
+                .uv(2, crossSectionWidth, centerStart)
+                .uv(3, crossSectionWidth, 1)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+        emitter
+                .square(Direction.EAST, max, min, edgeMax, max, min)
+                .uv(0, 0, centerEnd)
+                .uv(1, crossSectionWidth, centerEnd)
+                .uv(2, crossSectionWidth, 15)
+                .uv(3, 0, 15)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+        emitter
+                .square(Direction.DOWN, min, edgeMin, max, min, min)
+                .uv(0, 0, centerEnd)
+                .uv(1, 0, 15)
+                .uv(2, crossSectionWidth, 15)
+                .uv(3, crossSectionWidth, centerEnd)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+        this.emitCapQuad(emitter, Direction.NORTH, min, min, max, max, edgeMin);
+        this.meshes.put(Direction.NORTH, meshBuilder.immutableCopy());
+        meshBuilder.clear();
 
-        private float capV(float value) {
-            return value * 16.0f;
-        }
+        emitter
+                .square(Direction.WEST, max, min, edgeMax, max, min)
+                .uv(0, 0, centerEnd)
+                .uv(1, crossSectionWidth, centerEnd)
+                .uv(2, crossSectionWidth, 15)
+                .uv(3, 0, 15)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+        emitter
+                .square(Direction.EAST, edgeMin, min, min, max, min)
+                .uv(0, 0, 1)
+                .uv(1, crossSectionWidth, 1)
+                .uv(2, crossSectionWidth, centerStart)
+                .uv(3, 0, centerStart)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+        emitter
+                .square(Direction.UP, min, edgeMin, max, min, min)
+                .uv(0, 0, centerEnd)
+                .uv(1, 0, 15)
+                .uv(2, crossSectionWidth, 15)
+                .uv(3, crossSectionWidth, centerEnd)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+        emitter
+                .square(Direction.DOWN, min, max, max, edgeMax, min)
+                .uv(0, 0, 1)
+                .uv(1, 0, centerStart)
+                .uv(2, crossSectionWidth, centerStart)
+                .uv(3, crossSectionWidth, 1)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+        this.emitCapQuad(emitter, Direction.SOUTH, min, min, max, max, edgeMin);
+        this.meshes.put(Direction.SOUTH, meshBuilder.immutableCopy());
+        meshBuilder.clear();
 
-        private float centerStart() {
-            return (0.5f - this.radius) * 16.0f;
-        }
+        emitter
+                .square(Direction.NORTH, edgeMin, min, min, max, min)
+                .uv(0, 0, 1)
+                .uv(1, crossSectionWidth, 1)
+                .uv(2, crossSectionWidth, centerStart)
+                .uv(3, 0, centerStart)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+        emitter
+                .square(Direction.SOUTH, max, min, edgeMax, max, min)
+                .uv(0, 0, centerEnd)
+                .uv(1, crossSectionWidth, centerEnd)
+                .uv(2, crossSectionWidth, 15)
+                .uv(3, 0, 15)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+        emitter
+                .square(Direction.UP, max, min, edgeMax, max, min)
+                .uv(0, crossSectionWidth, centerEnd)
+                .uv(1, 0, centerEnd)
+                .uv(2, 0, 15)
+                .uv(3, crossSectionWidth, 15)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+        emitter
+                .square(Direction.DOWN, max, min, edgeMax, max, min)
+                .uv(0, crossSectionWidth, centerEnd)
+                .uv(1, 0, centerEnd)
+                .uv(2, 0, 15)
+                .uv(3, crossSectionWidth, 15)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+        this.emitCapQuad(emitter, Direction.EAST, min, min, max, max, edgeMin);
+        this.meshes.put(Direction.EAST, meshBuilder.immutableCopy());
+        meshBuilder.clear();
 
-        private float centerEnd() {
-            return (0.5f + this.radius) * 16.0f;
-        }
+        emitter
+                .square(Direction.NORTH, max, min, edgeMax, max, min)
+                .uv(0, 0, centerEnd)
+                .uv(1, crossSectionWidth, centerEnd)
+                .uv(2, crossSectionWidth, 15)
+                .uv(3, 0, 15)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+        emitter
+                .square(Direction.SOUTH, edgeMin, min, min, max, min)
+                .uv(0, 0, 1)
+                .uv(1, crossSectionWidth, 1)
+                .uv(2, crossSectionWidth, centerStart)
+                .uv(3, 0, centerStart)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+        emitter
+                .square(Direction.UP, edgeMin, min, min, max, min)
+                .uv(0, crossSectionWidth, 1)
+                .uv(1, 0, 1)
+                .uv(2, 0, centerStart)
+                .uv(3, crossSectionWidth, centerStart)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+        emitter
+                .square(Direction.DOWN, edgeMin, min, min, max, min)
+                .uv(0, crossSectionWidth, 1)
+                .uv(1, 0, 1)
+                .uv(2, 0, centerStart)
+                .uv(3, crossSectionWidth, centerStart)
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+        this.emitCapQuad(emitter, Direction.WEST, min, min, max, max, edgeMin);
+        this.meshes.put(Direction.WEST, meshBuilder.immutableCopy());
+        meshBuilder.clear();
+    }
 
-        private float crossSectionWidth() {
-            return this.centerEnd() - this.centerStart();
-        }
+    private void emitCapQuad(QuadEmitter emitter, Direction direction, float minX, float minY, float maxX, float maxY, float depth) {
+        emitter
+                .square(direction, minX, minY, maxX, maxY, depth)
+                .uv(0, this.capU(minX), this.capV(minY))
+                .uv(1, this.capU(minX), this.capV(maxY))
+                .uv(2, this.capU(maxX), this.capV(maxY))
+                .uv(3, this.capU(maxX), this.capV(minY))
+                .materialBake(this.sprite, MutableQuadView.BAKE_ROTATE_NONE)
+                .color(-1, -1, -1, -1).emit();
+    }
 
-        @Override
-        public void emitBlockQuads(BlockAndTintGetter blockView, BlockState state, BlockPos pos, Supplier<RandomSource> randomSupplier, RenderContext context) {
-            if (blockView.getBlockEntity(pos) instanceof Connected connected) {
-                Direction facing = state.getValue(BlockStateProperties.FACING);
-                if (!connected.isConnected(facing)) {
-                    this.meshes.get(facing).outputTo(context.getEmitter());
-                }
-            } else {
-                Constant.LOGGER.warn("Walkway center model loaded for block that's not a Connected entity");
+    private float capU(float value) {
+        return (value - (0.5f - this.radius)) * 16.0f;
+    }
+
+    private float capV(float value) {
+        return value * 16.0f;
+    }
+
+    private float centerStart() {
+        return (0.5f - this.radius) * 16.0f;
+    }
+
+    private float centerEnd() {
+        return (0.5f + this.radius) * 16.0f;
+    }
+
+    private float crossSectionWidth() {
+        return this.centerEnd() - this.centerStart();
+    }
+
+    @Override
+    public void emitQuads(QuadEmitter emitter, BlockAndTintGetter blockView, BlockPos pos, BlockState state, RandomSource random, Predicate<Direction> cull) {
+        if (blockView.getBlockEntity(pos) instanceof Connected connected) {
+            Direction facing = state.getValue(BlockStateProperties.FACING);
+            if (!connected.isConnected(facing)) {
+                this.meshes.get(facing).outputTo(emitter);
             }
+        } else {
+            Constant.LOGGER.warn("Walkway center model loaded for block that's not a Connected entity");
         }
+    }
 
-        @Override
-        public @NotNull List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction face, RandomSource randomSource) {
-            return List.of();
-        }
+    @Override
+    public void collectParts(RandomSource random, List<BlockStateModelPart> output) {
+    }
 
-        @Override
-        public boolean useAmbientOcclusion() {
-            return false;
-        }
+    @Override
+    public Material.Baked particleMaterial() {
+        return this.sprite;
+    }
 
-        @Override
-        public boolean isGui3d() {
-            return false;
-        }
-
-        @Override
-        public boolean usesBlockLight() {
-            return false;
-        }
-
-        @Override
-        public boolean isCustomRenderer() {
-            return false;
-        }
-
-        @Override
-        public TextureAtlasSprite getParticleIcon() {
-            return null;
-        }
-
-        @Override
-        public ItemTransforms getTransforms() {
-            return null;
-        }
-
-        @Override
-        public ItemOverrides getOverrides() {
-            return null;
-        }
+    @Override
+    public int materialFlags() {
+        return BakedQuad.FLAG_TRANSLUCENT;
     }
 }

@@ -59,15 +59,13 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import dev.galacticraft.mod.world.dimension.GCDimensionTypes;
+import net.minecraft.world.attribute.BedRule;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.progress.ChunkProgressListener;
-import net.minecraft.util.valueproviders.UniformInt;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -78,27 +76,9 @@ import org.jetbrains.annotations.Nullable;
 import java.util.LinkedList;
 import java.util.Locale;
 import java.util.Optional;
-import java.util.OptionalLong;
 
 public class SatelliteType extends CelestialBodyType<SatelliteConfig> implements Satellite<SatelliteConfig>, Tiered<SatelliteConfig> {
     public static final SatelliteType INSTANCE = new SatelliteType(SatelliteConfig.CODEC);
-    public static final ChunkProgressListener EMPTY_PROGRESS_LISTENER = new ChunkProgressListener() {
-        @Override
-        public void updateSpawnPos(ChunkPos spawnPos) {
-        }
-
-        @Override
-        public void onStatusChange(ChunkPos pos, @Nullable ChunkStatus status) {
-        }
-
-        @Override
-        public void start() {
-        }
-
-        @Override
-        public void stop() {
-        }
-    };
     private static final GasComposition EMPTY_GAS_COMPOSITION = new GasComposition.Builder()
             .temperature(-2.0)
             .pressure(0)
@@ -112,53 +92,50 @@ public class SatelliteType extends CelestialBodyType<SatelliteConfig> implements
 
     @ApiStatus.Internal
     public static CelestialBody<SatelliteConfig, SatelliteType> registerSatellite(@NotNull MinecraftServer server, @NotNull ServerPlayer player, ResourceKey<CelestialBody<?, ?>> parent, StructureTemplate structure, Registry<CelestialBody<?, ?>> celestialBodyRegistry) {
-        ResourceLocation id = ResourceLocation.parse(parent.location() + "_" + player.getScoreboardName().toLowerCase(Locale.ROOT));
-        DimensionType type = new DimensionType(
-                OptionalLong.empty(), // fixedTime
-                true, // hasSkyLight
-                false, // hasCeiling
-                false, // ultraWarm
-                true, // natural
-                1.0, // coordinateScale
-                false, // bedWorks
-                false, // respawnAnchorWorks
-                0, // minY
-                256, // height
-                256, // logicalHeight
-                GCBlockTags.INFINIBURN_SATELLITE, // infiniburn
-                Constant.id("satellite"), // effectsLocation
-                0, // ambientLight
-                new DimensionType.MonsterSettings(false, false, UniformInt.of(0, 7), 0)
-        );
-        SatelliteChunkGenerator chunkGenerator = new SatelliteChunkGenerator(server.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(GCBiomes.SPACE), structure);
+        Identifier id = Identifier.parse(parent.identifier() + "_" + player.getScoreboardName().toLowerCase(Locale.ROOT));
+        DimensionType type = GCDimensionTypes.spaceType(
+                server.registryAccess().getOrThrow(GCBlockTags.INFINIBURN_SATELLITE),
+                true, 0, 256, 0.0F, BedRule.EXPLODES);
+        SatelliteChunkGenerator chunkGenerator = new SatelliteChunkGenerator(server.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(GCBiomes.SPACE), structure);
         SatelliteOwnershipData ownershipData = SatelliteOwnershipData.create(player.getUUID(), player.getScoreboardName(), new LinkedList<>(), false);
         CelestialPosition<?, ?> position = new CelestialPosition<>(OrbitalCelestialPositionType.INSTANCE, new OrbitalCelestialPositionConfig(1550, 10.0f, 0.0F, false));
         CelestialDisplay<?, ?> display = new CelestialDisplay<>(IconCelestialDisplayType.INSTANCE, new IconCelestialDisplayConfig(Constant.CelestialBody.SPACE_STATION, 0, 0, 16, 16));
         CelestialRingDisplay<?, ?> ring = new CelestialRingDisplay<>(DefaultCelestialRingDisplayType.INSTANCE, new DefaultCelestialRingDisplayConfig());
         ResourceKey<Level> key = ResourceKey.create(Registries.DIMENSION, id);
         DynamicDimensionRegistry registry = DynamicDimensionRegistry.from(server);
-        assert server.getLevel(key) == null : "World already registered?!";
-        assert registry.anyDimensionExists(id) : "Dimension Type already registered?!";
+        if (registry.anyDimensionExists(id) || celestialBodyRegistry.containsKey(id)) {
+            throw new IllegalStateException("Satellite id already exists: " + id);
+        }
         return create(id, server, parent, position, display, ring, chunkGenerator, type, ownershipData, "", celestialBodyRegistry, key);
     }
 
     @ApiStatus.Internal
-    public static CelestialBody<SatelliteConfig, SatelliteType> create(ResourceLocation id, MinecraftServer server, ResourceKey<CelestialBody<?, ?>> parentResourceKey, CelestialPosition<?, ?> position, CelestialDisplay<?, ?> display, CelestialRingDisplay<?, ?> ring,
+    public static CelestialBody<SatelliteConfig, SatelliteType> create(Identifier id, MinecraftServer server, ResourceKey<CelestialBody<?, ?>> parentResourceKey, CelestialPosition<?, ?> position, CelestialDisplay<?, ?> display, CelestialRingDisplay<?, ?> ring,
                                                                        ChunkGenerator generator, DimensionType type, SatelliteOwnershipData ownershipData, String name, Registry<CelestialBody<?, ?>> celestialBodyRegistry, ResourceKey<Level> key) {
         Constant.LOGGER.debug("Attempting to create a world dynamically ({})", id);
 
-        Holder<CelestialTeleporter<?, ?>> direct = server.registryAccess().registryOrThrow(AddonRegistries.CELESTIAL_TELEPORTER).getHolderOrThrow(BuiltinObjects.DIRECT_CELESTIAL_TELEPORTER);
+        Holder<CelestialTeleporter<?, ?>> direct = server.registryAccess().lookupOrThrow(AddonRegistries.CELESTIAL_TELEPORTER).getOrThrow(BuiltinObjects.DIRECT_CELESTIAL_TELEPORTER);
 
-        CelestialBody<?, ?> parent = celestialBodyRegistry.get(parentResourceKey);
+        CelestialBody<?, ?> parent = celestialBodyRegistry.getValue(parentResourceKey);
 
         assert parent != null;
         SatelliteConfig config = new SatelliteConfig(id, name, Optional.of(parentResourceKey), position, display, ring, ownershipData, ResourceKey.create(Registries.DIMENSION, id), direct, EMPTY_GAS_COMPOSITION, 1.0f, parent.type() instanceof Tiered<?> ? ((Tiered) parent.type()).accessWeight(parent.config()) : 1, new LevelStem(Holder.direct(type), generator));
         CelestialBody<SatelliteConfig, SatelliteType> satellite = INSTANCE.configure(config);
 
-        ((SatelliteAccessor) server).galacticraft$addSatellite(satellite, true);
-        DynamicDimensionRegistry.from(server).createDynamicDimension(id, generator, type);
+        if (!server.isSameThread()) {
+            throw new IllegalStateException("Satellites must be created on the server thread");
+        }
+        SatelliteAccessor satellites = (SatelliteAccessor) server;
+        satellites.galacticraft$addSatellite(satellite, true);
+        boolean created = false;
+        try {
+            created = DynamicDimensionRegistry.from(server).createDynamicDimension(id, generator, type) != null;
+            if (!created) throw new IllegalStateException("Could not create satellite dimension " + id);
+        } finally {
+            if (!created) satellites.galacticraft$removeSatellite(id);
+        }
 
-        server.getPlayerList().broadcastAll(ServerPlayNetworking.createS2CPacket(new AddSatellitePayload(satellite.config(), true)));
+        server.getPlayerList().broadcastAll(ServerPlayNetworking.createClientboundPacket(new AddSatellitePayload(satellite.config(), true)));
         return satellite;
     }
 
@@ -175,7 +152,7 @@ public class SatelliteType extends CelestialBodyType<SatelliteConfig> implements
     @Override
     public @NotNull Optional<ResourceKey<Galaxy>> galaxy(Registry<CelestialBody<?, ?>> registry, SatelliteConfig config) {
         if (config.getParent().isPresent()) {
-            CelestialBody<?, ?> body = registry.get(config.getParent().get());
+            CelestialBody<?, ?> body = registry.getValue(config.getParent().get());
             if (body != null && body.type() instanceof StarType starType) {
                 return starType.galaxy(registry, (StarConfig) body.config());
             }

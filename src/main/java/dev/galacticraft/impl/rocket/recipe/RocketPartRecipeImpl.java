@@ -25,13 +25,9 @@ package dev.galacticraft.impl.rocket.recipe;
 import dev.galacticraft.api.rocket.recipe.RocketPartRecipe;
 import dev.galacticraft.api.rocket.recipe.config.RocketPartRecipeConfig;
 import dev.galacticraft.api.rocket.recipe.type.RocketPartRecipeType;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeInput;
-import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.NotNull;
 
@@ -59,30 +55,5 @@ public record RocketPartRecipeImpl<C extends RocketPartRecipeConfig, T extends R
     @Override
     public boolean matches(RecipeInput input, Level level) {
         return this.type.matches(input, level, this.config);
-    }
-
-    @Override
-    public @NotNull ItemStack assemble(RecipeInput input, HolderLookup.Provider lookup) {
-        return ItemStack.EMPTY;
-    }
-
-    @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return false;
-    }
-
-    @Override
-    public @NotNull ItemStack getResultItem(HolderLookup.Provider registriesLookup) {
-        return ItemStack.EMPTY;
-    }
-
-    @Override
-    public @NotNull RecipeSerializer<?> getSerializer() {
-        throw new AssertionError();
-    }
-
-    @Override
-    public @NotNull RecipeType<?> getType() {
-        throw new AssertionError();
     }
 }

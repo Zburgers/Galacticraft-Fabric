@@ -22,6 +22,7 @@
 
 package dev.galacticraft.mod.content.block.special;
 
+import net.minecraft.server.level.ServerLevel;
 import com.mojang.serialization.MapCodec;
 import dev.galacticraft.mod.api.block.MultiBlockBase;
 import dev.galacticraft.mod.content.GCBlocks;
@@ -112,7 +113,7 @@ public class SolarPanelPartBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void wasExploded(Level world, BlockPos pos, Explosion explosion) {
+    public void wasExploded(ServerLevel world, BlockPos pos, Explosion explosion) {
         boolean foundValidBlock = false;
         BlockPos validPartPos = null;
         for (BlockPos posTest : BlockPos.betweenClosed(pos.east().north(), pos.west().south())) {
@@ -169,7 +170,7 @@ public class SolarPanelPartBlock extends BaseEntityBlock {
     }
 
     @Override
-    public ItemStack getCloneItemStack(LevelReader levelReader, BlockPos pos, BlockState state) {
+    public ItemStack getCloneItemStack(LevelReader levelReader, BlockPos pos, BlockState state, boolean includeData) {
         BlockEntity partBE = levelReader.getChunk(pos).getBlockEntity(pos);
         SolarPanelPartBlockEntity be = (SolarPanelPartBlockEntity) partBE;
         if (be == null || be.basePos == BlockPos.ZERO) {
@@ -191,7 +192,7 @@ public class SolarPanelPartBlock extends BaseEntityBlock {
     }
 
     @Override
-    public boolean propagatesSkylightDown(BlockState state, BlockGetter blockView, BlockPos pos) {
+    public boolean propagatesSkylightDown(BlockState state) {
         return true;
     }
 
@@ -202,7 +203,7 @@ public class SolarPanelPartBlock extends BaseEntityBlock {
 
     @Override
     protected @NotNull InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level.isClientSide) return InteractionResult.SUCCESS;
+        if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (level.getBlockEntity(pos) instanceof SolarPanelPartBlockEntity part) {
             BlockPos basePos = part.basePos;
             BlockState base = level.getBlockState(basePos);

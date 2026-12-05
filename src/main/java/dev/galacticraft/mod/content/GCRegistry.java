@@ -26,12 +26,13 @@ import com.google.common.collect.ImmutableMap;
 import dev.galacticraft.mod.Constant;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.DyeColor;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
@@ -64,25 +65,31 @@ public class GCRegistry<T> {
         this.registry = registry;
     }
 
-    protected ResourceLocation getId(String id) {
-        return Constant.id(id);
+    public ResourceKey<T> key(String id) {
+        return ResourceKey.create(registry.key(), Constant.id(id));
     }
 
     public <V extends T> V register(String id, V object) {
-        entries.add(Registry.registerForHolder(registry, getId(id), object));
+        entries.add(Registry.registerForHolder(registry, key(id), object));
         return object;
     }
 
+    public <V extends T> V registerFactory(String id, Function<ResourceKey<T>, V> factory) {
+        return register(id, factory.apply(key(id)));
+    }
+
+    @SuppressWarnings("unchecked")
     public <V extends T> Holder.Reference<V> registerForHolder(String id, V object) {
-        var holder = Registry.registerForHolder(registry, getId(id), object);
+        Holder.Reference<T> holder = Registry.registerForHolder(registry, key(id), object);
         entries.add(holder);
         return (Holder.Reference<V>) holder;
     }
 
-    public <V extends T> ColorSet<V> registerColored(String id, Function<DyeColor, V> consumer) {
+    public <V extends T> ColorSet<V> registerColored(String id, BiFunction<DyeColor, ResourceKey<T>, V> factory) {
         ImmutableMap.Builder<DyeColor, V> colorMap = new ImmutableMap.Builder<>();
         for (DyeColor color : COLOR_ORDER) {
-            colorMap.put(color, register(color.getName() + '_' + id, consumer.apply(color)));
+            String coloredId = color.getName() + '_' + id;
+            colorMap.put(color, registerFactory(coloredId, key -> factory.apply(color, key)));
         }
 
         return new ColorSet<>(colorMap.build());

@@ -23,11 +23,12 @@
 package dev.galacticraft.mod.client.particle;
 
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.client.particle.*;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.Mth;
 
-public class SparksParticle extends TextureSheetParticle {
+public class SparksParticle extends SingleQuadParticle {
     private final SpriteSet sprites;
 
     protected SparksParticle(
@@ -40,7 +41,7 @@ public class SparksParticle extends TextureSheetParticle {
             double zSpeed,
             SpriteSet sprites
     ) {
-        super(level, x, y, z, 0.0, 0.0, 0.0);
+        super(level, x, y, z, 0.0, 0.0, 0.0, sprites.get(0, 1));
         this.friction = 0.91F;
         this.speedUpWhenYMotionIsBlocked = true;
         this.sprites = sprites;
@@ -82,8 +83,8 @@ public class SparksParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_OPAQUE;
+    protected Layer getLayer() {
+        return Layer.OPAQUE;
     }
 
     @Override
@@ -94,7 +95,7 @@ public class SparksParticle extends TextureSheetParticle {
     public record Provider(SpriteSet spriteSet) implements ParticleProvider<SimpleParticleType> {
 
         @Override
-        public Particle createParticle(SimpleParticleType particleOptions, ClientLevel clientLevel, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
+        public Particle createParticle(SimpleParticleType particleOptions, ClientLevel clientLevel, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, RandomSource random) {
             return new SparksParticle(clientLevel, x, y, z, xSpeed, ySpeed, zSpeed, spriteSet);
         }
     }

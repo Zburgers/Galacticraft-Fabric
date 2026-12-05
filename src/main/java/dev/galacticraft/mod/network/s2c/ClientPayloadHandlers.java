@@ -30,7 +30,7 @@ import net.minecraft.client.Minecraft;
 @Environment(EnvType.CLIENT)
 public final class ClientPayloadHandlers {
     public static void openCelestialScreen(OpenCelestialScreenPayload payload) {
-        Minecraft.getInstance().setScreen(new CelestialSelectionScreen(
+        Minecraft.getInstance().gui.setScreen(new CelestialSelectionScreen(
                 false,
                 payload.data(),
                 payload.canCreateStations(),

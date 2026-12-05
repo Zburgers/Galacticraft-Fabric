@@ -60,7 +60,7 @@ import mezz.jei.api.registration.IRecipeTransferRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -77,7 +77,7 @@ import java.util.stream.Stream;
 @JeiPlugin
 public class GCJEIPlugin implements IModPlugin {
     @Override
-    public ResourceLocation getPluginUid() {
+    public Identifier getPluginUid() {
         return Constant.id("jei_plugin");
     }
 
@@ -157,7 +157,7 @@ public class GCJEIPlugin implements IModPlugin {
         registration.addRecipeCatalyst(new ItemStack(GCBlocks.ROCKET_WORKBENCH), GCJEIRecipeTypes.ROCKET);
         registration.addRecipeCatalyst(new ItemStack(GCBlocks.ELECTRIC_ARC_FURNACE), GCJEIRecipeTypes.ELECTRIC_BLASTING);
         registration.addRecipeCatalyst(new ItemStack(GCBlocks.ELECTRIC_FURNACE), GCJEIRecipeTypes.ELECTRIC_SMELTING);
-        registration.addRecipeCatalyst(new ItemStack(GCBlocks.COMPRESSOR), RecipeTypes.FUELING);
+        registration.addRecipeCatalyst(new ItemStack(GCBlocks.COMPRESSOR), RecipeTypes.SMELTING_FUEL);
         registration.addRecipeCatalyst(new ItemStack(GCBlocks.FOOD_CANNER), GCJEIRecipeTypes.CANNING);
         registration.addRecipeCatalyst(new ItemStack(GCBlocks.MAGNETIC_CRAFTING_TABLE), RecipeTypes.CRAFTING);
     }
@@ -179,21 +179,23 @@ public class GCJEIPlugin implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         assert Minecraft.getInstance().level != null;
-        RecipeManager manager = Minecraft.getInstance().level.getRecipeManager();
+        var connection = Minecraft.getInstance().getConnection();
+        if (connection == null) return;
+        var recipes = ((net.fabricmc.fabric.api.recipe.v1.FabricRecipeAccess) connection).getSynchronizedRecipes();
 
-        List<CompressingRecipe> compressingRecipes = manager.getAllRecipesFor(GCRecipes.COMPRESSING_TYPE).stream().map(RecipeHolder::value)
-                .filter(recipe -> recipe.getIngredients().stream().noneMatch(Ingredient::isEmpty)).toList();
+        List<CompressingRecipe> compressingRecipes = recipes.getAllOfType(GCRecipes.COMPRESSING_TYPE)
+                .stream().map(RecipeHolder::value).toList();
 
-        registration.addRecipes(GCJEIRecipeTypes.FABRICATION, manager.getAllRecipesFor(GCRecipes.FABRICATION_TYPE).stream().map(RecipeHolder::value).toList());
+        registration.addRecipes(GCJEIRecipeTypes.FABRICATION, recipes.getAllOfType(GCRecipes.FABRICATION_TYPE).stream().map(RecipeHolder::value).toList());
         registration.addRecipes(GCJEIRecipeTypes.COMPRESSING, compressingRecipes);
         registration.addRecipes(GCJEIRecipeTypes.ELECTRIC_COMPRESSING, compressingRecipes);
-        registration.addRecipes(GCJEIRecipeTypes.ELECTRIC_SMELTING, manager.getAllRecipesFor(RecipeType.SMELTING).stream().map(RecipeHolder::value).toList());
-        registration.addRecipes(GCJEIRecipeTypes.ELECTRIC_BLASTING, manager.getAllRecipesFor(RecipeType.BLASTING).stream().map(RecipeHolder::value).toList());
-        registration.addRecipes(GCJEIRecipeTypes.ROCKET, manager.getAllRecipesFor(GCRecipes.ROCKET_TYPE).stream().map(RecipeHolder::value).toList());
+        registration.addRecipes(GCJEIRecipeTypes.ELECTRIC_SMELTING, recipes.getAllOfType(RecipeType.SMELTING).stream().map(RecipeHolder::value).toList());
+        registration.addRecipes(GCJEIRecipeTypes.ELECTRIC_BLASTING, recipes.getAllOfType(RecipeType.BLASTING).stream().map(RecipeHolder::value).toList());
+        registration.addRecipes(GCJEIRecipeTypes.ROCKET, recipes.getAllOfType(GCRecipes.ROCKET_TYPE).stream().map(RecipeHolder::value).toList());
 
         IJeiHelpers jeiHelpers = registration.getJeiHelpers();
-        var craftingRecipes = manager.getAllRecipesFor(RecipeType.CRAFTING);
-        var specialCraftingRecipes = replaceSpecialCraftingRecipes(craftingRecipes, jeiHelpers);
+        var craftingRecipes = recipes.getAllOfType(RecipeType.CRAFTING);
+        var specialCraftingRecipes = replaceSpecialCraftingRecipes(List.copyOf(craftingRecipes), jeiHelpers);
         registration.addRecipes(RecipeTypes.CRAFTING, specialCraftingRecipes);
     }
 

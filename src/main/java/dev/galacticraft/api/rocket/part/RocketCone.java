@@ -35,7 +35,7 @@ import net.minecraft.core.RegistryCodecs;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.RegistryFileCodec;
-import net.minecraft.world.item.EitherHolder;
+import dev.galacticraft.api.rocket.RocketPartReference;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -45,8 +45,8 @@ public non-sealed interface RocketCone<C extends RocketConeConfig, T extends Roc
     Codec<HolderSet<RocketCone<?, ?>>> LIST_CODEC = RegistryCodecs.homogeneousList(RocketRegistries.ROCKET_CONE, DIRECT_CODEC);
     StreamCodec<RegistryFriendlyByteBuf, Holder<RocketCone<?, ?>>> STREAM_CODEC = StreamCodecs.ofHolder(RocketRegistries.ROCKET_CONE);
 
-    Codec<EitherHolder<RocketCone<?, ?>>> EITHER_CODEC = EitherHolder.codec(RocketRegistries.ROCKET_CONE, CODEC);
-    StreamCodec<RegistryFriendlyByteBuf, EitherHolder<RocketCone<?, ?>>> EITHER_STREAM_CODEC = EitherHolder.streamCodec(RocketRegistries.ROCKET_CONE, STREAM_CODEC);
+    Codec<RocketPartReference<RocketCone<?, ?>>> EITHER_CODEC = RocketPartReference.codec(RocketRegistries.ROCKET_CONE, CODEC);
+    StreamCodec<RegistryFriendlyByteBuf, RocketPartReference<RocketCone<?, ?>>> EITHER_STREAM_CODEC = RocketPartReference.streamCodec(RocketRegistries.ROCKET_CONE, STREAM_CODEC);
 
     @Contract(pure = true, value = "_, _ -> new")
     static @NotNull <C extends RocketConeConfig, T extends RocketConeType<C>> RocketCone<C, T> create(@NotNull C config, @NotNull T type) {

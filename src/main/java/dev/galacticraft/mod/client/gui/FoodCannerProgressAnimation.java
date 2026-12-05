@@ -22,18 +22,16 @@
 
 package dev.galacticraft.mod.client.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
 import dev.galacticraft.mod.util.DrawableUtil;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import static dev.galacticraft.mod.Constant.FoodCanner.*;
 
 @Environment(EnvType.CLIENT)
 public class FoodCannerProgressAnimation {
-    public static float renderForRecipeViewer(GuiGraphics graphics, int x, int y, float progress, boolean[] showRow) {
+    public static float renderForRecipeViewer(GuiGraphicsExtractor graphics, int x, int y, float progress, boolean[] showRow) {
         progress = FoodCannerProgressAnimation.calculateProgress(progress, showRow);
         FoodCannerProgressAnimation.render(graphics, x, y, (int) progress, showRow);
         return progress;
@@ -56,76 +54,75 @@ public class FoodCannerProgressAnimation {
         return prog + progress % 1.0F;
     }
 
-    public static void render(GuiGraphics graphics, int x, int y, int progress, boolean[] showRow) {
-        PoseStack matrices = graphics.pose();
-        RenderSystem.setShaderTexture(0, SCREEN_TEXTURE);
+    public static void render(GuiGraphicsExtractor graphics, int x, int y, int progress, boolean[] showRow) {
+
 
         if (progress <= TRANSFER_INPUT) {
             // Transferring empty can from top slot to middle slot
-            draw(x, y + 11, 180, 30, 3, progress, matrices);
+            draw(x, y + 11, 180, 30, 3, progress, graphics);
             return;
         } else if (progress >= TRANSFER_OUTPUT) {
             // Transferring full can from middle slot to bottom slot
-            draw(x, y + 38, 180, 57, 3, progress - (TRANSFER_OUTPUT - 1), matrices);
+            draw(x, y + 38, 180, 57, 3, progress - (TRANSFER_OUTPUT - 1), graphics);
             return;
         }
 
         if (showRow[0]) {
             if (progress >= START_ROW_1 && progress < START_ROW_2 - 1) {
-                draw(x + 29, y, 209, 73, Math.max(TRANSFER_INPUT - progress, -11), 3, matrices);
+                draw(x + 29, y, 209, 73, Math.max(TRANSFER_INPUT - progress, -11), 3, graphics);
                 if (progress > START_ROW_1 + 10) {
-                    draw(x + 18, y + 2, 224, 21, 3, progress - START_ROW_1 - 10, matrices);
+                    draw(x + 18, y + 2, 224, 21, 3, progress - START_ROW_1 - 10, graphics);
                 }
             } else if (progress >= START_ROW_2 - 1) {
-                draw(x + 18, y, 224, 19, 11, 19, matrices);
+                draw(x + 18, y, 224, 19, 11, 19, graphics);
             }
         }
 
         if (showRow[1] && progress >= START_ROW_2) {
-            draw(x + 29, y + 18, 209, 73, Math.max((START_ROW_2 - 1) - progress, -11), 3, matrices);
+            draw(x + 29, y + 18, 209, 73, Math.max((START_ROW_2 - 1) - progress, -11), 3, graphics);
             if (progress > START_ROW_2 + 10) {
-                draw(x + 18, y + 20, 224, 39, 3, Math.min(progress - START_ROW_2 - 10, 10), matrices);
+                draw(x + 18, y + 20, 224, 39, 3, Math.min(progress - START_ROW_2 - 10, 10), graphics);
             }
         } else if (showRow[0] && progress >= SKIP_ROW_2) {
-            draw(x + 18, y + 19, 224, 38, 3, Math.min(progress - (SKIP_ROW_2 - 1), 11), matrices);
+            draw(x + 18, y + 19, 224, 38, 3, Math.min(progress - (SKIP_ROW_2 - 1), 11), graphics);
         }
 
         if (showRow[2] && progress >= START_ROW_3) {
-            draw(x + 29, y + 36, 209, 73, Math.max((START_ROW_3 - 1) - progress, -11), 3, matrices);
+            draw(x + 29, y + 36, 209, 73, Math.max((START_ROW_3 - 1) - progress, -11), 3, graphics);
             if (progress > START_ROW_3 + 10) {
-                draw(x + 18, y + 37, 198, 56, 3, Math.max(START_ROW_3 + 10 - progress, -10), matrices);
+                draw(x + 18, y + 37, 198, 56, 3, Math.max(START_ROW_3 + 10 - progress, -10), graphics);
             }
         } else if (showRow[3] && progress >= SKIP_ROW_3) {
-            draw(x + 18, y + 38, 240, 57, 3, Math.max((SKIP_ROW_3 - 1) - progress, -11), matrices);
+            draw(x + 18, y + 38, 240, 57, 3, Math.max((SKIP_ROW_3 - 1) - progress, -11), graphics);
         }
 
         if (showRow[3]) {
             if (progress >= START_ROW_4 && progress < START_ROW_3 - 1) {
-                draw(x + 29, y + 54, 209, 73, Math.max((START_ROW_4 - 1) - progress, -11), 3, matrices);
+                draw(x + 29, y + 54, 209, 73, Math.max((START_ROW_4 - 1) - progress, -11), 3, graphics);
                 if (progress > START_ROW_4 + 10) {
-                    draw(x + 18, y + 55, 240, 74, 3, START_ROW_4 + 10 - progress, matrices);
+                    draw(x + 18, y + 55, 240, 74, 3, START_ROW_4 + 10 - progress, graphics);
                 }
             } else if (progress >= START_ROW_3 - 1) {
-                draw(x + 18, y + 38, 240, 57, 11, 19, matrices);
+                draw(x + 18, y + 38, 240, 57, 11, 19, graphics);
             }
         }
 
         if (progress >= FINAL_PROGRESS) {
-            draw(x + 18, y + 27, 198, 46, Math.max((FINAL_PROGRESS - 1) - progress, -7), 3, matrices);
+            draw(x + 18, y + 27, 198, 46, Math.max((FINAL_PROGRESS - 1) - progress, -7), 3, graphics);
         }
     }
 
-    private static void draw(int x, int y, int drawX, int drawY, int width, int height, PoseStack matrices) {
+    private static void draw(int x, int y, int drawX, int drawY, int width, int height, GuiGraphicsExtractor graphics) {
         if (width < 0) {
             if (height < 0) {
-                DrawableUtil.drawProgressTexture(matrices, x + width, y + height, drawX + width, drawY + height, -width, -height);
+                DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, x + width, y + height, drawX + width, drawY + height, -width, -height);
             } else {
-                DrawableUtil.drawProgressTexture(matrices, x + width, y, drawX + width, drawY, -width, height);
+                DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, x + width, y, drawX + width, drawY, -width, height);
             }
         } else if (height < 0) {
-            DrawableUtil.drawProgressTexture(matrices, x, y + height, drawX, drawY + height, width, -height);
+            DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, x, y + height, drawX, drawY + height, width, -height);
         } else {
-            DrawableUtil.drawProgressTexture(matrices, x, y, drawX, drawY, width, height);
+            DrawableUtil.drawProgressTexture(graphics, SCREEN_TEXTURE, x, y, drawX, drawY, width, height);
         }
     }
 }

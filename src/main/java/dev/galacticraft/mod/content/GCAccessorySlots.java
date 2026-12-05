@@ -24,7 +24,7 @@ package dev.galacticraft.mod.content;
 
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.tag.GCItemTags;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 
@@ -42,7 +42,7 @@ public class GCAccessorySlots {
     public static final int THERMAL_ARMOR_SLOT_END = 11;
     public static final int PET_THERMAL_SLOT = 3;
     public static final List<TagKey<Item>> SLOT_TAGS = new ArrayList<>();
-    public static final List<ResourceLocation> SLOT_SPRITES = new ArrayList<>();
+    public static final List<Identifier> SLOT_SPRITES = new ArrayList<>();
 
     public static void register() {
         SLOT_TAGS.add(GCItemTags.OXYGEN_MASKS);

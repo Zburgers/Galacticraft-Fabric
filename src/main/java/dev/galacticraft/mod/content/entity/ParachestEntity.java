@@ -22,6 +22,10 @@
 
 package dev.galacticraft.mod.content.entity;
 
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.mod.content.GCBlocks;
 import dev.galacticraft.mod.content.GCFluids;
 import dev.galacticraft.mod.content.block.entity.ParachestBlockEntity;
@@ -30,7 +34,6 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -75,42 +78,39 @@ public class ParachestEntity extends Entity {
     }
 
     @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        return false;
+    }
+
+    @Override
     protected void defineSynchedData(SynchedEntityData.Builder compositeStateBuilder) {
         compositeStateBuilder.define(COLOR, (byte) DyeColor.WHITE.getId());
     }
 
     @Override
-    protected void readAdditionalSaveData(CompoundTag tag) {
-        int size = 56;
-        if (tag.contains("CargoLength")) {
-            size = tag.getInt("CargoLength");
-        }
-        this.cargo = NonNullList.withSize(size, ItemStack.EMPTY);
-
-        ContainerHelper.loadAllItems(tag, this.cargo, this.level().registryAccess());
-
-        this.placedChest = tag.getBoolean("placedChest");
-        this.fuelLevel = tag.getLong("FuelLevel");
-
-        if (tag.contains("color")) {
-            this.color = DyeColor.byId(tag.getInt("color"));
-        }
+    protected void readAdditionalSaveData(ValueInput input) {
+        this.cargo = NonNullList.withSize(input.getIntOr("CargoLength", 56), ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(input, this.cargo);
+        this.placedChest = input.getBooleanOr("placedChest", false);
+        this.fuelLevel = input.getLongOr("FuelLevel", 0);
+        this.color = DyeColor.byId(input.getIntOr("color", DyeColor.WHITE.getId()));
+        this.entityData.set(COLOR, (byte) this.color.getId());
     }
 
     @Override
-    protected void addAdditionalSaveData(CompoundTag tag) {
-        tag.putInt("CargoLength", this.cargo.size());
-        ContainerHelper.saveAllItems(tag, this.cargo, this.level().registryAccess());
+    protected void addAdditionalSaveData(ValueOutput output) {
+        output.putInt("CargoLength", this.cargo.size());
+        ContainerHelper.saveAllItems(output, this.cargo);
 
-        tag.putBoolean("placedChest", this.placedChest);
-        tag.putLong("FuelLevel", this.fuelLevel);
-        tag.putInt("color", this.color.getId());
+        output.putBoolean("placedChest", this.placedChest);
+        output.putLong("FuelLevel", this.fuelLevel);
+        output.putInt("color", this.color.getId());
     }
 
     @Override
     public void tick() {
         if (!this.placedChest) {
-            if (this.onGround() && !this.level().isClientSide) {
+            if (this.onGround() && !this.level().isClientSide()) {
                 for (int i = 0; i < 100; i++) {
                     final int x = Mth.floor(this.getX());
                     final int y = Mth.floor(this.getY());
@@ -153,7 +153,7 @@ public class ParachestEntity extends Entity {
             this.move(MoverType.SELF, getDeltaMovement());
         }
 
-        if (!this.level().isClientSide && this.tickCount % 5 == 0) {
+        if (!this.level().isClientSide() && this.tickCount % 5 == 0) {
             this.entityData.set(COLOR, (byte) this.color.getId());
         }
     }

@@ -22,13 +22,15 @@
 
 package dev.galacticraft.mod.world.biome;
 
+import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.attribute.BackgroundMusic;
+import net.minecraft.world.attribute.AmbientSounds;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.content.GCSounds;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.sounds.Musics;
 import net.minecraft.world.level.biome.*;
 import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
@@ -61,11 +63,14 @@ public final class GCBiomes {
         MobSpawnSettings.Builder spawns = new MobSpawnSettings.Builder();
         BiomeGenerationSettings.Builder genSettings = new BiomeGenerationSettings.Builder(holderGetter, holderGetter2);
         BiomeSpecialEffects.Builder effects = new BiomeSpecialEffects.Builder();
-        effects.fogColor(0).waterColor(4159204).waterFogColor(329011).skyColor(0)
-                .ambientMoodSound(AmbientMoodSettings.LEGACY_CAVE_SETTINGS)
-                .backgroundMusic(Musics.createGameMusic(GCSounds.MUSIC_ORBIT));
+        effects.waterColor(4159204);
 
         return builder
+                .setAttribute(EnvironmentAttributes.FOG_COLOR, 0)
+                .setAttribute(EnvironmentAttributes.WATER_FOG_COLOR, 329011)
+                .setAttribute(EnvironmentAttributes.SKY_COLOR, 0)
+                .setAttribute(EnvironmentAttributes.AMBIENT_SOUNDS, AmbientSounds.LEGACY_CAVE_SETTINGS)
+                .setAttribute(EnvironmentAttributes.BACKGROUND_MUSIC, new BackgroundMusic(GCSounds.MUSIC_ORBIT))
                 .downfall(0)
                 .temperature(1)
                 .specialEffects(effects.build())

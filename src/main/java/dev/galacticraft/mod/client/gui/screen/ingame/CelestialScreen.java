@@ -22,12 +22,12 @@
 
 package dev.galacticraft.mod.client.gui.screen.ingame;
 
+import org.joml.Vector2f;
+import org.joml.Matrix3x2fStack;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import com.google.common.collect.Lists;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import dev.galacticraft.api.client.accessor.ClientSatelliteAccessor;
 import dev.galacticraft.api.registry.AddonRegistries;
 import dev.galacticraft.api.satellite.Satellite;
@@ -42,23 +42,20 @@ import dev.galacticraft.mod.client.util.Graphics;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.util.FastColor;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import org.joml.Vector4f;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.*;
@@ -73,8 +70,8 @@ public class CelestialScreen extends Screen implements ClientSatelliteAccessor.S
     protected int borderEdgeSize = 0;
 
     protected final RegistryAccess manager = Minecraft.getInstance().level.registryAccess();
-    protected final Registry<CelestialBody<?, ?>> celestialBodies = this.manager.registryOrThrow(AddonRegistries.CELESTIAL_BODY);
-    protected final Registry<Galaxy> galaxies = this.manager.registryOrThrow(AddonRegistries.GALAXY);
+    protected final Registry<CelestialBody<?, ?>> celestialBodies = this.manager.lookupOrThrow(AddonRegistries.CELESTIAL_BODY);
+    protected final Registry<Galaxy> galaxies = this.manager.lookupOrThrow(AddonRegistries.GALAXY);
     protected final List<CelestialBody<?, ?>> bodiesToRender = new ArrayList<>();
 
     protected float zoom = 0.0F;
@@ -91,10 +88,12 @@ public class CelestialScreen extends Screen implements ClientSatelliteAccessor.S
 
     protected int animateGrandchildren = 0;
     protected Vec2 position = Vec2.ZERO;
+    private static final float ISOMETRIC_TILT = Mth.cos(55.0F * Mth.DEG_TO_RAD);
+
     protected final Map<CelestialBody<?, ?>, Vec3> planetPositions = new IdentityHashMap<>();
 
     protected @Nullable CelestialBody<?, ?> selectedBody;
-    protected @Nullable CelestialBody<?, ?> selectedParent = this.celestialBodies.get(SOL);
+    protected @Nullable CelestialBody<?, ?> selectedParent = this.celestialBodies.getValue(SOL);
     protected @Nullable CelestialBody<?, ?> lastSelectedBody;
 
     protected EnumSelection selectionState = EnumSelection.UNSELECTED;
@@ -250,14 +249,15 @@ public class CelestialScreen extends Screen implements ClientSatelliteAccessor.S
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             if (this.selectedBody != null) {
                 this.unselectCelestialBody();
                 return true;
             }
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     protected void unselectCelestialBody() {
@@ -282,7 +282,7 @@ public class CelestialScreen extends Screen implements ClientSatelliteAccessor.S
     protected void keyboardTranslation() {
         if (this.selectedBody == null || !this.isZoomed()) {
             assert this.minecraft != null;
-            long window = this.minecraft.getWindow().getWindow();
+            var window = this.minecraft.getWindow();
 
             if (InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT)) {
                 this.translationX -= 2.0F;
@@ -307,7 +307,8 @@ public class CelestialScreen extends Screen implements ClientSatelliteAccessor.S
     }
 
     @Override
-    public boolean mouseDragged(double x, double y, int activeButton, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        int activeButton = event.button();
         if (activeButton == GLFW.GLFW_MOUSE_BUTTON_MIDDLE || (this.mouseDragging && activeButton == GLFW.GLFW_MOUSE_BUTTON_LEFT)) {
             float scrollMultiplier = Math.abs(this.zoom);
             if (this.zoom == -1.0F) {
@@ -325,8 +326,8 @@ public class CelestialScreen extends Screen implements ClientSatelliteAccessor.S
     }
 
     @Override
-    public boolean mouseReleased(double x, double y, int button) {
-        super.mouseReleased(x, y, button);
+    public boolean mouseReleased(MouseButtonEvent event) {
+        super.mouseReleased(event);
 
         this.mouseDragging = false;
 
@@ -336,8 +337,10 @@ public class CelestialScreen extends Screen implements ClientSatelliteAccessor.S
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (super.mouseClicked(mouseX, mouseY, button)) return true;
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        if (super.mouseClicked(event, doubleClick)) return true;
 
         boolean clickHandled = this.tryClickCelestialBody(mouseX, mouseY);
 
@@ -353,7 +356,7 @@ public class CelestialScreen extends Screen implements ClientSatelliteAccessor.S
         CelestialBody<?, ?> selectedParent;
 
         if (this.selectedBody == null || this.selectedBody.parent().isEmpty()) {
-            selectedParent = this.celestialBodies.get(SOL);
+            selectedParent = this.celestialBodies.getValue(SOL);
         } else {
             selectedParent = this.selectedBody.parentValue(this.celestialBodies);
         }
@@ -436,7 +439,7 @@ public class CelestialScreen extends Screen implements ClientSatelliteAccessor.S
     }
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         this.ticksSinceMenuOpenF += delta;
         this.ticksTotalF += delta;
 
@@ -448,32 +451,24 @@ public class CelestialScreen extends Screen implements ClientSatelliteAccessor.S
             this.ticksSinceUnselectionF += delta;
         }
 
-        PoseStack matrices = graphics.pose();
+        graphics.fill(0, 0, this.width, this.height, BLACK);
+        graphics.nextStratum();
 
-        matrices.pushPose();
-        RenderSystem.disableBlend();
-
-        RenderSystem.depthMask(false);
-        graphics.fill(0, 0, this.width, this.height, 0, BLACK);
-
-        this.setIsometric(delta, matrices);
-        float gridSize = 7000.0F; // 194.4F;
-        // TODO: Add dynamic map sizing, to allow the map to be small by default and expand when more distant solar systems are added.
-        this.drawGrid(graphics, gridSize, this.height / 10.5F);
-        RenderSystem.depthMask(true);
-
-        RenderSystem.enableBlend();
+        var pose = graphics.pose();
+        pose.pushMatrix();
+        this.setIsometric(delta, pose);
+        this.drawGrid(graphics, 7000.0F, this.height / 10.5F);
         this.drawOrbitRings(graphics, mouseX, mouseY, delta);
-        RenderSystem.disableBlend();
-
+        graphics.nextStratum();
         this.drawCelestialBodies(graphics, mouseX, mouseY, delta);
-        this.drawSelectionCursor(matrices, delta);
+        this.drawSelectionCursor(graphics, delta);
+        pose.popMatrix();
 
-        matrices.popPose();
+        graphics.nextStratum();
         this.drawBorder(graphics);
     }
 
-    protected void drawSelectionCursor(PoseStack matrices, float delta) {
+    protected void drawSelectionCursor(GuiGraphicsExtractor graphics, float delta) {
         if (this.selectedBody != null) {
             float scale = 0.0F;
             int size = 0;
@@ -483,7 +478,7 @@ public class CelestialScreen extends Screen implements ClientSatelliteAccessor.S
                 case SELECTED -> {
                     scale = 1.0F / 15.0F;
                     size = Mth.floor(0.5F * this.getWidthForCelestialBody(this.selectedBody) * (this.isGrandchildBody(this.selectedBody) ? 18.0F : 60.0F));
-                    color = FastColor.ARGB32.color((int) (255.0F * colMod), 255, 255, 0);
+                    color = ARGB.color((int) (255.0F * colMod), 255, 255, 0);
                 }
                 case ZOOMED -> {
                     if (Galacticraft.CONFIG.disableCelestialMapAnimations()) {
@@ -492,13 +487,17 @@ public class CelestialScreen extends Screen implements ClientSatelliteAccessor.S
                         scale = Math.max(0.6F, 15.0F / this.ticksSinceSelectionF) / (this.zoom + 1.0F - this.planetZoom);
                     }
                     size = this.getWidthForCelestialBody(this.selectedBody) * 26;
-                    color = FastColor.ARGB32.color((int) (255.0F * colMod), 102, 204, 255);
+                    color = ARGB.color((int) (255.0F * colMod), 102, 204, 255);
                 }
             }
-            matrices.pushPose();
-            this.setupMatrix(this.selectedBody, matrices, scale, delta);
-            Graphics.blitCentered(matrices.last().pose(), 0.0F, 0.0F, size, size, 0.0F, SELECTION_CURSOR_U, SELECTION_CURSOR_V, SELECTION_CURSOR_SIZE, SELECTION_CURSOR_SIZE, SELECTION_CURSOR_SIZE, SELECTION_CURSOR_SIZE, SELECTION_CURSOR, color);
-            matrices.popPose();
+            if (size > 0) {
+                var pose = graphics.pose();
+                pose.pushMatrix();
+                this.setupIconPose(this.selectedBody, pose, scale, delta);
+                Graphics.blitCentered(graphics, size, size, SELECTION_CURSOR_U, SELECTION_CURSOR_V, SELECTION_CURSOR_SIZE,
+                        SELECTION_CURSOR_SIZE, SELECTION_CURSOR_SIZE, SELECTION_CURSOR_SIZE, SELECTION_CURSOR, color);
+                pose.popMatrix();
+            }
         }
     }
 
@@ -534,104 +533,75 @@ public class CelestialScreen extends Screen implements ClientSatelliteAccessor.S
         return 2;
     }
 
-    public void drawCelestialBodies(GuiGraphics graphics, double mouseX, double mouseY, float delta) {
-        PoseStack matrices = graphics.pose();
+    public void drawCelestialBodies(GuiGraphicsExtractor graphics, double mouseX, double mouseY, float delta) {
         this.planetPositions.clear();
+        var pose = graphics.pose();
 
         for (CelestialBody<?, ?> body : this.bodiesToRender) {
             float alpha = this.getAlpha(body);
-            if (alpha > 0.0F) {
-                matrices.pushPose();
-                this.setupMatrix(body, matrices, this.isGrandchildBody(body) ? 0.25F : 1.0F, delta);
-                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, alpha);
-                body.display().render(graphics, this.getWidthForCelestialBody(body), mouseX, mouseY, delta);
-
-                Matrix4f planetMatrix = matrices.last().pose();
-                Matrix4f projectionMatrix = RenderSystem.getProjectionMatrix().mul(planetMatrix, planetMatrix);
-                Matrix4f scaleVec = new Matrix4f();
-                scaleVec.m00(projectionMatrix.m00());
-                scaleVec.m11(projectionMatrix.m11());
-                scaleVec.m22(projectionMatrix.m22());
-                Vector4f newVec = scaleVec.transform(new Vector4f(2.0F, -2.0F, 0.0F, 0.0F), new Vector4f());
-
-                double planetX = 0.5D * (1.0D + projectionMatrix.m30()) * this.minecraft.getWindow().getGuiScaledWidth();
-                double planetY = 0.5D * (1.0D - projectionMatrix.m31()) * this.minecraft.getWindow().getGuiScaledHeight();
-                double iconSize = newVec.y * 0.5D * (double) this.minecraft.getWindow().getScreenHeight();
-                iconSize *= (body.type() instanceof Star ? 2.0D : 1.0D) + (body == this.selectedBody ? 0.5D : 0.0D);
-
-                this.planetPositions.put(body, new Vec3(planetX, planetY, iconSize)); // Store size on-screen in Z-value for ease
-                matrices.popPose();
+            if (alpha <= 0.0F) {
+                continue;
             }
+            pose.pushMatrix();
+            float iconScale = this.isGrandchildBody(body) ? 0.25F : 1.0F;
+            Vector2f center = this.setupIconPose(body, pose, iconScale, delta);
+            int iconSize = this.getWidthForCelestialBody(body);
+            var bounds = body.display().render(graphics, iconSize, mouseX, mouseY, delta, alpha);
+            float size = this.mapScale() * iconScale * Math.max(iconSize, bounds.z * 0.5F);
+            this.planetPositions.put(body, new Vec3(center.x, center.y, size));
+            pose.popMatrix();
         }
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     /**
      * Draws border around gui
      */
-    public void drawBorder(GuiGraphics graphics) {
-        graphics.fill(0, 0, this.borderSize, this.height, BORDER_Z, BORDER_GREY);
-        graphics.fill(this.width - this.borderSize, 0, this.width, this.height, BORDER_Z, BORDER_GREY);
-        graphics.fill(0, 0, this.width, this.borderSize, BORDER_Z, BORDER_GREY);
-        graphics.fill(0, this.height - this.borderSize, this.width, this.height, BORDER_Z, BORDER_GREY);
-        graphics.fill(this.borderSize, this.borderSize, this.borderSize + this.borderEdgeSize, this.height - this.borderSize, BORDER_Z, BORDER_EDGE_TOP_LEFT);
-        graphics.fill(this.borderSize, this.borderSize, this.width - this.borderSize, this.borderSize + this.borderEdgeSize, BORDER_Z, BORDER_EDGE_TOP_LEFT);
-        graphics.fill(this.width - this.borderSize - this.borderEdgeSize, this.borderSize, this.width - this.borderSize, this.height - this.borderSize, BORDER_Z, BORDER_EDGE_BOTTOM_RIGHT);
-        graphics.fill(this.borderSize + this.borderEdgeSize, this.height - this.borderSize - this.borderEdgeSize, this.width - this.borderSize, this.height - this.borderSize, BORDER_Z, BORDER_EDGE_BOTTOM_RIGHT);
+    public void drawBorder(GuiGraphicsExtractor graphics) {
+        graphics.fill(0, 0, this.borderSize, this.height, BORDER_GREY);
+        graphics.fill(this.width - this.borderSize, 0, this.width, this.height, BORDER_GREY);
+        graphics.fill(0, 0, this.width, this.borderSize, BORDER_GREY);
+        graphics.fill(0, this.height - this.borderSize, this.width, this.height, BORDER_GREY);
+        graphics.fill(this.borderSize, this.borderSize, this.borderSize + this.borderEdgeSize, this.height - this.borderSize, BORDER_EDGE_TOP_LEFT);
+        graphics.fill(this.borderSize, this.borderSize, this.width - this.borderSize, this.borderSize + this.borderEdgeSize, BORDER_EDGE_TOP_LEFT);
+        graphics.fill(this.width - this.borderSize - this.borderEdgeSize, this.borderSize, this.width - this.borderSize, this.height - this.borderSize, BORDER_EDGE_BOTTOM_RIGHT);
+        graphics.fill(this.borderSize + this.borderEdgeSize, this.height - this.borderSize - this.borderEdgeSize, this.width - this.borderSize, this.height - this.borderSize, BORDER_EDGE_BOTTOM_RIGHT);
     }
 
     /**
      * Rotates/translates/scales to appropriate values before drawing celestial bodies
      */
-    public void setIsometric(float delta, PoseStack matrices) {
-        matrices.setIdentity();
-        matrices.translate(0.5F * this.width, 0.5F * this.height, 0.0F);
-        matrices.mulPose(Axis.XP.rotationDegrees(55.0F));
-        matrices.mulPose(Axis.ZN.rotationDegrees(45.0F));
+    private float mapScale() {
+        return this.zoom + 1.1F;
+    }
 
+    private void setIsometric(float delta, Matrix3x2fStack pose) {
         this.position = this.getTranslationAdvanced(delta);
         this.zoom = this.getZoomAdvanced();
-        float scale = this.zoom + 1.1F;
-        matrices.scale(scale, scale, scale);
-        matrices.translate(-this.position.x, -this.position.y, 0.0F);
+        float scale = this.mapScale();
+        pose.identity().translate(this.width * 0.5F, this.height * 0.5F).scale(scale, scale * ISOMETRIC_TILT)
+                .rotate(-45.0F * Mth.DEG_TO_RAD).translate(-this.position.x, -this.position.y);
     }
 
-    /**
-     * Draw background grid
-     */
-    public void drawGrid(GuiGraphics graphics, float gridSize, float gridScale) {
-        VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.LINES);
-        Matrix4f model = graphics.pose().last().pose();
-
-        RenderSystem.lineWidth(2.0F);
+    private void drawGrid(GuiGraphicsExtractor graphics, float gridSize, float gridScale) {
+        Graphics.ColoredQuads grid = new Graphics.ColoredQuads(graphics);
         gridSize += 0.5F * gridScale;
-
-        for (float v = -gridSize; v <= gridSize; v += gridScale) {
-            buffer.addVertex(model, v, -gridSize, 0.0F).setColor(0, 51, 127, 140).setNormal(1.0F, 1.0F, 1.0F)
-                    .addVertex(model, v, gridSize, 0.0F).setColor(0, 51, 127, 140).setNormal(1.0F, 1.0F, 1.0F)
-                    .addVertex(model, -gridSize, v, 0.0F).setColor(0, 51, 127, 140).setNormal(1.0F, 0.0F, 1.0F)
-                    .addVertex(model, gridSize, v, 0.0F).setColor(0, 51, 127, 140).setNormal(1.0F, 0.0F, 1.0F);
+        for (float offset = -gridSize; offset <= gridSize; offset += gridScale) {
+            grid.line(offset, -gridSize, offset, gridSize, 2.0F);
+            grid.line(-gridSize, offset, gridSize, offset, 2.0F);
         }
-
-        graphics.bufferSource().endBatch();
+        grid.submit(ARGB.color(140, 0, 51, 127));
     }
 
-    /**
-     * Draw orbit circles on gui
-     */
-    public void drawOrbitRings(GuiGraphics graphics, double mouseX, double mouseY, float delta) {
-        RenderSystem.lineWidth(4.0F);
+    private void drawOrbitRings(GuiGraphicsExtractor graphics, double mouseX, double mouseY, float delta) {
         int count = 0;
-
         for (CelestialBody<?, ?> body : this.bodiesToRender) {
-            Vector3f systemOffset = new Vector3f();
-            if (body.parent().isPresent()) {
-                systemOffset = this.getCelestialBodyPosition(body.parentValue(this.celestialBodies), delta);
-            }
-            if (body.ring().render(body, graphics, count, systemOffset, this.getAlpha(body), this.lineScale(body), mouseX, mouseY, delta))
+            Vector3f systemOffset = body.parent().isPresent()
+                    ? this.getCelestialBodyPosition(body.parentValue(this.celestialBodies), delta)
+                    : new Vector3f();
+            if (body.ring().render(body, graphics, count, systemOffset, this.getAlpha(body), this.lineScale(body), mouseX, mouseY, delta)) {
                 count++;
+            }
         }
-        RenderSystem.lineWidth(1.0F);
     }
 
     /**
@@ -688,14 +658,11 @@ public class CelestialScreen extends Screen implements ClientSatelliteAccessor.S
         return this.selectionState != EnumSelection.UNSELECTED;
     }
 
-    protected void setupMatrix(CelestialBody<?, ?> body, PoseStack matrices, float scaleXZ, float delta) {
-        Vector3f celestialBodyPosition = this.getCelestialBodyPosition(body, delta);
-        matrices.translate(celestialBodyPosition.x(), celestialBodyPosition.y(), celestialBodyPosition.z());
-        matrices.mulPose(Axis.ZP.rotationDegrees(45.0F));
-        matrices.mulPose(Axis.XN.rotationDegrees(55.0F));
-        if (scaleXZ != 1.0F) {
-            matrices.scale(scaleXZ, scaleXZ, 1.0F);
-        }
+    private Vector2f setupIconPose(CelestialBody<?, ?> body, Matrix3x2fStack pose, float scale, float delta) {
+        Vector3f position = this.getCelestialBodyPosition(body, delta);
+        Vector2f center = pose.transformPosition(new Vector2f(position.x(), position.y()));
+        pose.identity().translate(center.x, center.y).scale(this.mapScale() * scale);
+        return center;
     }
 
     @Contract("_, _, _ -> new")

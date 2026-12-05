@@ -53,14 +53,14 @@ public abstract class CakeBlockMixin extends Block {
 
         if (player.galacticraft$hasMask()) {
             if (Galacticraft.CONFIG.cannotEatWithMask()) {
-                player.displayClientMessage(Component.translatable(Translations.Chat.CANNOT_EAT_WITH_MASK).withStyle(Constant.Text.RED_STYLE), true);
+                player.sendOverlayMessage(Component.translatable(Translations.Chat.CANNOT_EAT_WITH_MASK).withStyle(Constant.Text.RED_STYLE));
                 cir.setReturnValue(InteractionResult.FAIL);
             }
         } else if (Galacticraft.CONFIG.cannotEatInNoAtmosphere()
                 && !level.getDefaultBreathable()
                 && !level.isBreathable(new BlockPos((int) Math.floor(playerEyePos.x), (int) Math.floor(playerEyePos.y), (int) Math.floor(playerEyePos.z)))
         ) {
-            player.displayClientMessage(Component.translatable(Translations.Chat.CANNOT_EAT_IN_NO_ATMOSPHERE).withStyle(Constant.Text.RED_STYLE), true);
+            player.sendOverlayMessage(Component.translatable(Translations.Chat.CANNOT_EAT_IN_NO_ATMOSPHERE).withStyle(Constant.Text.RED_STYLE));
             cir.setReturnValue(InteractionResult.FAIL);
         }
     }

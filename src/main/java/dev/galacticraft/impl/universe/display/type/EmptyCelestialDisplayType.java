@@ -25,8 +25,8 @@ package dev.galacticraft.impl.universe.display.type;
 import dev.galacticraft.api.universe.display.CelestialDisplayType;
 import dev.galacticraft.impl.universe.display.config.EmptyCelestialDisplayConfig;
 import dev.galacticraft.mod.Constant;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
 import org.joml.Vector4f;
 
 public class EmptyCelestialDisplayType extends CelestialDisplayType<EmptyCelestialDisplayConfig> {
@@ -37,12 +37,12 @@ public class EmptyCelestialDisplayType extends CelestialDisplayType<EmptyCelesti
     }
 
     @Override
-    public Vector4f render(GuiGraphics graphics, int size, double mouseX, double mouseY, float delta, EmptyCelestialDisplayConfig config) {
+    public Vector4f render(GuiGraphicsExtractor graphics, int size, double mouseX, double mouseY, float delta, float alpha, EmptyCelestialDisplayConfig config) {
         return NULL_VECTOR;
     }
 
     @Override
-    public ResourceLocation rocketOverlay(EmptyCelestialDisplayConfig config) {
+    public Identifier rocketOverlay(EmptyCelestialDisplayConfig config) {
         return Constant.CelestialOverlay.EARTH;
     }
 }

@@ -22,14 +22,15 @@
 
 package dev.galacticraft.mod.content.block.entity.decoration;
 
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.content.GCBlockEntityTypes;
 import dev.galacticraft.mod.content.item.CannedFoodItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
@@ -71,7 +72,7 @@ public class CannedFoodBlockEntity extends BlockEntity {
                 level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
                 level.setBlocksDirty(worldPosition, state, state);
 
-                if (!level.isClientSide) {
+                if (!level.isClientSide()) {
                     level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
                 }
             }
@@ -94,50 +95,37 @@ public class CannedFoodBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.loadAdditional(tag, lookup);
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
         this.canContents.clear();
-
-        ListTag list = tag.getList(Constant.Nbt.CAN_CONTENTS, Tag.TAG_COMPOUND);
-        for (Tag t : list) {
-            CompoundTag itemTag = (CompoundTag) t;
-            ItemStack stack = ItemStack.parseOptional(lookup, itemTag);
-            if (!stack.isEmpty()) {
-                this.canContents.add(stack);
-            }
-        }
+        input.listOrEmpty(Constant.Nbt.CAN_CONTENTS, ItemStack.CODEC).forEach(this.canContents::add);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider lookup) {
-        super.saveAdditional(tag, lookup);
-        tag.putInt(Constant.Nbt.CAN_COUNT, getCanCount());
-        ListTag list = new ListTag();
-        for (ItemStack stack : canContents) {
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt(Constant.Nbt.CAN_COUNT, getCanCount());
+        var storedContents = output.list(Constant.Nbt.CAN_CONTENTS, ItemStack.CODEC);
+        for (ItemStack stack : this.canContents) {
             if (!stack.isEmpty()) {
-                list.add(stack.save(lookup, new CompoundTag()));
+                storedContents.add(stack);
             }
         }
-
-        tag.put(Constant.Nbt.CAN_CONTENTS, list);
     }
 
     @Override
     public @NotNull CompoundTag getUpdateTag(HolderLookup.Provider lookup) {
-        CompoundTag tag = super.getUpdateTag(lookup);
-        tag.putInt(Constant.Nbt.CAN_COUNT, getCanCount());
-        ListTag list = new ListTag();
-        for (ItemStack stack : canContents) {
-            if (!stack.isEmpty()) {
-                list.add(stack.save(lookup));
-            }
-        }
-        tag.put(Constant.Nbt.CAN_CONTENTS, list);
-        return tag;
+        return this.saveCustomOnly(lookup);
     }
 
     @Override
     public Packet<ClientGamePacketListener> getUpdatePacket() {
         return ClientboundBlockEntityDataPacket.create(this);
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (this.level instanceof ServerLevel server) this.dropStoredCans(server, pos);
+        super.preRemoveSideEffects(pos, state);
     }
 }

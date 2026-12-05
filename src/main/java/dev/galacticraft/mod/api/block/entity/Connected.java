@@ -22,10 +22,11 @@
 
 package dev.galacticraft.mod.api.block.entity;
 
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import dev.galacticraft.mod.Constant;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.state.BlockState;
 
 public interface Connected {
@@ -37,15 +38,15 @@ public interface Connected {
         return this.getConnections()[direction.get3DDataValue()];
     }
 
-    default void writeConnectionNbt(CompoundTag nbt) {
+    default void writeConnectionNbt(ValueOutput output) {
         for (Direction direction : Constant.Misc.DIRECTIONS) {
-            nbt.putBoolean(direction.getSerializedName(), this.isConnected(direction));
+            output.putBoolean(direction.getSerializedName(), this.isConnected(direction));
         }
     }
 
-    default void readConnectionNbt(CompoundTag nbt) {
+    default void readConnectionNbt(ValueInput input) {
         for (Direction direction : Constant.Misc.DIRECTIONS) {
-            this.getConnections()[direction.get3DDataValue()] = nbt.getBoolean(direction.getSerializedName());
+            this.getConnections()[direction.get3DDataValue()] = input.getBooleanOr(direction.getSerializedName(), false);
         }
     }
 }

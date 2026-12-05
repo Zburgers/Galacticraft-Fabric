@@ -29,18 +29,37 @@ import dev.galacticraft.mod.content.entity.boss.SkeletonBoss;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.state.ArmedEntityRenderState;
+import net.minecraft.resources.Identifier;
 
-public class EvolvedSkeletonBossRenderer extends MobRenderer<SkeletonBoss, EvolvedSkeletonBossModel> {
-    public static final ResourceLocation TEXTURE = Constant.id(Constant.EntityTexture.SKELETON_BOSS);
+public class EvolvedSkeletonBossRenderer extends MobRenderer<SkeletonBoss, EvolvedSkeletonBossRenderer.BossRenderState, EvolvedSkeletonBossModel> {
+    public static final Identifier TEXTURE = Constant.id(Constant.EntityTexture.SKELETON_BOSS);
 
     public EvolvedSkeletonBossRenderer(EntityRendererProvider.Context context) {
         super(context, new EvolvedSkeletonBossModel(context.bakeLayer(GCEntityModelLayer.SKELETON_BOSS)), 0.9F);
-        addLayer(new ItemInHandLayer<>(this, context.getItemInHandRenderer()));
+        addLayer(new ItemInHandLayer<>(this));
     }
 
     @Override
-    public ResourceLocation getTextureLocation(SkeletonBoss entity) {
+    public Identifier getTextureLocation(BossRenderState state) {
         return TEXTURE;
+    }
+
+    @Override
+    public BossRenderState createRenderState() {
+        return new BossRenderState();
+    }
+
+    @Override
+    public void extractRenderState(SkeletonBoss entity, BossRenderState state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        ArmedEntityRenderState.extractArmedEntityRenderState(entity, state, this.itemModelResolver, partialTick);
+        state.riding = entity.isPassenger();
+        state.throwAnimationTicks = entity.throwTimer + entity.postThrowDelay;
+    }
+
+    public static final class BossRenderState extends ArmedEntityRenderState {
+        public boolean riding;
+        public int throwAnimationTicks;
     }
 }

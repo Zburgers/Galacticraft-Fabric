@@ -22,6 +22,8 @@
 
 package dev.galacticraft.mod.content.block.decoration;
 
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ScheduledTickAccess;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.galacticraft.mod.content.block.entity.decoration.FlagBlockEntity;
@@ -83,9 +85,10 @@ public class FlagBlock extends AbstractBannerBlock {
     }
 
     @Override
-    protected @NotNull BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+    protected @NotNull BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos,
+                                    Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
         if (direction.getAxis() != Direction.Axis.Y) {
-            return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+            return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
         }
 
         Section section = state.getValue(SECTION);
@@ -97,7 +100,7 @@ public class FlagBlock extends AbstractBannerBlock {
             return Blocks.AIR.defaultBlockState();
         }
 
-        return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+        return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
     }
 
     @Override
@@ -105,7 +108,7 @@ public class FlagBlock extends AbstractBannerBlock {
         BlockPos pos = ctx.getClickedPos();
         Level level = ctx.getLevel();
 
-        if (pos.getY() > level.getMaxBuildHeight() - HEIGHT) {
+        if (pos.getY() > (level.getMaxY() + 1) - HEIGHT) {
             return null;
         }
 
@@ -147,7 +150,7 @@ public class FlagBlock extends AbstractBannerBlock {
     @Override
     public @NotNull BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         Section section = state.getValue(SECTION);
-        if (section != Section.BOTTOM && !level.isClientSide && (player.isCreative() || !player.hasCorrectToolForDrops(state))) {
+        if (section != Section.BOTTOM && !level.isClientSide() && (player.isCreative() || !player.hasCorrectToolForDrops(state))) {
             BlockPos bottomPos = pos.below(section.ordinal());
             BlockState bottomState = level.getBlockState(bottomPos);
             if (bottomState.is(this) && bottomState.getValue(SECTION) == Section.BOTTOM) {
@@ -159,12 +162,12 @@ public class FlagBlock extends AbstractBannerBlock {
     }
 
     @Override
-    public @NotNull ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state) {
+    public @NotNull ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
         if (getBaseBlockEntity(level, pos) instanceof FlagBlockEntity flag) {
             return flag.getItem();
         }
 
-        return super.getCloneItemStack(level, pos, state);
+        return super.getCloneItemStack(level, pos, state, includeData);
     }
 
     public static BlockPos getBaseBlockPos(BlockState state, BlockPos pos) {

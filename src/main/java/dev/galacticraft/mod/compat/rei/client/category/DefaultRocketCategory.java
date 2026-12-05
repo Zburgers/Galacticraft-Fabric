@@ -44,7 +44,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
@@ -57,7 +57,7 @@ import static dev.galacticraft.mod.content.GCBlocks.ROCKET_WORKBENCH;
 @Environment(EnvType.CLIENT)
 public class DefaultRocketCategory implements DisplayCategory<DefaultRocketDisplay> {
     // Do not replace with Constant.SlotSprite.CHEST or it will be displayed as a missing texture!
-    private static final ResourceLocation CHEST_SLOT_SPRITE = Constant.id("textures/gui/slot/chest.png");
+    private static final Identifier CHEST_SLOT_SPRITE = Constant.id("textures/gui/sprites/slot/chest.png");
     public static RocketEntity ROCKET_ENTITY = new RocketEntity(GCEntityTypes.ROCKET, Minecraft.getInstance().level);
 
     static {

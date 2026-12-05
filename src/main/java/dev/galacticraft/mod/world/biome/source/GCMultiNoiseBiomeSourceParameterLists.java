@@ -31,7 +31,7 @@ import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.biome.Climate.Parameter;
@@ -84,9 +84,9 @@ public class GCMultiNoiseBiomeSourceParameterLists {
     private static final Parameter WEIRDNESS_H_PLAINS = Parameter.span(0.4F, 0.56666666F);
     private static final Parameter WEIRDNESS_H_MOUNTAINS = Parameter.span(0.56666666F, 0.7666667F);
 
-    public static final ResourceLocation MOON_PRESET_ID = Constant.id("moon");
-    public static final ResourceLocation VENUS_PRESET_ID = Constant.id("venus");
-    public static final ResourceLocation ASTEROID_PRESET_ID = Constant.id("asteroid");
+    public static final Identifier MOON_PRESET_ID = Constant.id("moon");
+    public static final Identifier VENUS_PRESET_ID = Constant.id("venus");
+    public static final Identifier ASTEROID_PRESET_ID = Constant.id("asteroid");
     public static final MultiNoiseBiomeSourceParameterList.Preset MOON_PRESET = new MultiNoiseBiomeSourceParameterList.Preset(
             MOON_PRESET_ID, GCMultiNoiseBiomeSourceParameterLists::generateMoon
     );

@@ -22,66 +22,19 @@
 
 package dev.galacticraft.mod.content.item;
 
-import com.google.common.base.Suppliers;
+import dev.galacticraft.mod.tag.GCItemTags;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Tier;
-import net.minecraft.world.item.Tiers;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.level.block.Block;
-import org.jetbrains.annotations.NotNull;
+import net.minecraft.world.item.ToolMaterial;
 
-import java.util.function.Supplier;
+public final class GCTiers {
+    public static final ToolMaterial STEEL = new ToolMaterial(BlockTags.INCORRECT_FOR_IRON_TOOL, 768,
+            ToolMaterial.IRON.speed(), ToolMaterial.IRON.attackDamageBonus(), ToolMaterial.IRON.enchantmentValue(),
+            GCItemTags.STEEL_REPAIR_MATERIALS);
+    public static final ToolMaterial DESH = new ToolMaterial(BlockTags.INCORRECT_FOR_DIAMOND_TOOL, 1024,
+            5.0F, 2.5F, 10, GCItemTags.DESH_REPAIR_MATERIALS);
+    public static final ToolMaterial TITANIUM = new ToolMaterial(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 760,
+            14.0F, 4.0F, 16, GCItemTags.TITANIUM_TOOL_REPAIR_MATERIALS);
 
-public enum GCTiers implements Tier {
-    STEEL(BlockTags.INCORRECT_FOR_IRON_TOOL, 768, Tiers.IRON.getSpeed(), Tiers.IRON.getAttackDamageBonus(), Tiers.IRON.getEnchantmentValue(), () -> Ingredient.of(new ItemStack(GCItems.COMPRESSED_STEEL))),
-    DESH(BlockTags.INCORRECT_FOR_DIAMOND_TOOL, 1024, 5.0F, 2.5F, 10, () -> Ingredient.of(new ItemStack(GCItems.DESH_INGOT))),
-    TITANIUM(BlockTags.INCORRECT_FOR_NETHERITE_TOOL, 760, 14.0F, 4.0F, 16, () -> Ingredient.of(new ItemStack(GCItems.TITANIUM_INGOT)));
-
-    private final TagKey<Block> incorrectBlocksForDrops;
-    private final int durability;
-    private final float blockBreakSpeed;
-    private final float attackDamage;
-    private final int enchantability;
-    private final Supplier<Ingredient> repairIngredient;
-
-    GCTiers(TagKey<Block> incorrectBlocksForDrops, int durability, float breakSpeed, float attackDamage, int enchantability, Supplier<Ingredient> repairIngredient) {
-        this.incorrectBlocksForDrops = incorrectBlocksForDrops;
-        this.durability = durability;
-        this.blockBreakSpeed = breakSpeed;
-        this.attackDamage = attackDamage;
-        this.enchantability = enchantability;
-        this.repairIngredient = Suppliers.memoize(repairIngredient::get);
-    }
-
-    @Override
-    public int getUses() {
-        return durability;
-    }
-
-    @Override
-    public float getSpeed() {
-        return blockBreakSpeed;
-    }
-
-    @Override
-    public float getAttackDamageBonus() {
-        return attackDamage;
-    }
-
-    @Override
-    public @NotNull TagKey<Block> getIncorrectBlocksForDrops() {
-        return this.incorrectBlocksForDrops;
-    }
-
-    @Override
-    public int getEnchantmentValue() {
-        return enchantability;
-    }
-
-    @Override
-    public @NotNull Ingredient getRepairIngredient() {
-        return repairIngredient.get();
+    private GCTiers() {
     }
 }

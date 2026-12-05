@@ -25,7 +25,7 @@ package dev.galacticraft.impl.internal.mixin.research;
 import dev.galacticraft.api.accessor.ServerResearchAccessor;
 import dev.galacticraft.impl.internal.accessor.AdvancementRewardsAccessor;
 import net.minecraft.advancements.AdvancementRewards;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -42,16 +42,16 @@ import java.util.Arrays;
 public abstract class AdvancementRewardsMixin implements AdvancementRewardsAccessor {
     @Unique
     @NotNull
-    private ResourceLocation @Nullable [] rocketPartRecipes = null;
+    private Identifier @Nullable [] rocketPartRecipes = null;
 
 //    @Inject(method = "deserialize", at = @At("RETURN")) TODO: Port (are we even using this?)
 //    private static void parseRocketPartReward(JsonObject json, CallbackInfoReturnable<AdvancementRewards> cir) {
 //        if (json.has("rocket_parts")) {
 //            AdvancementRewards rewards = cir.getReturnValue();
 //            JsonArray array = json.get("rocket_parts").getAsJsonArray();
-//            ResourceLocation[] ids = new ResourceLocation[array.size()];
+//            Identifier[] ids = new Identifier[array.size()];
 //            for (int i = 0; i < array.size(); i++) {
-//                ids[i] = ResourceLocation.parse(array.get(i).getAsString());
+//                ids[i] = Identifier.parse(array.get(i).getAsString());
 //            }
 //            ((AdvancementRewardsAccessor) rewards).setRocketPartRecipeRewards(ids);
 //        }
@@ -69,7 +69,7 @@ public abstract class AdvancementRewardsMixin implements AdvancementRewardsAcces
 //        if (this.rocketPartRecipes != null) {
 //            JsonObject object = cir.getReturnValue().getAsJsonObject();
 //            JsonArray array = new JsonArray();
-//            for (ResourceLocation id : this.rocketPartRecipes) {
+//            for (Identifier id : this.rocketPartRecipes) {
 //                array.add(id.toString());
 //            }
 //            object.add("rocket_parts", array);
@@ -84,7 +84,7 @@ public abstract class AdvancementRewardsMixin implements AdvancementRewardsAcces
     }
 
     @Override
-    public void setRocketPartRecipeRewards(@NotNull ResourceLocation @Nullable [] recipes) {
+    public void setRocketPartRecipeRewards(@NotNull Identifier @Nullable [] recipes) {
         this.rocketPartRecipes = recipes;
     }
 }

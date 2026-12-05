@@ -24,7 +24,7 @@ package dev.galacticraft.mod.compat.jei.category;
 
 import dev.galacticraft.mod.client.gui.CircuitFabricatorProgressAnimation;
 import mezz.jei.api.gui.drawable.IDrawable;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class JEIFabricationProgressBar implements IDrawable {
     private int processingTime = 1;
@@ -46,7 +46,7 @@ public class JEIFabricationProgressBar implements IDrawable {
     }
 
     @Override
-    public void draw(GuiGraphics graphics, int xOffset, int yOffset) {
+    public void draw(GuiGraphicsExtractor graphics, int xOffset, int yOffset) {
         float progress = ((System.currentTimeMillis() - this.startTime) % this.processingTime) / (float) this.processingTime;
         CircuitFabricatorProgressAnimation.render(graphics, xOffset, yOffset, progress);
     }

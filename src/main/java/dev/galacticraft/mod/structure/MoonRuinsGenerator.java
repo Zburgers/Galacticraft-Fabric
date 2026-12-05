@@ -24,10 +24,10 @@ package dev.galacticraft.mod.structure;
 
 import dev.galacticraft.mod.Constant;
 import dev.galacticraft.mod.content.GCLootTables;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -50,7 +50,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MoonRuinsGenerator {
-    private static final ResourceLocation[] PIECES = new ResourceLocation[]{
+    private static final Identifier[] PIECES = new Identifier[]{
             //Constant.id("moon_ruins/ruin_1"),
             //Constant.id("moon_ruins/ruin_2"),
             Constant.id("moon_ruins/ruin_3"),
@@ -59,7 +59,7 @@ public class MoonRuinsGenerator {
             Constant.id("moon_ruins/ruin_6"),
     };
 
-    private static ResourceLocation getPiece(RandomSource random) {
+    private static Identifier getPiece(RandomSource random) {
         return Util.getRandom(PIECES, random);
     }
 
@@ -113,14 +113,14 @@ public class MoonRuinsGenerator {
     public static class Piece extends TemplateStructurePiece {
         private final float integrity;
 
-        public Piece(StructureTemplateManager structureManager, ResourceLocation template, BlockPos pos, Rotation rotation, float integrity) {
+        public Piece(StructureTemplateManager structureManager, Identifier template, BlockPos pos, Rotation rotation, float integrity) {
             super(GCStructurePieceTypes.MOON_RUINS_PIECE, 0, structureManager, template, template.toString(), method_35446(rotation), pos);
             this.integrity = integrity;
         }
 
         public Piece(StructureTemplateManager structureManager, CompoundTag nbt) {
-            super(GCStructurePieceTypes.MOON_RUINS_PIECE, nbt, structureManager, (identifier) -> method_35446(Rotation.valueOf(nbt.getString("Rot"))));
-            this.integrity = nbt.getFloat("Integrity");
+            super(GCStructurePieceTypes.MOON_RUINS_PIECE, nbt, structureManager, (identifier) -> method_35446(Rotation.valueOf(nbt.getStringOr("Rot", ""))));
+            this.integrity = nbt.getFloatOr("Integrity", 0.0F);
         }
 
         private static StructurePlaceSettings method_35446(Rotation blockRotation) {
@@ -169,7 +169,7 @@ public class MoonRuinsGenerator {
                 BlockPos.MutableBlockPos mutable = new BlockPos.MutableBlockPos(m, o, n);
                 BlockState blockState = blockView.getBlockState(mutable);
 
-                for (FluidState fluidState = blockView.getFluidState(mutable); (blockState.isAir() || fluidState.is(FluidTags.WATER) || blockState.is(BlockTags.ICE)) && o > blockView.getMinBuildHeight() + 1; fluidState = blockView.getFluidState(mutable)) {
+                for (FluidState fluidState = blockView.getFluidState(mutable); (blockState.isAir() || fluidState.is(FluidTags.WATER) || blockState.is(BlockTags.ICE)) && o > blockView.getMinY() + 1; fluidState = blockView.getFluidState(mutable)) {
                     --o;
                     mutable.set(m, o, n);
                     blockState = blockView.getBlockState(mutable);

@@ -36,7 +36,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -46,13 +46,13 @@ import java.util.concurrent.CompletableFuture;
 
 public class RegistryArgumentType<T> implements ArgumentType<Registry<T>> {
     private static final ImmutableList<String> EXAMPLES = ImmutableList.of(
-            Registries.BLOCK.location().toString(),
-            Registries.ITEM.location().toString(),
-            Registries.ENTITY_TYPE.location().toString(),
-            Registries.DIMENSION_TYPE.location().toString(),
-            Registries.BIOME.location().toString(),
-            Registries.SOUND_EVENT.location().toString(),
-            AddonRegistries.CELESTIAL_BODY_TYPE.location().toString()
+            Registries.BLOCK.identifier().toString(),
+            Registries.ITEM.identifier().toString(),
+            Registries.ENTITY_TYPE.identifier().toString(),
+            Registries.DIMENSION_TYPE.identifier().toString(),
+            Registries.BIOME.identifier().toString(),
+            Registries.SOUND_EVENT.identifier().toString(),
+            AddonRegistries.CELESTIAL_BODY_TYPE.identifier().toString()
     );
 
     private RegistryArgumentType() {
@@ -65,14 +65,14 @@ public class RegistryArgumentType<T> implements ArgumentType<Registry<T>> {
 
     public static <T> @NotNull Registry<T> getRegistry(@NotNull CommandContext<CommandSourceStack> context, String id) {
         Registry<T> registry = context.getArgument(id, Registry.class);
-        Optional<? extends Registry<T>> dynamic = context.getSource().registryAccess().registry(registry.key());
+        Optional<? extends Registry<T>> dynamic = context.getSource().registryAccess().lookup(registry.key());
         return dynamic.isPresent() ? dynamic.get() : registry;
     }
 
     @Override
     public Registry<T> parse(StringReader reader) throws CommandSyntaxException {
-        ResourceKey<Registry<T>> key = ResourceKey.createRegistryKey(ResourceLocation.read(reader));
-        return ((Registry<Registry<T>>) BuiltInRegistries.REGISTRY).get(key);
+        ResourceKey<Registry<T>> key = ResourceKey.createRegistryKey(Identifier.read(reader));
+        return ((Registry<Registry<T>>) BuiltInRegistries.REGISTRY).getValue(key);
     }
 
     @Override

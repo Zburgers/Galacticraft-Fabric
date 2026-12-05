@@ -27,7 +27,7 @@ import io.netty.buffer.ByteBuf;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -37,7 +37,7 @@ import java.util.UUID;
 
 public class Footprint {
     public static final StreamCodec<ByteBuf, Footprint> STREAM_CODEC = StreamCodecs.composite(
-            ResourceLocation.STREAM_CODEC,
+            Identifier.STREAM_CODEC,
             f -> f.dimension,
             ByteBufCodecs.DOUBLE,
             f -> f.position.x,
@@ -55,17 +55,17 @@ public class Footprint {
     );
 
     public static final short MAX_AGE = 3200;
-    public final ResourceLocation dimension;
+    public final Identifier dimension;
     public final float rotation;
     public final Vector3d position;
     public short age;
     public final UUID owner;
 
-    public Footprint(ResourceLocation dimension, Vector3d position, float rotation, UUID ownerUUID) {
+    public Footprint(Identifier dimension, Vector3d position, float rotation, UUID ownerUUID) {
         this(dimension, position, rotation, (short) 0, ownerUUID);
     }
 
-    public Footprint(ResourceLocation dimension, Vector3d position, float rotation, short age, UUID ownerUUID) {
+    public Footprint(Identifier dimension, Vector3d position, float rotation, short age, UUID ownerUUID) {
         this.dimension = dimension;
         this.position = position;
         this.rotation = rotation;
